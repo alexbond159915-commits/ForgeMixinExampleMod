@@ -1,37 +1,41 @@
-# Steam engine — enclosed copper industrial redesign
-
-This document describes the working implementation on
-`feature/steam-engine-obj-3d` for **Minecraft Forge 1.12.2 / Java 8**.
+# Compact horizontal steam engine
 
 ## Construction and appearance
 
-The machine is a **2 × 2 × 3** multiblock, using the same controller and
-structural block registry IDs as before. The controller is the bottom-left
-block of the front when facing the flywheel.
+The controller builds the existing **2 × 2 × 3** structure. Its facing
+points out of the short front end. The copper flywheel sits on the long
+side facing `FACING.rotateYCCW()`. The pressure dial is decorative.
 
-- **Closed case:** the installed engine is rendered as an original, fully
-  enclosed copper-lined/gunmetal OBJ machine. There are no open cage walls.
-- **Animated front:** a larger, 24-segment copper flywheel, eight spokes,
-  an offset crank, a copper connecting rod, a geared shaft and a moving
-  copper piston. Named OBJ groups stay `Base`, `Flywheel`, `Shaft`,
-  `Transmission`, and `Piston`.
-- **Material atlas:** `textures/blocks/steam_engine_materials.png`
-  contains gunmetal, copper, brass and dark gasket materials.
-- **Inventory item:** `steam_engine_copper_item_front.png` is the static
-  copper flywheel face; `steam_engine_copper_casing.png` is the solid
-  matching block casing texture.
-- The OBJ is loaded by
-  `com.example.examplemod.client.model.SteamEngineModel` using the
-  existing tiny Wavefront parser. No new model loader dependency is added.
+The TESR renders `models/machines/steam_engine.obj` once per controller.
+Assembled casing and port blocks use empty block models. A separate
+casing still has its ordinary block model. The inventory icon is unchanged.
 
-The assembled block models remain visually empty, because the controller's
-TESR renders the *entire* multiblock. Free-standing steam-engine casing
-still renders as an ordinary full block.
+### Model coordinates and animation
+
+One OBJ unit is one block. The origin is at the bottom front corner on
+the side opposite the crank. X runs towards the rear, Y points up and Z
+runs along the shaft towards the wheel. The renderer converts a model
+point to `(z - 1.5, y - 0.5, 0.5 - x)` relative to the centre of a
+south-facing controller, then applies the horizontal facing rotation.
+
+| OBJ group | Local origin and motion |
+| --- | --- |
+| `Base` | Fixed bed, generator housing, cylinder, pipes, dial and rear panel |
+| `Flywheel` | Rotates around Z at (0.850, 1.026, 1.635) |
+| `Shaft` | Shares the wheel axis and angle |
+| `Transmission` | Crank pin at radius 0.235, rod length 1.075, Z = 1.902 |
+| `Piston` | Moves along X from 1.690 to 2.160 at Y = 1.026, Z = 1.566 |
+
+Keep the pin spacing in the mesh and the constants in `SteamEngineModel`
+in sync. The OBJ loader reads `o`, `v`, `vt` and `f` records and
+triangulates the faces. The four equal strips of
+`textures/blocks/steam_engine_materials.png` supply steel, copper, brass
+and black material, respectively.
 
 ## Rear-only physical connections
 
-**All connections face the REAR**, opposite the flywheel/front direction.
-Connect pipes/cables to the outside of the rear (third depth) layer.
+Connect pipes and cables to the short end opposite the controller.
+Existing rear connections and stored resources keep their positions.
 
 | Function | Structure coordinates (width, height, depth) | Visual | Capability |
 |---|---|---|---|
@@ -39,8 +43,8 @@ Connect pipes/cables to the outside of the rear (third depth) layer.
 | Condensate output | `(0,0,2)` | Lower black circular socket | `IFluidHandler` drain-only, condensate |
 | FE output | `(1,1,2)` | Protruding copper cable/gland | `IEnergyStorage`, extraction only |
 
-Positions are relative to the front lower-left controller; the `width`
-axis is the controller facing's `rotateY()`. The rear external
+Positions are relative to the controller. The `width` axis follows
+the controller facing's `rotateY()`. The rear external
 `EnumFacing` is always `engine.getFacing().getOpposite()`.
 
 The two fluid sockets have separate capability handlers and use the
@@ -53,8 +57,9 @@ front/left. Un-sided internal fluid access remains for compatibility.
 
 ## Save migration and dismantling
 
-On the first server tick after load, the controller reconciles the
-eleven existing structural part positions:
+The model change needs no save migration. For older worlds with front
+or side ports, the existing controller checks loaded parts on its first
+server tick after loading.
 
 - Any old front steam/energy or left condensate port is converted into
   assembled casing.
@@ -67,22 +72,22 @@ eleven existing structural part positions:
 - Later breaking a normal part still dismantles the **whole** multiblock
   as usual, with one engine item in survival and none in creative.
 
-Old pipes connected to the previous faces must be reconnected to the
-new rear panel.
+Only installations predating the rear ports need their old front or side
+pipes moved to the rear panel.
 
 ## Manual verification
 
 1. Pull branch `feature/steam-engine-obj-3d`, run `gradlew.bat clean runClient`.
 2. Place a new engine facing each of the four horizontal directions.
-3. Confirm that the copper body is closed and the flywheel, rod and
-   piston animate without leaving the front casing.
+3. Watch a full revolution on the long side. Check that the wheel clears
+   the bed, both pins track the rod ends and the piston slides horizontally.
 4. Confirm that BOTH black pipe sockets and the copper cable are
    on the *same rear wall*, with neither an extra top nor side port.
 5. Connect a fluid pipe to the upper black socket and supply steam.
 6. Verify that condensate is available through the lower socket and
    power extracts only through the rear FE port.
-7. Reload an existing world and inspect the automatic relocation of old
-   ports. Reconnect existing pipes to the rear side.
+7. Reload an existing world and verify the rear connections and storage.
+   Check automatic relocation separately with an older front-port save.
 8. Break controller, casing, steam inlet, condensate outlet and FE port
    separately in test worlds; each must dismantle the entire structure,
    without item duplication.
@@ -90,7 +95,5 @@ new rear panel.
 
 ## Design notes
 
-The HBM CE steam engine renderer was inspected for the practice of
-separately animated `Base`, `Flywheel`, `Shaft`, `Transmission` and
-`Piston` groups, but this repo uses its own OBJ geometry, UV/materials,
-and visual design rather than copying HBM art assets.
+The HBM CE steam engine provided a reference for the horizontal layout.
+This model uses custom geometry and the mod's existing material atlas.

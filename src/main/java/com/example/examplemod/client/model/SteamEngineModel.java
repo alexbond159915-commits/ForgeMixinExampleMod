@@ -16,24 +16,14 @@ import java.io.IOException;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
 /**
- * HBM-style animated OBJ machine renderer. The geometry is original and fills
- * the entire 2 x 2 x 3 engine footprint instead of painting a cube facade.
- *
- * The OBJ contains separately named groups:
- * Base, Flywheel, Shaft, Transmission and Piston.
- *
- * Geometry coordinates are relative to the front lower-left controller:
- *  X [-1.5, +0.5], Y [-0.5, +1.5], Z [-2.5, +0.5].
- * The front mechanical parts project slightly past the Z=+0.5 face.
- *
- * No Forge OBJLoader or third-party dependency is required: the tiny parser
- * understands ordinary triangulated v/vt/o/f Wavefront OBJ geometry.
+ * Horizontal 2 x 2 x 3 engine. The OBJ is authored in blocks, with X along
+ * the bed towards the rear, Y up, and Z along the axle towards the crank.
+ * The renderer maps this frame onto the controller's facing.
  */
 @SideOnly(Side.CLIENT)
 public final class SteamEngineModel
@@ -45,9 +35,6 @@ public final class SteamEngineModel
             new ResourceLocation(ExampleMod.MODID,
                     "textures/blocks/steam_engine_materials.png");
 
-    // The OBJ now has a closed copper-lined body and separate bright
-    // copper animated meshes. Don't darken the metal as was done before.
-    // The color and weathering are baked into the material texture.
     private static final float[][] MATERIAL_TINT = {
             {0.93F, 0.93F, 0.94F}, // graphite steel
             {1.00F, 0.98F, 0.97F}, // visible copper machinery
@@ -55,13 +42,15 @@ public final class SteamEngineModel
             {0.95F, 0.95F, 0.96F}  // black pipe bores / grilles
     };
 
-    // Mathematically exact crank-slider linkage in the front X/Y plane.
-    private static final float WHEEL_X = -1.02F;
-    private static final float WHEEL_Y = 0.43F;
-    private static final float WHEEL_Z = 0.78F;
-    private static final float CRANK_RADIUS = 0.28F;
-    private static final float ROD_LENGTH = 1.10F;
-    private static final float SLIDER_Y = 0.46F;
+    // Flywheel and shaft use the same local origin. The rod starts at the
+    // crank pin and ends at the piston pin, in the plane outside the rim.
+    private static final double WHEEL_X = 0.850D;
+    private static final double WHEEL_Y = 1.026D;
+    private static final double WHEEL_Z = 1.635D;
+    private static final double CRANK_RADIUS = 0.235D;
+    private static final double ROD_LENGTH = 1.075D;
+    private static final double ROD_Z = 1.902D;
+    private static final double PISTON_Z = 1.566D;
 
     // Each float[8] is x,y,z,u,v,nx,ny,nz for one triangle vertex.
     private Map<String, List<float[]>> mesh;
@@ -70,47 +59,41 @@ public final class SteamEngineModel
     {
         ensureLoaded();
         Minecraft.getMinecraft().getTextureManager().bindTexture(TEXTURE);
-        // Material-specific color is applied per OBJ triangle vertex below.
-        // Keep the global GL tint neutral so copper/brass don't turn gray.
         GlStateManager.color(1F, 1F, 1F, 1F);
-
-        renderPart("Base");
-
-        GlStateManager.pushMatrix();
-        GlStateManager.translate(WHEEL_X, WHEEL_Y, WHEEL_Z);
-        GlStateManager.rotate(rotorAngle, 0F, 0F, 1F);
-        renderPart("Flywheel");
-        GlStateManager.popMatrix();
-
-        GlStateManager.pushMatrix();
-        GlStateManager.translate(0.11F, 1.16F, 0.77F);
-        GlStateManager.rotate(-2.0F * rotorAngle, 0F, 0F, 1F);
-        renderPart("Shaft");
-        GlStateManager.popMatrix();
+        renderPart("Base", 0D);
 
         double theta = Math.toRadians(rotorAngle);
         double crankX = WHEEL_X + CRANK_RADIUS * Math.cos(theta);
         double crankY = WHEEL_Y + CRANK_RADIUS * Math.sin(theta);
-        double dy = SLIDER_Y - crankY;
-        // Rod is constant length; do not fake variable-length linkage.
-        double sliderX = crankX + Math.sqrt(
-                Math.max(0D, ROD_LENGTH * ROD_LENGTH - dy * dy));
-        float rodAngle = (float) Math.toDegrees(
-                Math.atan2(dy, sliderX - crankX));
+        double dy = WHEEL_Y - crankY;
+        double dx = Math.sqrt(ROD_LENGTH * ROD_LENGTH - dy * dy);
+        double rodAngle = Math.atan2(dy, dx);
 
-        GlStateManager.pushMatrix();
-        GlStateManager.translate(crankX, crankY, 0.94D);
-        GlStateManager.rotate(rodAngle, 0F, 0F, 1F);
-        renderPart("Transmission");
-        GlStateManager.popMatrix();
-
-        GlStateManager.pushMatrix();
-        GlStateManager.translate(sliderX, SLIDER_Y, 0.78D);
-        renderPart("Piston");
-        GlStateManager.popMatrix();
+        renderMovingPart("Flywheel", WHEEL_X, WHEEL_Y, WHEEL_Z, theta);
+        renderMovingPart("Shaft", WHEEL_X, WHEEL_Y, WHEEL_Z, theta);
+        renderMovingPart("Transmission", crankX, crankY, ROD_Z, rodAngle);
+        renderMovingPart("Piston", crankX + dx, WHEEL_Y, PISTON_Z, 0D);
     }
 
-    private void renderPart(String name)
+    private void renderMovingPart(String name, double x, double y, double z, double angle)
+    {
+        GlStateManager.pushMatrix();
+        try
+        {
+            GlStateManager.translate(x, y, z);
+            if (angle != 0D)
+            {
+                GlStateManager.rotate((float) Math.toDegrees(angle), 0F, 0F, 1F);
+            }
+            renderPart(name, angle);
+        }
+        finally
+        {
+            GlStateManager.popMatrix();
+        }
+    }
+
+    private void renderPart(String name, double angle)
     {
         List<float[]> vertices = mesh.get(name);
         if (vertices == null || vertices.isEmpty())
@@ -123,19 +106,18 @@ public final class SteamEngineModel
         builder.begin(GL11.GL_TRIANGLES,
                 DefaultVertexFormats.POSITION_TEX_COLOR_NORMAL);
 
+        // Rotate the directional shading with the normals, so the top of
+        // the rim stays lit while the copper spokes turn under it.
+        float sin = (float) Math.sin(angle);
+        float cos = (float) Math.cos(angle);
         for (float[] v : vertices)
         {
-            // The OBJ texture uses the first four 32px-wide atlas tiles.
-            // Material selection is based on UV, not moving part group:
-            // a wheel can retain both steel spokes and brass hub details.
+            // Four material strips occupy equal quarters of the atlas.
             int material = Math.max(0,
                     Math.min(MATERIAL_TINT.length - 1, (int)(v[3] * 4F)));
             float[] tint = MATERIAL_TINT[material];
-
-            // Subtle directional shading improves the heavy industrial
-            // silhouette without altering normals or rotor animation.
-            float light = v[6] > 0.4F ? 1.0F :
-                    (v[6] < -0.4F ? 0.83F : 0.96F);
+            float up = v[5] * sin + v[6] * cos;
+            float light = Math.min(1F, 0.87F + 0.16F * up + 0.08F * v[7]);
 
             builder.pos(v[0], v[1], v[2])
                     .tex(v[3], v[4])
