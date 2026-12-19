@@ -1,6 +1,7 @@
 package com.example.examplemod.tileentity;
 
 import com.example.examplemod.fluid.DirectionalFluidHandler;
+import com.example.examplemod.init.MachineSounds;
 import com.example.examplemod.fluid.IFluidIdentifierTarget;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.network.NetworkManager;
@@ -38,6 +39,7 @@ public class TileEntityFluidTank
 
     public void cycleMode() {
         mode = (mode + 1) % 4;
+        MachineSounds.play(this, MachineSounds.VALVE, 0.36F, 1F);
         syncSettings();
     }
 

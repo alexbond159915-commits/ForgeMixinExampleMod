@@ -82,3 +82,12 @@ gui.examplemod.turn=Оборот принят. В буфере %s / %s FE
 gui.examplemod.turnWait=Буфер %s / %s FE. Shift + ПКМ для панели
 gui.examplemod.turnHint=ПКМ по блоку раз в секунду
 gui.examplemod.drive=Ручной привод
+
+subtitles.examplemod.crank=Трещит рукоятка генератора
+subtitles.examplemod.exhaust=Паровой двигатель выпускает пар
+subtitles.examplemod.valve=Щёлкает клапан бака
+subtitles.examplemod.boiler=Шипит паровой котёл
+subtitles.examplemod.pump=Насос качает воду
+subtitles.examplemod.mill=Грохочут прокатные валки
+subtitles.examplemod.drawer=Станок тянет проволоку
+subtitles.examplemod.assembler=Сборочный станок зажимает детали

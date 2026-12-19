@@ -1,6 +1,7 @@
 package com.example.examplemod.tileentity;
 
 import com.example.examplemod.block.BlockSteamEngine;
+import com.example.examplemod.init.MachineSounds;
 import com.example.examplemod.fluid.DirectionalFluidHandler;
 import com.example.examplemod.fluid.IFluidProvider;
 import com.example.examplemod.fluid.IFluidReceiver;
@@ -45,7 +46,8 @@ public class TileEntitySteamEngine
     private static final int ENERGY_CAPACITY = 1000000;
     private static final int ENERGY_MAX_EXTRACT = 10000;
 
-    private static final int ROTOR_MAX_ACCELERATION = 40;
+    // Degrees per tick. The rear port accepts two 100 mB strokes per tick.
+    private static final float MAX_SPEED = 36F;
 
     private final ModFluidTank steamTank =
             new ModFluidTank(
@@ -61,10 +63,7 @@ public class TileEntitySteamEngine
                     ModFluids.CONDENSATE.getForgeFluid()
             );
 
-    /*
-     * HBM-style separate fluid connections:
-     * front = steam input, left = condensate output.
-     */
+    // Independent rear sockets for steam and condensate.
     private final DirectionalFluidHandler steamHandler =
             new DirectionalFluidHandler(
                     steamTank,
@@ -98,8 +97,7 @@ public class TileEntitySteamEngine
     public float lastRotor;
 
     /*
-     * The TESR draws the flywheel and linkage across the 2x2 front
-     * and two copper rails over the long boiler.
+     * The TESR draws the flywheel and linkage across the full 2x2x3 structure.
      * Make sure Forge does not cull the renderer when the controller
      * alone is outside the camera frustum.
      */
@@ -114,8 +112,10 @@ public class TileEntitySteamEngine
         );
     }
 
-    private float synchronizedRotor;
-    private float acceleration;
+    private float speed;
+    private float flow;
+    private float phaseCorrection;
+    private int correctionTicks;
 
     // Existing pre-redesign multiblocks get the new ports on first server tick.
     private boolean portLayoutChecked;
@@ -163,29 +163,15 @@ public class TileEntitySteamEngine
         {
             lastRotor = rotor;
 
-            float delta =
-                    synchronizedRotor - rotor;
-
-            if (delta > 180F)
+            // Integrate locally even between packets. Never reverse to chase
+            // an old packet when the crank crosses zero.
+            float step = speed;
+            if (correctionTicks > 0)
             {
-                delta -= 360F;
+                step += phaseCorrection;
+                correctionTicks--;
             }
-            else if (delta < -180F)
-            {
-                delta += 360F;
-            }
-
-            rotor += delta / 3F;
-
-            if (rotor >= 360F)
-            {
-                rotor -= 360F;
-            }
-            else if (rotor < 0F)
-            {
-                rotor += 360F;
-            }
-
+            rotor = (rotor + Math.max(0F, step)) % 360F;
             return;
         }
 
@@ -253,57 +239,36 @@ public class TileEntitySteamEngine
             );
         }
 
-        if (running)
+        updateFlywheel(operations);
+    }
+
+    private void updateFlywheel(int operations)
+    {
+        if (operations == 0 && speed == 0F && flow == 0F) return;
+        // A boiler delivers one stroke every other tick. Average real work
+        // (including the gaps) rather than counting consecutive active ticks.
+        flow += 0.125F * (operations - flow);
+        if (flow < 0.001F) flow = 0F;
+        float target = MAX_SPEED * (float) Math.sqrt(Math.min(1F, flow / 2F));
+        boolean starting = speed == 0F;
+        speed += MathHelper.clamp(target - speed, -0.8F, 1.5F);
+        if (speed < 0.01F) speed = 0F;
+
+        lastRotor = rotor;
+        rotor = (rotor + speed) % 360F;
+        if (rotor < lastRotor && flow > 0.1F)
         {
-            acceleration += 0.1F;
+            MachineSounds.play(this, MachineSounds.EXHAUST, 0.45F, 0.78F + 0.42F * speed / MAX_SPEED);
         }
-        else
-        {
-            acceleration -= 0.1F;
-        }
-
-        acceleration =
-                MathHelper.clamp(
-                        acceleration,
-                        0F,
-                        (float) ROTOR_MAX_ACCELERATION
-                );
-
-        rotor += acceleration;
-
-        while (rotor >= 360F)
-        {
-            rotor -= 360F;
-        }
-
-        if (rotor < 0F)
-        {
-            rotor = 0F;
-        }
-
         markDirty();
-
-        /*
-         * Server -> client rotor sync for the future animated flywheel.
-         */
-        if ((world.getTotalWorldTime() % 3L) == 0L)
+        // Send the start and the very last stop, even between sync intervals.
+        if (starting || speed == 0F || world.getTotalWorldTime() % 4L == 0L)
         {
-            IBlockState state =
-                    world.getBlockState(pos);
-
-            world.notifyBlockUpdate(
-                    pos,
-                    state,
-                    state,
-                    3
-            );
+            IBlockState state = world.getBlockState(pos);
+            world.notifyBlockUpdate(pos, state, state, 2);
         }
     }
 
-    /**
-     * Keep previously placed 2x2x3 engines working after upgrading the mod.
-     * Only replaces known casing blocks; never overwrites arbitrary blocks.
-     */
     /**
      * Migrate the old front/side ports to the one-sided rear panel.
      * Reconfiguration is guarded: replacing an old port must not trigger
@@ -559,16 +524,10 @@ public class TileEntitySteamEngine
                 condensateTank.writeToNBTWithPressure(new NBTTagCompound()));
         energyStorage.writeToNBTCustom(compound);
 
-        compound.setFloat(
-                "Rotor",
-                rotor
-        );
-
-        compound.setFloat(
-                "Acceleration",
-                acceleration
-        );
-
+        compound.setFloat("Rotor", rotor);
+        // Keep the legacy speed key for existing saves.
+        compound.setFloat("Acceleration", speed);
+        compound.setFloat("SteamFlow", flow);
         return compound;
     }
 
@@ -596,61 +555,42 @@ public class TileEntitySteamEngine
         }
         energyStorage.readFromNBTCustom(compound);
 
-        rotor =
-                compound.getFloat("Rotor");
-
-        synchronizedRotor =
-                rotor;
-
-        acceleration =
-                compound.getFloat("Acceleration");
+        lastRotor = rotor = compound.getFloat("Rotor");
+        speed = MathHelper.clamp(compound.getFloat("Acceleration"), 0F, MAX_SPEED);
+        flow = Math.max(0F, compound.getFloat("SteamFlow"));
+        correctionTicks = 0;
     }
 
     @Override
     public NBTTagCompound getUpdateTag()
     {
-        NBTTagCompound tag =
-                super.getUpdateTag();
-
-        tag.setFloat(
-                "Rotor",
-                rotor
-        );
-
-        return tag;
-    }
-
-    @Override
-    public void handleUpdateTag(
-            NBTTagCompound tag)
-    {
-        super.handleUpdateTag(tag);
-
-        synchronizedRotor =
-                tag.getFloat("Rotor");
+        // Initial chunk load includes the speed, even when joining mid-turn.
+        return writeToNBT(new NBTTagCompound());
     }
 
     @Override
     public SPacketUpdateTileEntity getUpdatePacket()
     {
-        return new SPacketUpdateTileEntity(
-                pos,
-                0,
-                getUpdateTag()
-        );
+        NBTTagCompound tag = new NBTTagCompound();
+        tag.setFloat("Rotor", rotor);
+        tag.setFloat("Speed", speed);
+        return new SPacketUpdateTileEntity(pos, 0, tag);
     }
 
     @Override
-    public void onDataPacket(
-            NetworkManager net,
-            SPacketUpdateTileEntity packet)
+    public void onDataPacket(NetworkManager net, SPacketUpdateTileEntity packet)
     {
-        handleUpdateTag(
-                packet.getNbtCompound()
-        );
+        NBTTagCompound tag = packet.getNbtCompound();
+        speed = MathHelper.clamp(tag.getFloat("Speed"), 0F, MAX_SPEED);
+        float error = (tag.getFloat("Rotor") - rotor + 540F) % 360F - 180F;
+        // Spread phase error over frames. At rest allow a small final
+        // forward movement only, never an extra lap on a delayed stop.
+        correctionTicks = 4;
+        phaseCorrection = speed == 0F ? MathHelper.clamp(error, 0F, 4F) / 4F
+                : MathHelper.clamp(error / 4F, -speed * 0.4F, 6F);
     }
 
-    private static final class OutputEnergyStorage
+    private final class OutputEnergyStorage
             extends EnergyStorage
     {
         private OutputEnergyStorage(
@@ -662,6 +602,14 @@ public class TileEntitySteamEngine
                     0,
                     maxExtract
             );
+        }
+
+        @Override
+        public int extractEnergy(int amount, boolean simulate)
+        {
+            int sent = super.extractEnergy(amount, simulate);
+            if (!simulate && sent > 0) markDirty();
+            return sent;
         }
 
         @Override

@@ -4,6 +4,9 @@ import com.example.examplemod.fluid.DirectionalFluidHandler;
 import com.example.examplemod.fluid.ModFluidTank;
 import com.example.examplemod.fluid.ModFluids;
 import com.example.examplemod.workshop.Machine;
+import com.example.examplemod.init.MachineSounds;
+import net.minecraft.network.NetworkManager;
+import net.minecraft.network.play.server.SPacketUpdateTileEntity;
 import com.example.examplemod.workshop.WorkshopRecipes;
 import com.example.examplemod.workshop.WorkshopRecipes.Process;
 import net.minecraft.block.BlockLiquid;
@@ -36,7 +39,8 @@ public final class TileEntityWorkshop extends TileEntity implements ITickable {
     private Buffer power;
     public static final int WIND_TICKS = 20, DYNAMO_FE = 6;
     private int program, progress, heat, fuel, status;
-    private int wind;
+    private int wind, previousWind;
+    private int panel, soundDelay;
     private boolean enabled = true;
 
     public final ModFluidTank water = new ModFluidTank(this, 8000, FluidRegistry.WATER);
@@ -78,12 +82,21 @@ public final class TileEntityWorkshop extends TileEntity implements ITickable {
 
     /** At most one turn per second. A full buffer resists further cranking. */
     public boolean crank() {
-        if (kind != Machine.DYNAMO || !enabled || wind > 0
+        if (world == null || world.isRemote || kind != Machine.DYNAMO || !enabled || wind > 0
                 || energy() + DYNAMO_FE > kind.capacity) return false;
         wind = WIND_TICKS;
         markDirty();
+        syncPanel();
+        MachineSounds.play(this, MachineSounds.CRANK, 0.52F, 1F);
         return true;
     }
+
+    public float crankAngle(float partialTicks) {
+        float remaining = previousWind + (wind - previousWind) * partialTicks;
+        return 360F * (1F - remaining / WIND_TICKS);
+    }
+
+    public int panel() { return panel; }
 
     public int energy() { return power.getEnergyStored(); }
     public int program() { return program; }
@@ -157,7 +170,12 @@ public final class TileEntityWorkshop extends TileEntity implements ITickable {
     }
 
     @Override public void update() {
-        if (world == null || world.isRemote) return;
+        if (world == null) return;
+        if (world.isRemote) {
+            previousWind = wind;
+            if (wind > 0) wind--;
+            return;
+        }
         if (kind == Machine.BOILER) status = tickBoiler();
         else if (kind == Machine.DYNAMO) {
             if (wind > 0) {
@@ -171,6 +189,30 @@ public final class TileEntityWorkshop extends TileEntity implements ITickable {
         else if (kind == Machine.PUMP) status = tickPump();
         else if (kind.processesItems()) status = tickProcess();
         else status = IDLE;
+
+        if (kind == Machine.DYNAMO) return;
+        int next = status == RUN ? 1 : 0;
+        if (kind == Machine.BANK) {
+            next = (energy() * 8 + kind.capacity - 1) / kind.capacity;
+        } else if (kind == Machine.BOILER) {
+            next = fuel > 0 ? 1 : 0;
+        }
+        if (next != panel) {
+            panel = next;
+            syncPanel();
+        }
+        if (soundDelay > 0) soundDelay--;
+        if (status == RUN && soundDelay == 0) {
+            soundDelay = MachineSounds.work(this);
+        }
+    }
+
+    // One packet on a successful crank or a visible change, never per frame.
+    private void syncPanel() {
+        if (world != null && !world.isRemote) {
+            IBlockState state = world.getBlockState(pos);
+            world.notifyBlockUpdate(pos, state, state, 2);
+        }
     }
 
     private int tickProcess() {
@@ -284,7 +326,26 @@ public final class TileEntityWorkshop extends TileEntity implements ITickable {
     @Override public NBTTagCompound getUpdateTag() {
         NBTTagCompound tag = super.getUpdateTag();
         tag.setString("Machine", kind.id);
+        tag.setInteger("Wind", wind);
+        tag.setInteger("Panel", panel);
         return tag;
+    }
+
+    @Override public SPacketUpdateTileEntity getUpdatePacket() {
+        NBTTagCompound tag = new NBTTagCompound();
+        if (kind == Machine.DYNAMO) tag.setInteger("Wind", wind);
+        else tag.setInteger("Panel", panel);
+        return new SPacketUpdateTileEntity(pos, 0, tag);
+    }
+
+    @Override public void onDataPacket(NetworkManager net, SPacketUpdateTileEntity packet) {
+        // A visual update must not reinitialize the inventory or FE buffer.
+        readPanel(packet.getNbtCompound());
+    }
+
+    private void readPanel(NBTTagCompound tag) {
+        previousWind = wind = Math.max(0, Math.min(WIND_TICKS, tag.getInteger("Wind")));
+        panel = Math.max(0, Math.min(8, tag.getInteger("Panel")));
     }
 
     @Override public NBTTagCompound writeToNBT(NBTTagCompound tag) {
@@ -317,7 +378,7 @@ public final class TileEntityWorkshop extends TileEntity implements ITickable {
         enabled = !tag.getBoolean("Disabled");
         power = new Buffer(kind);
         power.restore(tag.getInteger("Energy"));
-        wind = Math.max(0, Math.min(WIND_TICKS, tag.getInteger("Wind")));
+        readPanel(tag);
         program = Math.max(0, tag.getInteger("Program"));
         if (kind.processesItems() && program >= WorkshopRecipes.count(kind)) program = 0;
         int duration = kind.processesItems() ? WorkshopRecipes.get(kind, program).ticks

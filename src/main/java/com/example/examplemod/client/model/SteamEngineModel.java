@@ -28,6 +28,8 @@ import java.util.Map;
 @SideOnly(Side.CLIENT)
 public final class SteamEngineModel
 {
+    public static final SteamEngineModel INSTANCE = new SteamEngineModel();
+
     private static final ResourceLocation MODEL =
             new ResourceLocation(ExampleMod.MODID,
                     "models/machines/steam_engine.obj");
@@ -37,8 +39,8 @@ public final class SteamEngineModel
 
     private static final float[][] MATERIAL_TINT = {
             {0.93F, 0.93F, 0.94F}, // graphite steel
-            {1.00F, 0.98F, 0.97F}, // visible copper machinery
-            {1.00F, 1.00F, 0.98F}, // brass highlights and bolts
+            {1.00F, 0.98F, 0.97F}, // painted machinery
+            {1.00F, 1.00F, 0.98F}, // machined steel and bolts
             {0.95F, 0.95F, 0.96F}  // black pipe bores / grilles
     };
 
@@ -107,7 +109,7 @@ public final class SteamEngineModel
                 DefaultVertexFormats.POSITION_TEX_COLOR_NORMAL);
 
         // Rotate the directional shading with the normals, so the top of
-        // the rim stays lit while the copper spokes turn under it.
+        // the rim stays lit while the spokes turn under it.
         float sin = (float) Math.sin(angle);
         float cos = (float) Math.cos(angle);
         for (float[] v : vertices)

@@ -85,3 +85,12 @@ gui.examplemod.turn=Cranked. Buffer %s / %s FE
 gui.examplemod.turnWait=Buffer %s / %s FE. Sneak + use for panel
 gui.examplemod.turnHint=Use the block once per second
 gui.examplemod.drive=Manual drive
+
+subtitles.examplemod.crank=Dynamo ratchets
+subtitles.examplemod.exhaust=Steam engine chuffs
+subtitles.examplemod.valve=Valve clicks
+subtitles.examplemod.boiler=Boiler hisses
+subtitles.examplemod.pump=Pump draws water
+subtitles.examplemod.mill=Rollers rumble
+subtitles.examplemod.drawer=Wire slides through die
+subtitles.examplemod.assembler=Assembler clamps parts

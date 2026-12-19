@@ -3,12 +3,14 @@
 ## Construction and appearance
 
 The controller builds the existing **2 × 2 × 3** structure. Its facing
-points out of the short front end. The copper flywheel sits on the long
+points out of the short front end. The red-painted flywheel sits on the long
 side facing `FACING.rotateYCCW()`. The pressure dial is decorative.
 
 The TESR renders `models/machines/steam_engine.obj` once per controller.
 Assembled casing and port blocks use empty block models. A separate
-casing still has its ordinary block model. The inventory icon is unchanged.
+casing still has its ordinary block model. The engine item uses the same
+OBJ and materials as the world model. Its item renderer holds the crank
+at 42 degrees so the connecting rod is visible.
 
 ### Model coordinates and animation
 
@@ -28,9 +30,23 @@ south-facing controller, then applies the horizontal facing rotation.
 
 Keep the pin spacing in the mesh and the constants in `SteamEngineModel`
 in sync. The OBJ loader reads `o`, `v`, `vt` and `f` records and
-triangulates the faces. The four equal strips of
-`textures/blocks/steam_engine_materials.png` supply steel, copper, brass
-and black material, respectively.
+triangulates the faces. The 256 × 256 material atlas uses 64-pixel tiles.
+The top row supplies steel, enamel, machined metal and dark iron.
+The second row adds red safety paint for the wheel and copper for the FE terminal.
+
+### Speed and sound
+
+The server averages completed strokes with a smoothing factor of 1/8.
+The target speed in degrees per tick is `36 * sqrt(min(flow / 2, 1))`,
+where flow is in strokes of 100 mB per tick. The wheel gains up to
+1.5 degrees per tick each tick and coasts down at up to 0.8. The client
+extrapolates speed between updates and corrects phase across four ticks.
+The old save key `Acceleration` still holds the angular speed.
+
+At 20 TPS a single boiler supplies 50 mB/t on average, for about 60 rpm.
+Steady consumption of 200 mB/t gives 120 rpm. Check the condensate outlet
+and FE buffer if the engine slows down. Each productive revolution triggers
+one exhaust sound. The visual speed has no effect on FE or fluid amounts.
 
 ## Rear-only physical connections
 
@@ -91,7 +107,11 @@ pipes moved to the rear panel.
 8. Break controller, casing, steam inlet, condensate outlet and FE port
    separately in test worlds; each must dismantle the entire structure,
    without item duplication.
-9. Ensure a stand-alone crafted casing retains its own block model.
+9. Compare the inventory and hotbar engine with its placed model. A separate
+   casing should keep its own block model.
+10. Supply intermittent steam, then 200 mB/t, then stop the supply.
+    Check rotation and localized exhaust audio on a second client.
+    Stop the condensate drain and confirm the wheel coasts to rest.
 
 ## Design notes
 

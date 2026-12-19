@@ -14,8 +14,6 @@ import net.minecraftforge.fml.relauncher.SideOnly;
 public final class SteamEngineTileRenderer
         extends TileEntitySpecialRenderer<TileEntitySteamEngine>
 {
-    private final SteamEngineModel model = new SteamEngineModel();
-
     @Override
     public void render(TileEntitySteamEngine engine,
                        double x, double y, double z,
@@ -69,7 +67,7 @@ public final class SteamEngineTileRenderer
              * TESR previously used OpenGL's directional lighting without
              * matching normals/materials and turned almost pitch-black.
              * Use the actual block lightmap and the palette's baked
-             * pixel shading. This keeps copper/brass clearly readable.
+             * pixel shading. This keeps painted metal clearly readable.
              */
             // Sample air outside the front, exposed drive side and roof.
             net.minecraft.util.EnumFacing front = engine.getFacing();
@@ -109,7 +107,7 @@ public final class SteamEngineTileRenderer
             // 0.5 - length). The rear panel therefore lands at depth 2.
             GlStateManager.translate(-1.5D, -0.5D, 0.5D);
             GlStateManager.rotate(90F, 0F, 1F, 0F);
-            model.render(angle);
+            SteamEngineModel.INSTANCE.render(angle);
         }
         finally
         {

@@ -1,0 +1,50 @@
+{
+  "machine.crank": {
+    "subtitle": "subtitles.examplemod.crank",
+    "sounds": [
+      "examplemod:machine/crank"
+    ]
+  },
+  "machine.exhaust": {
+    "subtitle": "subtitles.examplemod.exhaust",
+    "sounds": [
+      "examplemod:machine/exhaust"
+    ]
+  },
+  "machine.valve": {
+    "subtitle": "subtitles.examplemod.valve",
+    "sounds": [
+      "examplemod:machine/valve"
+    ]
+  },
+  "machine.boiler": {
+    "subtitle": "subtitles.examplemod.boiler",
+    "sounds": [
+      "examplemod:machine/boiler"
+    ]
+  },
+  "machine.pump": {
+    "subtitle": "subtitles.examplemod.pump",
+    "sounds": [
+      "examplemod:machine/pump"
+    ]
+  },
+  "machine.mill": {
+    "subtitle": "subtitles.examplemod.mill",
+    "sounds": [
+      "examplemod:machine/mill"
+    ]
+  },
+  "machine.drawer": {
+    "subtitle": "subtitles.examplemod.drawer",
+    "sounds": [
+      "examplemod:machine/drawer"
+    ]
+  },
+  "machine.assembler": {
+    "subtitle": "subtitles.examplemod.assembler",
+    "sounds": [
+      "examplemod:machine/assembler"
+    ]
+  }
+}
