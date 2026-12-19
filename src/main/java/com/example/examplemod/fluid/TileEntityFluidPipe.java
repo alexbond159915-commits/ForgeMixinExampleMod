@@ -27,6 +27,14 @@ public class TileEntityFluidPipe
         // Network membership is resolved centrally by FluidNetworkManager.
     }
 
+    // Two blank pipes may form an unfinished run. A configured run can
+    // connect only to the same registered fluid, never through a blank.
+    public boolean connectsTo(TileEntity other)
+    {
+        return other instanceof TileEntityFluidPipe
+                && pipeFluid == ((TileEntityFluidPipe) other).getPipeFluid();
+    }
+
     public Fluid getPipeFluid()
     {
         return pipeFluid;

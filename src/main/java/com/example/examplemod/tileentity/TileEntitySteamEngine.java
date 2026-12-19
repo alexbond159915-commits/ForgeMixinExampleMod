@@ -112,6 +112,7 @@ public class TileEntitySteamEngine
         );
     }
 
+    private boolean energyChanged;
     private float speed;
     private float flow;
     private float phaseCorrection;
@@ -240,6 +241,15 @@ public class TileEntitySteamEngine
         }
 
         updateFlywheel(operations);
+        // Power can still leave the buffer after the drive stops.
+        if (energyChanged && world.getTotalWorldTime() % 10L == 0L) syncDrive();
+    }
+
+    private void syncDrive()
+    {
+        energyChanged = false;
+        IBlockState state = world.getBlockState(pos);
+        world.notifyBlockUpdate(pos, state, state, 2);
     }
 
     private void updateFlywheel(int operations)
@@ -264,8 +274,7 @@ public class TileEntitySteamEngine
         // Send the start and the very last stop, even between sync intervals.
         if (starting || speed == 0F || world.getTotalWorldTime() % 4L == 0L)
         {
-            IBlockState state = world.getBlockState(pos);
-            world.notifyBlockUpdate(pos, state, state, 2);
+            syncDrive();
         }
     }
 
@@ -574,6 +583,7 @@ public class TileEntitySteamEngine
         NBTTagCompound tag = new NBTTagCompound();
         tag.setFloat("Rotor", rotor);
         tag.setFloat("Speed", speed);
+        energyStorage.writeToNBTCustom(tag);
         return new SPacketUpdateTileEntity(pos, 0, tag);
     }
 
@@ -581,6 +591,7 @@ public class TileEntitySteamEngine
     public void onDataPacket(NetworkManager net, SPacketUpdateTileEntity packet)
     {
         NBTTagCompound tag = packet.getNbtCompound();
+        if (tag.hasKey("Energy")) energyStorage.readFromNBTCustom(tag);
         speed = MathHelper.clamp(tag.getFloat("Speed"), 0F, MAX_SPEED);
         float error = (tag.getFloat("Rotor") - rotor + 540F) % 360F - 180F;
         // Spread phase error over frames. At rest allow a small final
@@ -607,8 +618,13 @@ public class TileEntitySteamEngine
         @Override
         public int extractEnergy(int amount, boolean simulate)
         {
+            if (amount <= 0) return 0;
             int sent = super.extractEnergy(amount, simulate);
-            if (!simulate && sent > 0) markDirty();
+            if (!simulate && sent > 0)
+            {
+                energyChanged = true;
+                markDirty();
+            }
             return sent;
         }
 
@@ -628,11 +644,8 @@ public class TileEntitySteamEngine
 
         private void addEnergy(int amount)
         {
-            energy =
-                    Math.min(
-                            capacity,
-                            energy + Math.max(0, amount)
-                    );
+            energy += Math.min(capacity - energy, Math.max(0, amount));
+            energyChanged = true;
         }
 
         private void writeToNBTCustom(
