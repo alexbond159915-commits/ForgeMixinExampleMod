@@ -1,0 +1,9 @@
+{
+  "parent": "block/orientable",
+  "textures": {
+    "front": "examplemod:blocks/capacitor_bank",
+    "side": "examplemod:blocks/machine_case",
+    "top": "examplemod:blocks/machine_case",
+    "particle": "examplemod:blocks/machine_case"
+  }
+}

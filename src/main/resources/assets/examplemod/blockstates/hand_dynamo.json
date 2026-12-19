@@ -1,0 +1,20 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "examplemod:hand_dynamo",
+      "y": 0
+    },
+    "facing=east": {
+      "model": "examplemod:hand_dynamo",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "examplemod:hand_dynamo",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "examplemod:hand_dynamo",
+      "y": 270
+    }
+  }
+}

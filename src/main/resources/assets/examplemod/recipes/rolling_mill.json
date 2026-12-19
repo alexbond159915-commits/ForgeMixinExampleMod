@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "IGI",
+    "IMI",
+    "IGI"
+  ],
+  "key": {
+    "I": {
+      "item": "minecraft:iron_ingot"
+    },
+    "G": {
+      "item": "examplemod:iron_gear"
+    },
+    "M": {
+      "item": "examplemod:electric_motor"
+    }
+  },
+  "result": {
+    "item": "examplemod:rolling_mill",
+    "count": 1
+  }
+}

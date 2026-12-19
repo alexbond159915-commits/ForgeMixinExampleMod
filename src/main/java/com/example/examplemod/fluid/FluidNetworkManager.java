@@ -524,7 +524,8 @@ public final class FluidNetworkManager
         for (IFluidTankProperties property :
                 properties)
         {
-            if (property == null)
+            // Inlet-only drums may contain fluid but cannot supply the network.
+            if (property == null || !property.canDrain())
             {
                 continue;
             }

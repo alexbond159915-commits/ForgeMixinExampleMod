@@ -1,0 +1,29 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "IPI",
+    "CTC",
+    "IFI"
+  ],
+  "key": {
+    "I": {
+      "item": "minecraft:iron_ingot"
+    },
+    "P": {
+      "item": "examplemod:fluid_pipe"
+    },
+    "C": {
+      "item": "examplemod:copper_ingot"
+    },
+    "T": {
+      "item": "examplemod:fluid_tank"
+    },
+    "F": {
+      "item": "minecraft:furnace"
+    }
+  },
+  "result": {
+    "item": "examplemod:steam_boiler",
+    "count": 1
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "PWP",
+    "MRM",
+    " F "
+  ],
+  "key": {
+    "P": {
+      "item": "minecraft:piston"
+    },
+    "W": {
+      "item": "examplemod:copper_wire"
+    },
+    "M": {
+      "item": "examplemod:electric_motor"
+    },
+    "R": {
+      "item": "minecraft:redstone"
+    },
+    "F": {
+      "item": "examplemod:machine_frame"
+    }
+  },
+  "result": {
+    "item": "examplemod:assembler",
+    "count": 1
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "PBP",
+    "GMG",
+    " F "
+  ],
+  "key": {
+    "P": {
+      "item": "examplemod:iron_plate"
+    },
+    "B": {
+      "item": "examplemod:bearing"
+    },
+    "G": {
+      "item": "examplemod:iron_gear"
+    },
+    "M": {
+      "item": "examplemod:electric_motor"
+    },
+    "F": {
+      "item": "examplemod:machine_frame"
+    }
+  },
+  "result": {
+    "item": "examplemod:wire_drawer",
+    "count": 1
+  }
+}

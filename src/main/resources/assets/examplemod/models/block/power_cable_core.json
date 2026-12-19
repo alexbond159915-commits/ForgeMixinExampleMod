@@ -1,0 +1,17 @@
+{
+  "parent": "block/block",
+  "textures": {"jacket": "examplemod:blocks/machine_case", "copper": "examplemod:blocks/steam_engine_copper_casing", "particle": "examplemod:blocks/machine_case"},
+  "elements": [
+    {
+      "from": [5, 5, 5], "to": [11, 11, 11],
+      "faces": {
+        "down": {"texture": "#jacket", "uv": [2, 3, 14, 5]},
+        "up": {"texture": "#jacket", "uv": [2, 3, 14, 5]},
+        "north": {"texture": "#jacket", "uv": [2, 3, 14, 5]},
+        "south": {"texture": "#jacket", "uv": [2, 3, 14, 5]},
+        "west": {"texture": "#jacket", "uv": [2, 3, 14, 5]},
+        "east": {"texture": "#jacket", "uv": [2, 3, 14, 5]}
+      }
+    }
+  ]
+}

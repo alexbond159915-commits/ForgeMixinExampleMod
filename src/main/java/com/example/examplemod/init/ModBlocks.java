@@ -1,6 +1,9 @@
 package com.example.examplemod.init;
 
 import com.example.examplemod.ExampleMod;
+import com.example.examplemod.block.BlockWorkshop;
+import com.example.examplemod.block.BlockPowerCable;
+import com.example.examplemod.workshop.Machine;
 import com.example.examplemod.block.BlockBase;
 import com.example.examplemod.block.BlockMuffleFurnace;
 import com.example.examplemod.block.BlockFluidPipe;
@@ -41,6 +44,15 @@ public final class ModBlocks
      */
     public static final Block FLUID_DUCT =
             new BlockFluidDuct();
+
+    public static final Block HAND_DYNAMO = new BlockWorkshop(Machine.DYNAMO);
+    public static final Block STEAM_BOILER = new BlockWorkshop(Machine.BOILER);
+    public static final Block ROLLING_MILL = new BlockWorkshop(Machine.MILL);
+    public static final Block WIRE_DRAWER = new BlockWorkshop(Machine.DRAWER);
+    public static final Block ASSEMBLER = new BlockWorkshop(Machine.ASSEMBLER);
+    public static final Block WATER_PUMP = new BlockWorkshop(Machine.PUMP);
+    public static final Block CAPACITOR_BANK = new BlockWorkshop(Machine.BANK);
+    public static final Block POWER_CABLE = new BlockPowerCable();
 
     public static final Block STEAM_ENGINE =
             new BlockSteamEngine();

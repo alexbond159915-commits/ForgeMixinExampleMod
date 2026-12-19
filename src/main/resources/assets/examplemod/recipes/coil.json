@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "PCP",
+    "CIC",
+    "PCP"
+  ],
+  "key": {
+    "C": {
+      "item": "examplemod:copper_ingot"
+    },
+    "I": {
+      "item": "minecraft:iron_ingot"
+    },
+    "P": {
+      "item": "minecraft:paper"
+    }
+  },
+  "result": {
+    "item": "examplemod:coil",
+    "count": 1
+  }
+}

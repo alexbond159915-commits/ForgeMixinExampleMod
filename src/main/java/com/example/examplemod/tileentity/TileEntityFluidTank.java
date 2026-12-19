@@ -1,28 +1,22 @@
 package com.example.examplemod.tileentity;
 
+import com.example.examplemod.fluid.DirectionalFluidHandler;
 import com.example.examplemod.fluid.IFluidIdentifierTarget;
+import net.minecraft.block.state.IBlockState;
+import net.minecraft.network.NetworkManager;
+import net.minecraft.network.play.server.SPacketUpdateTileEntity;
 import com.example.examplemod.fluid.IFluidProvider;
 import com.example.examplemod.fluid.IFluidReceiver;
 import com.example.examplemod.fluid.ModFluidTank;
-import net.minecraft.entity.player.EntityPlayer;
-import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.tileentity.TileEntity;
-import net.minecraft.util.EnumHand;
 import net.minecraft.util.EnumFacing;
 import net.minecraftforge.common.capabilities.Capability;
 import net.minecraftforge.fluids.Fluid;
-import net.minecraftforge.fluids.FluidActionResult;
-import net.minecraftforge.fluids.FluidUtil;
 import net.minecraftforge.fluids.capability.CapabilityFluidHandler;
 import net.minecraftforge.fluids.capability.IFluidHandler;
 
-/**
- * Simple 16000 mB storage tank used as the first real network endpoint.
- *
- * Unlike the furnace's fixed process tank, this tank accepts any Forge fluid
- * until a fluid identifier is applied.
- */
+/** Filterable 16-bucket storage. Pipe valves do not restrict hand-held containers. */
 public class TileEntityFluidTank
         extends TileEntity
         implements IFluidProvider, IFluidReceiver, IFluidIdentifierTarget
@@ -34,16 +28,59 @@ public class TileEntityFluidTank
                     null
             );
 
+    // Existing saves default to bidirectional access. A manual bucket still
+    // operates the tank directly when its pipe valves are shut.
+    private final IFluidHandler inlet = new DirectionalFluidHandler(tank, true, false);
+    private final IFluidHandler outlet = new DirectionalFluidHandler(tank, false, true);
+    private int mode;
+
+    public int getMode() { return mode; }
+
+    public void cycleMode() {
+        mode = (mode + 1) % 4;
+        syncSettings();
+    }
+
+    private IFluidHandler pipeHandler() {
+        switch (mode) {
+            case 1: return inlet;
+            case 2: return outlet;
+            case 3: return null;
+            default: return tank;
+        }
+    }
+
+    private void syncSettings() {
+        markDirty();
+        if (world != null && !world.isRemote) {
+            IBlockState state = world.getBlockState(pos);
+            world.notifyBlockUpdate(pos, state, state, 3);
+        }
+    }
+
+    @Override public NBTTagCompound getUpdateTag() {
+        return writeToNBT(new NBTTagCompound());
+    }
+
+    @Override public SPacketUpdateTileEntity getUpdatePacket() {
+        return new SPacketUpdateTileEntity(pos, 0, getUpdateTag());
+    }
+
+    @Override public void onDataPacket(NetworkManager network, SPacketUpdateTileEntity packet) {
+        handleUpdateTag(packet.getNbtCompound());
+        world.markBlockRangeForRenderUpdate(pos.add(-1, -1, -1), pos.add(1, 1, 1));
+    }
+
     @Override
     public IFluidHandler getFluidProvider()
     {
-        return tank;
+        return (mode == 0 || mode == 2) ? outlet : null;
     }
 
     @Override
     public IFluidHandler getFluidReceiver()
     {
-        return tank;
+        return (mode == 0 || mode == 1) ? inlet : null;
     }
 
     @Override
@@ -92,57 +129,14 @@ public class TileEntityFluidTank
     @Override
     public boolean setIdentifiedFluid(Fluid fluid)
     {
-        return tank.setAllowedFluid(fluid);
+        if (!tank.setAllowedFluid(fluid)) return false;
+        syncSettings();
+        return true;
     }
 
     public ModFluidTank getTank()
     {
         return tank;
-    }
-
-    public void handleContainer(
-            EntityPlayer player,
-            EnumHand hand)
-    {
-        ItemStack held =
-                player.getHeldItem(hand);
-
-        FluidActionResult result =
-                FluidUtil.tryEmptyContainer(
-                        held,
-                        tank,
-                        Integer.MAX_VALUE,
-                        player,
-                        true
-                );
-
-        if (result.isSuccess())
-        {
-            player.setHeldItem(
-                    hand,
-                    result.getResult()
-            );
-            markDirty();
-            return;
-        }
-
-        result =
-                FluidUtil.tryFillContainer(
-                        held,
-                        tank,
-                        Integer.MAX_VALUE,
-                        player,
-                        true
-                );
-
-        if (result.isSuccess())
-        {
-            player.setHeldItem(
-                    hand,
-                    result.getResult()
-            );
-            markDirty();
-        }
     }
 
     @Override
@@ -153,7 +147,7 @@ public class TileEntityFluidTank
         if (capability ==
                 CapabilityFluidHandler.FLUID_HANDLER_CAPABILITY)
         {
-            return true;
+            return pipeHandler() != null;
         }
 
         return super.hasCapability(
@@ -170,9 +164,8 @@ public class TileEntityFluidTank
         if (capability ==
                 CapabilityFluidHandler.FLUID_HANDLER_CAPABILITY)
         {
-            return CapabilityFluidHandler
-                    .FLUID_HANDLER_CAPABILITY
-                    .cast(tank);
+            IFluidHandler handler = pipeHandler();
+            return handler == null ? null : CapabilityFluidHandler.FLUID_HANDLER_CAPABILITY.cast(handler);
         }
 
         return super.getCapability(
@@ -187,6 +180,7 @@ public class TileEntityFluidTank
     {
         super.writeToNBT(nbt);
 
+        nbt.setInteger("PipeMode", mode);
         tank.writeToNBTWithPressure(nbt);
 
         return nbt;
@@ -198,6 +192,11 @@ public class TileEntityFluidTank
     {
         super.readFromNBT(nbt);
 
+        mode = nbt.getInteger("PipeMode") & 3;
+        // An update can explicitly remove an old filter while the tank is empty.
         tank.readFromNBTWithPressure(nbt);
+        if (!nbt.hasKey("IdentifiedFluid") && tank.getAllowedFluid() != null) {
+            tank.setAllowedFluid(null);
+        }
     }
 }

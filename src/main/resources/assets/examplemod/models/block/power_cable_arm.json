@@ -1,0 +1,39 @@
+{
+  "parent": "block/block",
+  "textures": {"jacket": "examplemod:blocks/machine_case", "copper": "examplemod:blocks/steam_engine_copper_casing", "particle": "examplemod:blocks/machine_case"},
+  "elements": [
+    {
+      "from": [6, 6, 2], "to": [10, 10, 5],
+      "faces": {
+        "down": {"texture": "#jacket", "uv": [2, 3, 14, 5]},
+        "up": {"texture": "#jacket", "uv": [2, 3, 14, 5]},
+        "north": {"texture": "#jacket", "uv": [2, 3, 14, 5]},
+        "south": {"texture": "#jacket", "uv": [2, 3, 14, 5]},
+        "west": {"texture": "#jacket", "uv": [2, 3, 14, 5]},
+        "east": {"texture": "#jacket", "uv": [2, 3, 14, 5]}
+      }
+    },
+    {
+      "from": [5.5, 5.5, 1], "to": [10.5, 10.5, 2],
+      "faces": {
+        "down": {"texture": "#copper", "uv": [0, 0, 16, 16]},
+        "up": {"texture": "#copper", "uv": [0, 0, 16, 16]},
+        "north": {"texture": "#copper", "uv": [0, 0, 16, 16]},
+        "south": {"texture": "#copper", "uv": [0, 0, 16, 16]},
+        "west": {"texture": "#copper", "uv": [0, 0, 16, 16]},
+        "east": {"texture": "#copper", "uv": [0, 0, 16, 16]}
+      }
+    },
+    {
+      "from": [6, 6, 0], "to": [10, 10, 1],
+      "faces": {
+        "down": {"texture": "#jacket", "uv": [2, 3, 14, 5]},
+        "up": {"texture": "#jacket", "uv": [2, 3, 14, 5]},
+        "north": {"texture": "#copper", "uv": [2, 3, 14, 5]},
+        "south": {"texture": "#jacket", "uv": [2, 3, 14, 5]},
+        "west": {"texture": "#jacket", "uv": [2, 3, 14, 5]},
+        "east": {"texture": "#jacket", "uv": [2, 3, 14, 5]}
+      }
+    }
+  ]
+}

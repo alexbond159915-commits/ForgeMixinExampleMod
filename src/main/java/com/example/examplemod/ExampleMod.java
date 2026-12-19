@@ -1,6 +1,9 @@
 package com.example.examplemod;
 
 import com.example.examplemod.client.GuiHandler;
+import com.example.examplemod.power.TileEntityCable;
+import com.example.examplemod.tileentity.TileEntityWorkshop;
+import com.example.examplemod.workshop.WorkshopRecipes;
 import com.example.examplemod.network.PacketFluidIdentifierSelection;
 import net.minecraftforge.fml.common.network.simpleimpl.SimpleNetworkWrapper;
 import net.minecraftforge.fml.relauncher.Side;
@@ -43,6 +46,8 @@ public class ExampleMod
     public static final String VERSION = "1.0";
 
     public static final int GUI_MUFFLE_FURNACE = 1;
+    public static final int GUI_TANK = 2;
+    public static final int GUI_WORKSHOP = 3;
 
     public static final SimpleNetworkWrapper NETWORK =
             NetworkRegistry.INSTANCE.newSimpleChannel(MODID);
@@ -133,6 +138,9 @@ public class ExampleMod
                 new ResourceLocation(MODID, "steam_engine_fluid_port")
         );
 
+        GameRegistry.registerTileEntity(TileEntityWorkshop.class, new ResourceLocation(MODID, "workshop"));
+        GameRegistry.registerTileEntity(TileEntityCable.class, new ResourceLocation(MODID, "power_cable"));
+
         GameRegistry.registerWorldGenerator(
                 new CopperOreWorldGenerator(),
                 0
@@ -153,6 +161,9 @@ public class ExampleMod
         );
 
         MuffleFurnaceRecipes.registerRecipes();
+        WorkshopRecipes.register();
+        // Raw iron drops before the first iron-bearing muffle furnace is craftable.
+        GameRegistry.addSmelting(ModItems.RAW_IRON, new ItemStack(Items.IRON_INGOT), 0.7F);
 
         GameRegistry.addShapedRecipe(
                 new ResourceLocation(MODID, "muffle_furnace"),
@@ -192,9 +203,9 @@ public class ExampleMod
                 new ResourceLocation(MODID, "fluid_duct"),
                 null,
                 new ItemStack(ModBlocks.FLUID_DUCT, 8),
-                "I I",
-                " I ",
-                "I I",
+                "III",
+                "   ",
+                "III",
                 'I', Items.IRON_INGOT
         );
 

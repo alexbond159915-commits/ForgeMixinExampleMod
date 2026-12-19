@@ -1,69 +1,35 @@
 package com.example.examplemod.client;
 
 import com.example.examplemod.ExampleMod;
+import com.example.examplemod.container.ContainerIndustrial;
 import com.example.examplemod.container.ContainerMuffleFurnace;
+import com.example.examplemod.tileentity.TileEntityFluidTank;
 import com.example.examplemod.tileentity.TileEntityMuffleFurnace;
+import com.example.examplemod.tileentity.TileEntityWorkshop;
 import net.minecraft.entity.player.EntityPlayer;
-import net.minecraft.entity.player.InventoryPlayer;
+import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
 import net.minecraftforge.fml.common.network.IGuiHandler;
 
-public class GuiHandler implements IGuiHandler
-{
-    @Override
-    public Object getServerGuiElement(
-            int id,
-            EntityPlayer player,
-            World world,
-            int x,
-            int y,
-            int z)
-    {
-        if (id == ExampleMod.GUI_MUFFLE_FURNACE)
-        {
-            TileEntityMuffleFurnace furnace =
-                    (TileEntityMuffleFurnace)
-                            world.getTileEntity(
-                                    new BlockPos(x, y, z));
+public class GuiHandler implements IGuiHandler {
+    private static boolean industrial(int id, TileEntity tile) {
+        return (id == ExampleMod.GUI_TANK && tile instanceof TileEntityFluidTank)
+                || (id == ExampleMod.GUI_WORKSHOP && tile instanceof TileEntityWorkshop);
+    }
 
-            if (furnace != null)
-            {
-                return new ContainerMuffleFurnace(
-                        player.inventory,
-                        furnace
-                );
-            }
-        }
-
-        return null;
+    @Override public Object getServerGuiElement(int id, EntityPlayer player, World world, int x, int y, int z) {
+        TileEntity tile = world.getTileEntity(new BlockPos(x, y, z));
+        if (id == ExampleMod.GUI_MUFFLE_FURNACE && tile instanceof TileEntityMuffleFurnace)
+            return new ContainerMuffleFurnace(player.inventory, (TileEntityMuffleFurnace) tile);
+        return industrial(id, tile) ? new ContainerIndustrial(player.inventory, tile) : null;
     }
 
     @Override
-    public Object getClientGuiElement(
-            int id,
-            EntityPlayer player,
-            World world,
-            int x,
-            int y,
-            int z)
-    {
-        if (id == ExampleMod.GUI_MUFFLE_FURNACE)
-        {
-            TileEntityMuffleFurnace furnace =
-                    (TileEntityMuffleFurnace)
-                            world.getTileEntity(
-                                    new BlockPos(x, y, z));
-
-            if (furnace != null)
-            {
-                return new GuiMuffleFurnace(
-                        player.inventory,
-                        furnace
-                );
-            }
-        }
-
-        return null;
+    public Object getClientGuiElement(int id, EntityPlayer player, World world, int x, int y, int z) {
+        TileEntity tile = world.getTileEntity(new BlockPos(x, y, z));
+        if (id == ExampleMod.GUI_MUFFLE_FURNACE && tile instanceof TileEntityMuffleFurnace)
+            return new GuiMuffleFurnace(player.inventory, (TileEntityMuffleFurnace) tile);
+        return industrial(id, tile) ? new GuiIndustrial(new ContainerIndustrial(player.inventory, tile)) : null;
     }
 }

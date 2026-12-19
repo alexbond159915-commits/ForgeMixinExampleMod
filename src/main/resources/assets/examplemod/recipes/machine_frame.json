@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "P P",
+    " I ",
+    "P P"
+  ],
+  "key": {
+    "P": {
+      "item": "examplemod:iron_plate"
+    },
+    "I": {
+      "item": "minecraft:iron_ingot"
+    }
+  },
+  "result": {
+    "item": "examplemod:machine_frame",
+    "count": 1
+  }
+}

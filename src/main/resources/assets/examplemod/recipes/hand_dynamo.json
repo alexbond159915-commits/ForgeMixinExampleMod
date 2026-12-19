@@ -1,0 +1,28 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " I ",
+    "BCG",
+    " R "
+  ],
+  "key": {
+    "I": {
+      "item": "minecraft:iron_ingot"
+    },
+    "B": {
+      "item": "examplemod:bearing"
+    },
+    "C": {
+      "item": "examplemod:coil"
+    },
+    "G": {
+      "item": "examplemod:iron_gear"
+    },
+    "R": {
+      "item": "minecraft:redstone"
+    }
+  },
+  "result": {
+    "item": "examplemod:hand_dynamo"
+  }
+}
