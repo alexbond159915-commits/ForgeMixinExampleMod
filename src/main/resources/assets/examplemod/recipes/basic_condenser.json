@@ -1,0 +1,25 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "IRI",
+    "CPC",
+    "IPI"
+  ],
+  "key": {
+    "I": {
+      "item": "minecraft:iron_ingot"
+    },
+    "R": {
+      "item": "minecraft:iron_bars"
+    },
+    "C": {
+      "item": "examplemod:copper_ingot"
+    },
+    "P": {
+      "item": "examplemod:fluid_pipe"
+    }
+  },
+  "result": {
+    "item": "examplemod:basic_condenser"
+  }
+}

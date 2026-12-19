@@ -91,3 +91,9 @@ subtitles.examplemod.pump=Насос качает воду
 subtitles.examplemod.mill=Грохочут прокатные валки
 subtitles.examplemod.drawer=Станок тянет проволоку
 subtitles.examplemod.assembler=Сборочный станок зажимает детали
+
+tile.examplemod.basic_condenser.name=Конденсатор
+gui.examplemod.condenserIn=Конденсат сбоку
+gui.examplemod.condenserOut=Вода снизу
+gui.examplemod.yield=КПД
+gui.examplemod.status.10=Нужно 20 мБ конденсата

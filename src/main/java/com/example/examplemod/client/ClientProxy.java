@@ -1,6 +1,7 @@
 package com.example.examplemod.client;
 
 import com.example.examplemod.CommonProxy;
+import com.example.examplemod.tileentity.TileEntityWorkshop;
 import net.minecraft.util.EnumHand;
 import com.example.examplemod.ExampleMod;
 import com.example.examplemod.client.model.FluidDuctFixedBakedModel;
@@ -63,6 +64,12 @@ public class ClientProxy
                     ExampleMod.MODID,
                     "blocks/fluid_pipe_overlay"
             );
+
+    @Override
+    public void ensurePumpSound(TileEntityWorkshop pump)
+    {
+        PumpSound.ensurePlaying(pump);
+    }
 
     @Override
     public void openFluidIdentifierGui(EnumHand hand)

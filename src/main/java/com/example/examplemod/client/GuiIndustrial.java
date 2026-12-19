@@ -159,6 +159,17 @@ public final class GuiIndustrial extends GuiContainer {
                 label(v(fields[i]) + "/" + sizes[i] + " mB", 116, y, TEXT, 89);
                 bar(49, y+9, 154, 4, v(fields[i]), sizes[i], i == 2 ? TEXT : AQUA);
             }
+        } else if (kind == Machine.CONDENSER) {
+            int in = TileEntityWorkshop.CONDENSER_INPUT, out = TileEntityWorkshop.CONDENSER_OUTPUT;
+            label(tr("condenserIn"), 12, 30, DIM, 102);
+            label(v(RETURN) + " / 2000 mB", 116, 30, TEXT, 88);
+            bar(12, 40, 190, 6, v(RETURN), 2000, 0xA8BAC7);
+            label(tr("condenserOut"), 12, 51, DIM, 102);
+            label(v(AMOUNT) + " / 8000 mB", 116, 51, TEXT, 88);
+            bar(12, 61, 190, 6, v(AMOUNT), 8000, 0x468EE5);
+            label(tr("yield") + " " + out * 100 / in + "%", 12, 75, AQUA, 93);
+            label(in + " mB -> " + out + " mB", 116, 75, TEXT, 88);
+            bar(12, 88, 190, 7, v(TIME), TileEntityWorkshop.CONDENSER_TICKS, AQUA);
         } else {
             if (kind.processesItems()) {
                 Process p = WorkshopRecipes.get(kind, v(PROGRAM));

@@ -94,3 +94,9 @@ subtitles.examplemod.pump=Pump draws water
 subtitles.examplemod.mill=Rollers rumble
 subtitles.examplemod.drawer=Wire slides through die
 subtitles.examplemod.assembler=Assembler clamps parts
+
+tile.examplemod.basic_condenser.name=Basic condenser
+gui.examplemod.condenserIn=Condensate (side)
+gui.examplemod.condenserOut=Water (bottom)
+gui.examplemod.yield=Recovery
+gui.examplemod.status.10=Need 20 mB of condensate

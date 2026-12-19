@@ -1,5 +1,6 @@
 package com.example.examplemod.tileentity;
 
+import com.example.examplemod.ExampleMod;
 import com.example.examplemod.fluid.DirectionalFluidHandler;
 import com.example.examplemod.fluid.ModFluidTank;
 import com.example.examplemod.fluid.ModFluids;
@@ -18,6 +19,8 @@ import net.minecraft.tileentity.TileEntity;
 import net.minecraft.tileentity.TileEntityFurnace;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.ITickable;
+import net.minecraft.util.EnumParticleTypes;
+import net.minecraft.world.WorldServer;
 import net.minecraft.util.math.BlockPos;
 import net.minecraftforge.common.capabilities.Capability;
 import net.minecraftforge.energy.CapabilityEnergy;
@@ -33,8 +36,10 @@ import net.minecraftforge.items.ItemStackHandler;
 public final class TileEntityWorkshop extends TileEntity implements ITickable {
     public static final int OUTPUT = 3;
     public static final int IDLE = 0, RUN = 1, STOP = 2, MISSING = 3, FULL = 4,
-            LOW_POWER = 5, DRY = 6, COLD = 7, NO_FUEL = 8, NO_SOURCE = 9;
+            LOW_POWER = 5, DRY = 6, COLD = 7, NO_FUEL = 8, NO_SOURCE = 9, NEED_CONDENSATE = 10;
     public static final int HEAT_MAX = 200, PUMP_TICKS = 20, PUMP_FE = 8;
+    // 20 mB in, 19 mB out. Small, intermittent returns stay in the inlet tank.
+    public static final int CONDENSER_INPUT = 20, CONDENSER_OUTPUT = 19, CONDENSER_TICKS = 10;
     private Machine kind;
     private Buffer power;
     public static final int WIND_TICKS = 20, DYNAMO_FE = 6;
@@ -106,6 +111,7 @@ public final class TileEntityWorkshop extends TileEntity implements ITickable {
     public int status() { return status; }
     public boolean enabled() { return enabled; }
     public IFluidHandler waterInput() { return feed; }
+    public IFluidHandler condensateInput() { return returned; }
     public IFluidHandler waterOutput() { return pumped; }
 
     private final class Buffer extends EnergyStorage {
@@ -174,6 +180,12 @@ public final class TileEntityWorkshop extends TileEntity implements ITickable {
         if (world.isRemote) {
             previousWind = wind;
             if (wind > 0) wind--;
+            // Retry on approach or after a resource reload. The loop itself
+            // follows the synchronized running state on every sound tick.
+            if (kind == Machine.PUMP && panel != 0 && soundDelay-- <= 0) {
+                ExampleMod.PROXY.ensurePumpSound(this);
+                soundDelay = 9;
+            }
             return;
         }
         if (kind == Machine.BOILER) status = tickBoiler();
@@ -187,6 +199,7 @@ public final class TileEntityWorkshop extends TileEntity implements ITickable {
         }
         else if (!enabled) status = STOP;
         else if (kind == Machine.PUMP) status = tickPump();
+        else if (kind == Machine.CONDENSER) status = tickCondenser();
         else if (kind.processesItems()) status = tickProcess();
         else status = IDLE;
 
@@ -201,6 +214,7 @@ public final class TileEntityWorkshop extends TileEntity implements ITickable {
             panel = next;
             syncPanel();
         }
+        if (kind == Machine.PUMP || kind == Machine.CONDENSER) return;
         if (soundDelay > 0) soundDelay--;
         if (status == RUN && soundDelay == 0) {
             soundDelay = MachineSounds.work(this);
@@ -298,7 +312,38 @@ public final class TileEntityWorkshop extends TileEntity implements ITickable {
         return RUN;
     }
 
+    private int tickCondenser() {
+        if (condensate.getFluidAmount() < CONDENSER_INPUT) return NEED_CONDENSATE;
+        if (water.getCapacity() - water.getFluidAmount() < CONDENSER_OUTPUT) return FULL;
+
+        if (++progress >= CONDENSER_TICKS) {
+            // Reserve the entire output before consuming anything. Both
+            // ports are one-way and only the server can commit a batch.
+            FluidStack result = new FluidStack(FluidRegistry.WATER, CONDENSER_OUTPUT);
+            if (water.fill(result, false) != CONDENSER_OUTPUT) {
+                progress = CONDENSER_TICKS - 1;
+                return FULL;
+            }
+            condensate.drain(CONDENSER_INPUT, true);
+            water.fill(result, true);
+            progress = 0;
+            if (world instanceof WorldServer && world.isAirBlock(pos.up())) {
+                // In 1.12 a count of zero sends ONE particle with an explicit
+                // velocity, instead of a random spray. At most two per second.
+                ((WorldServer) world).spawnParticle(EnumParticleTypes.CLOUD,
+                        pos.getX() + 0.5D, pos.getY() + 1.035D, pos.getZ() + 0.5D,
+                        0, 0D, 0.045D, 0D, 1D);
+            }
+        }
+        markDirty();
+        return RUN;
+    }
+
     private IFluidHandler fluidPort(EnumFacing face) {
+        if (kind == Machine.CONDENSER) {
+            if (face == null || face == EnumFacing.UP) return null;
+            return face == EnumFacing.DOWN ? pumped : returned;
+        }
         if (kind == Machine.PUMP) return face == EnumFacing.DOWN ? null : pumped;
         if (kind != Machine.BOILER) return null;
         if (face == EnumFacing.UP) return vapor;
@@ -346,6 +391,7 @@ public final class TileEntityWorkshop extends TileEntity implements ITickable {
     private void readPanel(NBTTagCompound tag) {
         previousWind = wind = Math.max(0, Math.min(WIND_TICKS, tag.getInteger("Wind")));
         panel = Math.max(0, Math.min(8, tag.getInteger("Panel")));
+        if (kind == Machine.PUMP && panel == 0) soundDelay = 0;
     }
 
     @Override public NBTTagCompound writeToNBT(NBTTagCompound tag) {
@@ -359,11 +405,12 @@ public final class TileEntityWorkshop extends TileEntity implements ITickable {
         }
         tag.setInteger("Progress", progress);
         if (kind.inputs > 0) tag.setTag("Inventory", inventory.serializeNBT());
-        if (kind == Machine.BOILER || kind == Machine.PUMP)
+        if (kind == Machine.BOILER || kind == Machine.PUMP || kind == Machine.CONDENSER)
             tag.setTag("Water", water.writeToNBT(new NBTTagCompound()));
+        if (kind == Machine.BOILER || kind == Machine.CONDENSER)
+            tag.setTag("Return", condensate.writeToNBT(new NBTTagCompound()));
         if (kind == Machine.BOILER) {
             tag.setTag("Steam", steam.writeToNBT(new NBTTagCompound()));
-            tag.setTag("Return", condensate.writeToNBT(new NBTTagCompound()));
             tag.setInteger("Heat", heat);
             tag.setInteger("Fuel", fuel);
         }
@@ -382,13 +429,16 @@ public final class TileEntityWorkshop extends TileEntity implements ITickable {
         program = Math.max(0, tag.getInteger("Program"));
         if (kind.processesItems() && program >= WorkshopRecipes.count(kind)) program = 0;
         int duration = kind.processesItems() ? WorkshopRecipes.get(kind, program).ticks
-                : kind == Machine.PUMP ? PUMP_TICKS : 2;
+                : kind == Machine.PUMP ? PUMP_TICKS
+                : kind == Machine.CONDENSER ? CONDENSER_TICKS : 2;
         progress = Math.max(0, Math.min(duration - 1, tag.getInteger("Progress")));
         if (kind.inputs > 0 && tag.hasKey("Inventory", 10)) inventory.deserializeNBT(tag.getCompoundTag("Inventory"));
-        if (kind == Machine.BOILER || kind == Machine.PUMP) water.readFromNBT(tag.getCompoundTag("Water"));
+        if (kind == Machine.BOILER || kind == Machine.PUMP || kind == Machine.CONDENSER)
+            water.readFromNBT(tag.getCompoundTag("Water"));
+        if (kind == Machine.BOILER || kind == Machine.CONDENSER)
+            condensate.readFromNBT(tag.getCompoundTag("Return"));
         if (kind == Machine.BOILER) {
             steam.readFromNBT(tag.getCompoundTag("Steam"));
-            condensate.readFromNBT(tag.getCompoundTag("Return"));
             heat = Math.max(0, Math.min(HEAT_MAX, tag.getInteger("Heat")));
             fuel = Math.max(0, tag.getInteger("Fuel"));
         }

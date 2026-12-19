@@ -75,7 +75,9 @@ public final class BlockWorkshop extends BlockContainerBase {
             }
             if (kind == Machine.BOILER && !player.isSneaking()
                     && FluidUtil.interactWithFluidHandler(player, hand, machine.waterInput())) return true;
-            if (kind == Machine.PUMP && !player.isSneaking()
+            if (kind == Machine.CONDENSER && !player.isSneaking()
+                    && FluidUtil.interactWithFluidHandler(player, hand, machine.condensateInput())) return true;
+            if ((kind == Machine.PUMP || kind == Machine.CONDENSER) && !player.isSneaking()
                     && FluidUtil.interactWithFluidHandler(player, hand, machine.waterOutput())) return true;
             player.openGui(ExampleMod.INSTANCE, ExampleMod.GUI_WORKSHOP, world, pos.getX(), pos.getY(), pos.getZ());
         }

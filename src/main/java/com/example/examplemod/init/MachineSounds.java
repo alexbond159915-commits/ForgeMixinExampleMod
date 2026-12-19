@@ -17,7 +17,7 @@ public final class MachineSounds {
     public static final SoundEvent EXHAUST = sound("exhaust");
     public static final SoundEvent VALVE = sound("valve");
     private static final SoundEvent BOILER = sound("boiler");
-    private static final SoundEvent PUMP = sound("pump");
+    public static final SoundEvent PUMP = sound("pump");
     private static final SoundEvent MILL = sound("mill");
     private static final SoundEvent DRAWER = sound("drawer");
     private static final SoundEvent ASSEMBLER = sound("assembler");
@@ -45,7 +45,6 @@ public final class MachineSounds {
     public static int work(TileEntityWorkshop tile) {
         switch (tile.kind()) {
             case BOILER: play(tile, BOILER, 0.22F, 1F); return 33;
-            case PUMP: play(tile, PUMP, 0.28F, 1F); return 20;
             case MILL: play(tile, MILL, 0.33F, 1F); return 22;
             case DRAWER: play(tile, DRAWER, 0.25F, 1F); return 24;
             case ASSEMBLER: play(tile, ASSEMBLER, 0.32F, 1F); return 16;

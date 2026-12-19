@@ -85,6 +85,7 @@ public final class WorkshopTileRenderer extends TileEntitySpecialRenderer<TileEn
             case ASSEMBLER: row = 3; break;
             case PUMP: row = 4; break;
             case BANK: row = 5; break;
+            case CONDENSER: row = 6; break;
             default: return;
         }
         int frame = tile.kind() == Machine.BANK ? tile.panel() - 1

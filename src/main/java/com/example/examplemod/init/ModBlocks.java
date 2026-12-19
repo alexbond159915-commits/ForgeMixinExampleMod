@@ -50,6 +50,7 @@ public final class ModBlocks
     public static final Block ROLLING_MILL = new BlockWorkshop(Machine.MILL);
     public static final Block WIRE_DRAWER = new BlockWorkshop(Machine.DRAWER);
     public static final Block ASSEMBLER = new BlockWorkshop(Machine.ASSEMBLER);
+    public static final Block BASIC_CONDENSER = new BlockWorkshop(Machine.CONDENSER);
     public static final Block WATER_PUMP = new BlockWorkshop(Machine.PUMP);
     public static final Block CAPACITOR_BANK = new BlockWorkshop(Machine.BANK);
     public static final Block POWER_CABLE = new BlockPowerCable();

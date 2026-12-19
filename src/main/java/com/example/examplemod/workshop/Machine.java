@@ -8,7 +8,8 @@ public enum Machine {
     ASSEMBLER("assembler", 3, 16000),
     PUMP("water_pump", 0, 16000),
     BANK("capacitor_bank", 0, 250000),
-    DYNAMO("hand_dynamo", 0, 2400);
+    DYNAMO("hand_dynamo", 0, 2400),
+    CONDENSER("basic_condenser", 0, 0);
 
     public final String id;
     public final int inputs;
