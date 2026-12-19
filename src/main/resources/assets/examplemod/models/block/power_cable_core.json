@@ -1,6 +1,6 @@
 {
   "parent": "block/block",
-  "textures": {"jacket": "examplemod:blocks/machine_case", "copper": "examplemod:blocks/steam_engine_copper_casing", "particle": "examplemod:blocks/machine_case"},
+  "textures": {"jacket": "examplemod:blocks/machine_case", "copper": "examplemod:blocks/machine_fittings", "particle": "examplemod:blocks/machine_case"},
   "elements": [
     {
       "from": [5, 5, 5], "to": [11, 11, 11],
