@@ -2,6 +2,8 @@ package com.example.examplemod.client;
 
 import com.example.examplemod.ExampleMod;
 import com.example.examplemod.client.model.SteamEngineModel;
+import com.example.examplemod.client.model.AssemblyLineModel;
+import com.example.examplemod.plant.AssemblyStructure;
 import com.example.examplemod.plant.Plant;
 import com.example.examplemod.plant.TilePlant;
 import net.minecraft.client.renderer.BufferBuilder;
@@ -53,8 +55,9 @@ public final class PlantRenderer extends TileEntitySpecialRenderer<TilePlant> {
         if (te==null || te.getWorld()==null) return;
         Plant p=te.kind();
         int row=te.active()?row(p):-1;
-        boolean structure=(p==Plant.ASSEMBLY_LINE || p.stages>0) && te.formed();
-        if (row<0 && !structure) return;
+        AssemblyStructure line=te.assemblyStructure();
+        boolean column=p.stages>0 && te.formed();
+        if (row<0 && !column && line==AssemblyStructure.NONE) return;
         EnumFacing front=te.facing();
         boolean lit=GL11.glIsEnabled(GL11.GL_LIGHTING);
         boolean cull=GL11.glIsEnabled(GL11.GL_CULL_FACE);
@@ -78,23 +81,19 @@ public final class PlantRenderer extends TileEntitySpecialRenderer<TilePlant> {
             GlStateManager.color(1,1,1,1);
             long ticks=te.getWorld().getTotalWorldTime();
             if (row>=0) face(row,(int)((ticks/2)&7));
-            if (structure) {
-                bindTexture(METAL);
-                // Face the observer. The controller is the lower right block.
-                GlStateManager.translate(p==Plant.ASSEMBLY_LINE?1.5:.5,0,-.5);
+            if (line!=AssemblyStructure.NONE) {
+                boolean compact=line==AssemblyStructure.COMPACT;
+                GlStateManager.translate(compact?.5:0,0,.5);
                 GlStateManager.rotate(180,0,1,0);
-                if (p==Plant.ASSEMBLY_LINE) {
-                    part("Gantry");
-                    double phase=te.active()?((ticks%60)+partial)*Math.PI/30D:0;
-                    GlStateManager.translate(1-.52*Math.cos(phase),0,0);
-                    part("Slide");
-                    GlStateManager.translate(0,-.092*Math.pow(Math.cos(phase),8),0);
-                    part("Tool");
-                } else {
-                    for (int i=0;i<p.stages;i++) {
-                        part("Column");
-                        GlStateManager.translate(0,1,0);
-                    }
+                if (compact) GlStateManager.scale(2F/3F,1F,1F);
+                AssemblyLineModel.render(te.drivePosition(partial));
+            } else if (column) {
+                bindTexture(METAL);
+                GlStateManager.translate(.5,0,-.5);
+                GlStateManager.rotate(180,0,1,0);
+                for (int i=0;i<p.stages;i++) {
+                    part("Column");
+                    GlStateManager.translate(0,1,0);
                 }
             }
         } finally {

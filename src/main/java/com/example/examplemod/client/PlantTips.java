@@ -32,9 +32,11 @@ public final class PlantTips {
         } else if (stack.getItem() instanceof LabNotebook) {
             info.add(I18n.format("plant.logTip"));
             if (stack.hasTagCompound()) info.add(stack.getTagCompound().getInteger("Count")+" / 64");
-        } else if ("assembly_line".equals(name)) {
+        } else if ("assembly_line".equals(name) || "assembly_frame".equals(name)) {
             info.add(I18n.format("plant.structure"));
             info.add(I18n.format("plant.corner"));
+            info.add(I18n.format("plant.posts"));
+            info.add(I18n.format("plant.clearance"));
         } else if ("assembler".equals(name)) {
             info.add(I18n.format("plant.basic"));
         } else if ("ceramic".equals(name)) {

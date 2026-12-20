@@ -56,6 +56,8 @@ public final class ClientEventSubscriber
 
         Item.getItemFromBlock(ModBlocks.STEAM_ENGINE)
                 .setTileEntityItemStackRenderer(new SteamEngineItemRenderer());
+        Item.getItemFromBlock(com.example.examplemod.plant.Plant.ASSEMBLY_LINE.block)
+                .setTileEntityItemStackRenderer(new AssemblyLineItemRenderer());
         ClientRegistry.bindTileEntitySpecialRenderer(TileEntityWorkshop.class, new WorkshopTileRenderer());
         ClientRegistry.bindTileEntitySpecialRenderer(com.example.examplemod.plant.TilePlant.class, new PlantRenderer());
         ClientRegistry.bindTileEntitySpecialRenderer(

@@ -1,7 +1,10 @@
 {
   "variants": {
-    "normal": {
+    "assembled=false": {
       "model": "examplemod:assembly_frame"
+    },
+    "assembled=true": {
+      "model": "examplemod:assembly_empty"
     }
   }
 }

@@ -1,20 +1,32 @@
 {
   "variants": {
-    "facing=north": {
+    "assembled=false,facing=north": {
       "model": "examplemod:assembly_line",
       "y": 0
     },
-    "facing=east": {
+    "assembled=false,facing=east": {
       "model": "examplemod:assembly_line",
       "y": 90
     },
-    "facing=south": {
+    "assembled=false,facing=south": {
       "model": "examplemod:assembly_line",
       "y": 180
     },
-    "facing=west": {
+    "assembled=false,facing=west": {
       "model": "examplemod:assembly_line",
       "y": 270
+    },
+    "assembled=true,facing=north": {
+      "model": "examplemod:assembly_empty"
+    },
+    "assembled=true,facing=east": {
+      "model": "examplemod:assembly_empty"
+    },
+    "assembled=true,facing=south": {
+      "model": "examplemod:assembly_empty"
+    },
+    "assembled=true,facing=west": {
+      "model": "examplemod:assembly_empty"
     }
   }
 }

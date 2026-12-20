@@ -36,6 +36,9 @@ public final class TilePlant extends TileEntity implements ITickable {
     private int energy, load, lastLoad, ambient=293, lastAmbient;
     private boolean enabled=true, active, tripped, measured, vacuum;
     private int time;
+    private int driveTick;
+    private AssemblyStructure visibleStructure;
+    private EnumFacing visibleFacing;
     private int inletK=573;
 
     // Equivalent exposed surface of the hot-steam component. Ceramic
@@ -190,15 +193,18 @@ public final class TilePlant extends TileEntity implements ITickable {
         return block.getBlock() instanceof BlockPlant ? block.getValue(BlockPlant.FACING) : EnumFacing.NORTH;
     }
 
+    public AssemblyStructure assemblyStructure() {
+        if (kind!=ASSEMBLY_LINE || world==null) return AssemblyStructure.NONE;
+        // Reuse the last client tick for draws between ticks.
+        if (world.isRemote && visibleStructure!=null) return visibleStructure;
+        return AssemblyStructure.detect(world,pos,facing());
+    }
+
+    public float drivePosition(float partial) { return driveTick+(active ? partial : 0F); }
+
     // Only the controller owns the inventory. Frame blocks are ordinary recoverable blocks.
     public boolean formed() {
-        if (kind==ASSEMBLY_LINE) {
-            EnumFacing front=facing();
-            for (int i=1;i<8;i++) {
-                BlockPos p=pos.offset(front.rotateY(),i&1).offset(front.getOpposite(),(i>>1)&1).up(i>>2);
-                if (!world.isBlockLoaded(p) || world.getBlockState(p).getBlock()!=Geology.frame) return false;
-            }
-        }
+        if (kind==ASSEMBLY_LINE) return assemblyStructure()!=AssemblyStructure.NONE;
         for (int i=1;i<=kind.stages;i++) {
             BlockPos p=pos.up(i);
             if (!world.isBlockLoaded(p) || world.getBlockState(p).getBlock()!=Geology.stage) return false;
@@ -219,7 +225,20 @@ public final class TilePlant extends TileEntity implements ITickable {
     // A redstone controller permits automatic starts. A removed card or
     // missing frame never authorizes continued production.
     @Override public void update() {
-        if (world==null || world.isRemote) return;
+        if (world==null) return;
+        if (world.isRemote) {
+            if (kind==ASSEMBLY_LINE) {
+                EnumFacing front=facing();
+                AssemblyStructure structure=AssemblyStructure.detect(world,pos,front);
+                if (structure!=visibleStructure || front!=visibleFacing) {
+                    visibleStructure=structure;
+                    visibleFacing=front;
+                    world.markBlockRangeForRenderUpdate(pos.add(-1,0,-1),pos.add(1,1,1));
+                }
+                if (active) driveTick=(driveTick+1)&255;
+            }
+            return;
+        }
         time++;
         lastLoad=load;
         load=0;
@@ -230,6 +249,8 @@ public final class TilePlant extends TileEntity implements ITickable {
         if (time%10==1) exchangeHeat();
         state=tickProcess();
         boolean running=state==RUN || state==HEAT || state==PRESSURE;
+        // Four 64-tick index moves make one revolution. Save the actual stopped pose.
+        if (kind==ASSEMBLY_LINE && state==RUN) driveTick=(driveTick+1)&255;
         if (running!=active) {
             active=running;
             IBlockState block=world.getBlockState(pos);
@@ -445,6 +466,7 @@ public final class TilePlant extends TileEntity implements ITickable {
     @Override public NBTTagCompound writeToNBT(NBTTagCompound tag) {
         super.writeToNBT(tag);
         tag.setString("Plant",kind.id);
+        if (kind==ASSEMBLY_LINE) tag.setInteger("DriveTick",driveTick);
         tag.setString("Mode",recipe().key);
         tag.setInteger("Progress",progress);
         tag.setInteger("Energy",energy);
@@ -466,6 +488,7 @@ public final class TilePlant extends TileEntity implements ITickable {
     @Override public void readFromNBT(NBTTagCompound tag) {
         super.readFromNBT(tag);
         for (Plant p:Plant.values()) if (p.id.equals(tag.getString("Plant"))) kind=p;
+        if (kind==ASSEMBLY_LINE) driveTick=tag.getInteger("DriveTick")&255;
         if (tag.hasKey("Inventory",10)) inventory.deserializeNBT(tag.getCompoundTag("Inventory"));
         feed.readFromNBT(tag.getCompoundTag("Feed"));
         out.readFromNBT(tag.getCompoundTag("Output"));
@@ -492,11 +515,13 @@ public final class TilePlant extends TileEntity implements ITickable {
     @Override public NBTTagCompound getUpdateTag() {
         NBTTagCompound tag=super.getUpdateTag();
         tag.setString("Plant",kind.id);
+        if (kind==ASSEMBLY_LINE) tag.setInteger("DriveTick",driveTick);
         tag.setBoolean("Active",active);
         return tag;
     }
     @Override public void handleUpdateTag(NBTTagCompound tag) {
         for (Plant p:Plant.values()) if (p.id.equals(tag.getString("Plant"))) kind=p;
+        if (kind==ASSEMBLY_LINE) driveTick=tag.getInteger("DriveTick")&255;
         active=tag.getBoolean("Active");
     }
     @Override public SPacketUpdateTileEntity getUpdatePacket() { return new SPacketUpdateTileEntity(pos,0,getUpdateTag()); }

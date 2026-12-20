@@ -30,11 +30,11 @@ public final class Geology implements IWorldGenerator {
         borax = new BlockOreBase("borax_ore", ExampleMod.CREATIVE_TAB,
                 () -> Item.getByNameOrId(ExampleMod.MODID + ":borax")).setSoundType(SoundType.STONE).setHardness(3F);
         borax.setHarvestLevel("pickaxe", 1);
-        for (Plant kind : Plant.values()) kind.block = new BlockPlant(kind);
+        for (Plant kind : Plant.values()) kind.block = kind==Plant.ASSEMBLY_LINE ? new BlockAssemblyLine() : new BlockPlant(kind);
         stage = new BlockBase(Material.IRON, "tower_stage", ExampleMod.MACHINES_TAB)
                 .setSoundType(SoundType.METAL).setHardness(3F).setResistance(6F);
         stage.setHarvestLevel("pickaxe", 1);
-        frame = new BlockBase(Material.IRON, "assembly_frame", ExampleMod.MACHINES_TAB)
+        frame = new BlockAssemblyFrame()
                 .setSoundType(SoundType.METAL).setHardness(4F).setResistance(6F);
         frame.setHarvestLevel("pickaxe", 1);
         aluminiumCable = new BlockPowerCable("aluminium_cable");
