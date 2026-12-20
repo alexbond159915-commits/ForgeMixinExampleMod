@@ -20,6 +20,15 @@ public class TileEntityFluidPipe
         implements IFluidIdentifierTarget, ITickable
 {
     private Fluid pipeFluid;
+    private boolean jacket;
+
+    public boolean isInsulated() { return jacket; }
+
+    public void insulate() {
+        jacket = true;
+        markDirty();
+        syncClient();
+    }
 
     @Override
     public void update()
@@ -88,6 +97,7 @@ public class TileEntityFluidPipe
             NBTTagCompound nbt)
     {
         super.writeToNBT(nbt);
+        nbt.setBoolean("CeramicWrap", jacket);
 
         if (pipeFluid != null)
         {
@@ -111,6 +121,7 @@ public class TileEntityFluidPipe
         super.readFromNBT(nbt);
 
         pipeFluid = null;
+        jacket = nbt.getBoolean("CeramicWrap");
 
         if (nbt.hasKey("PipeFluid"))
         {

@@ -105,12 +105,19 @@ public final class FluidNetworkManager
             BlockPos current =
                     queue.removeFirst();
 
+            if ("examplemod_hot_steam".equals(fluid.getName())) {
+                TileEntity node = world.getTileEntity(current);
+                if (node instanceof TileEntityFluidPipe)
+                    component.exposure += ((TileEntityFluidPipe)node).isInsulated() ? 1 : 8;
+            }
+
             for (EnumFacing facing :
                     EnumFacing.VALUES)
             {
                 BlockPos next =
                         current.offset(facing);
 
+                if (!world.isBlockLoaded(next)) continue;
                 TileEntity adjacent =
                         world.getTileEntity(next);
 
@@ -192,6 +199,13 @@ public final class FluidNetworkManager
             NetworkComponent component,
             Fluid fluid)
     {
+        // The standard allocator probes untagged stacks. Mixtures must
+        // negotiate with their actual composition, including partial fills.
+        if ("examplemod_solution".equals(fluid.getName())) {
+            transferSolution(component, fluid);
+            return;
+        }
+
         List<ProviderState> providers =
                 new ArrayList<ProviderState>();
 
@@ -496,6 +510,12 @@ public final class FluidNetworkManager
                                 )
                         );
 
+                if (actual > 0 && component.exposure > 0 &&
+                        receiver.endpoint.tile instanceof com.example.examplemod.plant.TilePlant) {
+                    ((com.example.examplemod.plant.TilePlant)receiver.endpoint.tile)
+                            .receiveSteamHeat(actual,component.exposure);
+                }
+
                 provider.remaining -=
                         Math.min(
                                 provider.remaining,
@@ -503,6 +523,35 @@ public final class FluidNetworkManager
                         );
 
                 needed -= actual;
+            }
+        }
+    }
+
+    private static void transferSolution(NetworkComponent component, Fluid type) {
+        java.util.Map<TileEntity,Integer> sent = new java.util.IdentityHashMap<>();
+        java.util.Map<TileEntity,Integer> received = new java.util.IdentityHashMap<>();
+        for (HandlerEndpoint from : component.handlers) {
+            if (received.containsKey(from.tile)) continue;
+            int left = getOutputRate(from.tile) - sent.getOrDefault(from.tile,0);
+            if (left <= 0 || getAvailable(from.handler,type) <= 0) continue;
+            for (HandlerEndpoint to : component.handlers) {
+                if (left <= 0) break;
+                if (from.tile == to.tile || sent.containsKey(to.tile)) continue;
+                int room = getInputRate(to.tile) - received.getOrDefault(to.tile,0);
+                if (room <= 0) continue;
+                FluidStack sample = from.handler.drain(Math.min(left,room),false);
+                if (sample == null || sample.amount <= 0 || sample.getFluid() != type) continue;
+                int n = Math.min(Math.min(left,room),Math.min(sample.amount,to.handler.fill(sample.copy(),false)));
+                if (n <= 0) continue;
+                FluidStack actual = from.handler.drain(new FluidStack(sample,n),true);
+                if (actual == null || actual.amount <= 0) continue;
+                int accepted = to.handler.fill(actual.copy(),true);
+                if (accepted < actual.amount)
+                    from.handler.fill(new FluidStack(actual,actual.amount-Math.max(0,accepted)),true);
+                if (accepted <= 0) continue;
+                sent.put(from.tile,sent.getOrDefault(from.tile,0)+accepted);
+                received.put(to.tile,received.getOrDefault(to.tile,0)+accepted);
+                left -= accepted;
             }
         }
     }
@@ -608,6 +657,7 @@ public final class FluidNetworkManager
 
     private static final class NetworkComponent
     {
+        private int exposure;
         private final List<HandlerEndpoint> handlers =
                 new ArrayList<HandlerEndpoint>();
     }

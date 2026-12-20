@@ -1,0 +1,201 @@
+package com.example.examplemod.client;
+
+import com.example.examplemod.plant.*;
+import com.example.examplemod.plant.Programs.Run;
+import net.minecraft.client.gui.GuiButton;
+import net.minecraft.client.gui.inventory.GuiContainer;
+import net.minecraft.client.renderer.GlStateManager;
+import net.minecraft.client.renderer.RenderHelper;
+import net.minecraft.client.resources.I18n;
+import net.minecraft.inventory.Slot;
+import net.minecraft.item.ItemStack;
+import net.minecraftforge.fluids.Fluid;
+import net.minecraftforge.fluids.FluidRegistry;
+import net.minecraftforge.fluids.FluidStack;
+import net.minecraftforge.fml.relauncher.Side;
+import net.minecraftforge.fml.relauncher.SideOnly;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import static com.example.examplemod.plant.PlantContainer.*;
+
+@SideOnly(Side.CLIENT)
+public final class GuiPlant extends GuiContainer {
+    private static final int WHITE=0xEBF0E8, GREY=0xA6B6BE, BLUE=0x74D0E2, GOLD=0xF5C174;
+    private final PlantContainer data;
+    private final Plant kind;
+    private GuiButton power, prev, next, drain;
+
+    public GuiPlant(PlantContainer container) {
+        super(container);
+        data=container;
+        kind=data.unit.kind();
+        xSize=246;
+        ySize=228;
+    }
+
+    private int v(int field) { return data.value(field); }
+    private Run run() { return Programs.get(kind,v(INDEX)); }
+    private String tr(String id) { return I18n.format("plant."+id); }
+    private boolean line() { return kind==Plant.ASSEMBLY_LINE; }
+    private GuiButton button(int id,int x,int y,int w,String text) {
+        GuiButton b=new GuiButton(id,guiLeft+x,guiTop+y,w,16,text);
+        buttonList.add(b);
+        return b;
+    }
+
+    @Override public void initGui() {
+        super.initGui();
+        buttonList.clear();
+        power=button(0,181,5,57,"");
+        if (!line() && !kind.relay() && kind!=Plant.BATTERY_RACK && kind!=Plant.VACUUM_PUMP && kind!=Plant.HEAT_STORE)
+            drain=button(3,180,132,58,tr("drain"));
+        if (Programs.list(kind).size()>1) {
+            prev=button(1,8,25,17,"<");
+            next=button(2,221,25,17,">");
+        }
+    }
+    @Override protected void actionPerformed(GuiButton b) {
+        if (b.enabled) mc.playerController.sendEnchantPacket(inventorySlots.windowId,b.id);
+    }
+    private void text(String s,int x,int y,int w,int color) {
+        if (fontRenderer.getStringWidth(s)>w) s=fontRenderer.trimStringToWidth(s,w-10)+"...";
+        fontRenderer.drawString(s,x,y,color);
+    }
+    private void bar(int x,int y,int width,int h,int value,int max,int c) {
+        drawRect(x,y,x+width,y+h,0xFF0E171B);
+        int fill=(int)Math.min(width-2,Math.max(0,(long)(width-2)*value/Math.max(1,max)));
+        if (fill>0) drawRect(x+1,y+1,x+1+fill,y+h-1,0xFF000000|c);
+    }
+    private ItemStack hint(int i) {
+        if (v(READY)==0) return ItemStack.EMPTY;
+        Run r=run();
+        switch (i) {
+            case 0: return r.first;
+            case 1: return r.second;
+            case 2: return r.result;
+            case 3: return r.byproduct;
+            case 4: return r.third;
+            default: return ItemStack.EMPTY;
+        }
+    }
+    @Override protected void drawGuiContainerBackgroundLayer(float partialTicks,int mx,int my) {
+        int x=guiLeft,y=guiTop;
+        drawRect(x,y,x+xSize,y+ySize,0xFF0B0F12);
+        drawRect(x+1,y+1,x+245,y+227,0xFF68777A);
+        drawRect(x+3,y+3,x+243,y+225,0xFF273237);
+        drawRect(x+5,y+5,x+179,y+21,0xFF141E23);
+        drawRect(x+5,y+5,x+8,y+21,0xFF4AACAE);
+        drawRect(x+7,y+132,x+239,y+133,0xFF647477);
+        for (Slot slot:inventorySlots.inventorySlots) {
+            int sx=x+slot.xPos,sy=y+slot.yPos;
+            drawRect(sx-1,sy-1,sx+17,sy+17,0xFF12181B);
+            drawRect(sx,sy,sx+16,sy+16,0xFF475359);
+        }
+        RenderHelper.enableGUIStandardItemLighting();
+        for (int i=0;i<5;i++) {
+            Slot s=inventorySlots.getSlot(i);
+            ItemStack ghost=hint(i);
+            if (s.getHasStack() || ghost.isEmpty()) continue;
+            int sx=x+s.xPos,sy=y+s.yPos;
+            itemRender.renderItemAndEffectIntoGUI(ghost,sx,sy);
+            itemRender.renderItemOverlayIntoGUI(fontRenderer,ghost,sx,sy,null);
+            GlStateManager.disableLighting();
+            GlStateManager.disableDepth();
+            drawRect(sx,sy,sx+16,sy+16,0x80121C22);
+            GlStateManager.enableDepth();
+            GlStateManager.enableLighting();
+        }
+        RenderHelper.disableStandardItemLighting();
+        GlStateManager.color(1F,1F,1F,1F);
+    }
+    private String title() {
+        if (v(READY)==0) return tr("insert");
+        Run r=run();
+        String name=!r.result.isEmpty()?r.result.getDisplayName():kind==Plant.LAB_BENCH?
+                r.second.getDisplayName():tr("mode."+r.key);
+        return (v(INDEX)+1)+"/"+Programs.list(kind).size()+"  "+name;
+    }
+    private FluidStack stored(int field) {
+        if (v(field)==0) return null;
+        for (Map.Entry<Fluid,Integer> e:FluidRegistry.getRegisteredFluidIDs().entrySet())
+            if (e.getValue()+1==v(field)) return new FluidStack(e.getKey(),v(field+1));
+        return null;
+    }
+    private String fluidName(FluidStack f) { return f==null?"-":f.getFluid().getLocalizedName(f); }
+    private FluidStack expected(int i) { return i==0?run().feed:i==1?run().output:run().secondary; }
+
+    @Override protected void drawGuiContainerForegroundLayer(int x,int y) {
+        text(I18n.format("tile.examplemod."+kind.id+".name"),12,9,166,WHITE);
+        text(title(),30,29,186,WHITE);
+        bar(82,51,51,7,v(PROGRESS),v(DURATION),BLUE);
+        text(v(READY)==0?"-":run().generation>0?"+"+v(PRODUCTION)+" FE":run().cost+" FE/t",81,60,55,GREY);
+        text(tr(line()?"card":"book"),184,52,29,GREY);
+        text(v(ENERGY)+" FE",11,73,71,GOLD);
+        bar(10,83,70,5,v(ENERGY),data.unit.capacity(),GOLD);
+        text(v(TEMP)+" K",84,73,46,WHITE);
+        text(v(PRESSURE)+" kPa",133,73,58,WHITE);
+        text(tr("wear")+" "+v(WEAR)/80+"%",190,73,49,GREY);
+        if (line() || kind.relay() || kind==Plant.BATTERY_RACK || kind==Plant.HEAT_STORE || kind==Plant.VACUUM_PUMP) {
+            text(line()?tr("structure"):tr("flow")+" "+v(LOAD)+" FE/t  "+(kind==Plant.TRANSFORMER?240:48)+" V",11,97,225,BLUE);
+        } else {
+            for (int i=0;i<3;i++) {
+                int field=FEED+2*i,xx=10+77*i;
+                FluidStack f=stored(field);
+                text(fluidName(f==null?expected(i):f),xx,92,72,f==null?GREY:BLUE);
+                bar(xx,102,72,5,v(field+1),TilePlant.CAPACITY,BLUE);
+            }
+        }
+        text(tr("state."+v(STATE)),10,115,227,v(STATE)==TilePlant.RUN?0x8DE4A8:GOLD);
+        text(I18n.format("container.inventory"),43,136,155,GREY);
+    }
+    @Override public void drawScreen(int x,int y,float p) {
+        if (drain!=null) drain.enabled=v(FEED+1)>0;
+        power.displayString=v(STATE)==TilePlant.TRIPPED?tr("reset"):I18n.format("gui.examplemod."+(v(ENABLED)==1?"stop":"start"));
+        if (prev!=null) prev.enabled=next.enabled=v(READY)==1 && !inventorySlots.getSlot(1).getHasStack()
+                && (kind==Plant.LAB_BENCH || !inventorySlots.getSlot(0).getHasStack())
+                && (!line() || !inventorySlots.getSlot(4).getHasStack());
+        drawDefaultBackground();
+        super.drawScreen(x,y,p);
+        renderHoveredToolTip(x,y);
+        List<String> tip=new ArrayList<>();
+        for (int i=0;i<6;i++) {
+            Slot s=inventorySlots.getSlot(i);
+            if (s.getHasStack() || !isPointInRegion(s.xPos,s.yPos,16,16,x,y)) continue;
+            ItemStack ghost=hint(i);
+            if (!ghost.isEmpty()) tip.add(ghost.getCount()+" x "+ghost.getDisplayName());
+            else if (i==5) {
+                tip.add(tr(line()?"planTip":"logTip"));
+                if (line()) tip.add(tr("planTip2"));
+            } else if (i==4 && !line()) tip.add(tr("upgrade"));
+        }
+        if (isPointInRegion(10,90,231,20,x,y)) {
+            int i=Math.min(2,(x-guiLeft-10)/77),field=FEED+2*i;
+            tip.add(tr("port"+i)+"  "+v(field+1)+"/8000 mB");
+            FluidStack f=expected(i);
+            if (f!=null) tip.add(fluidName(f)+"  "+f.amount+" mB");
+            if (i==0) {
+                if (kind==Plant.CHEMICAL_MIXER || kind==Plant.HEAT_EXCHANGER)
+                    tip.add(tr("aux")+" "+v(AUX)+" mB");
+                FluidStack current=stored(FEED);
+                if (current!=null) {
+                    Fluid type=current.getFluid();
+                    tip.add(v(INLET_K)+" K / "+type.getDensity()+" kg/m3");
+                    tip.add(type.isGaseous()?tr("gas"):tr("liquid"));
+                    tip.add("Cp ~ "+PlantPhysics.coolant(current)+" J/kg K");
+                    tip.add(type.getViscosity()+" uPa s");
+                }
+                for (int q=0;q<Blend.SPECIES.length;q++) if (v(MIX+q)>0)
+                    tip.add(Blend.SPECIES[q]+" "+v(MIX+q)+" mmol/L");
+            }
+        }
+        if (isPointInRegion(80,71,156,15,x,y)) {
+            tip.add(tr("target")+" "+run().temperature+" K / "+run().pressure+" kPa");
+            if (kind.stages>0) tip.add(tr("stages")+" "+kind.stages);
+            tip.add(tr("service"));
+        }
+        if (prev!=null && !prev.enabled && (prev.isMouseOver() || next.isMouseOver())) tip.add(tr("clear"));
+        if (drain!=null && drain.isMouseOver()) tip.add(tr("unload"));
+        if (!tip.isEmpty()) drawHoveringText(tip,x,y);
+    }
+}

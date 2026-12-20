@@ -1,0 +1,29 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "ABA",
+    "MFM",
+    "APA"
+  ],
+  "key": {
+    "A": {
+      "item": "examplemod:stainless_steel"
+    },
+    "B": {
+      "item": "examplemod:air_separator"
+    },
+    "M": {
+      "item": "examplemod:electric_motor"
+    },
+    "F": {
+      "item": "examplemod:machine_frame"
+    },
+    "P": {
+      "item": "examplemod:heat_exchanger"
+    }
+  },
+  "result": {
+    "item": "examplemod:cryocooler",
+    "count": 1
+  }
+}

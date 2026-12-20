@@ -163,9 +163,15 @@ public class BlockSteamEngine extends BlockContainerBase
             float hitY,
             float hitZ)
     {
-        /*
-         * GUI/control panel will be added later.
-         */
+        if (!world.isRemote && world.getTileEntity(pos) instanceof TileEntitySteamEngine) {
+            TileEntitySteamEngine engine=(TileEntitySteamEngine)world.getTileEntity(pos);
+            net.minecraft.item.ItemStack held=player.getHeldItem(hand);
+            if (!player.isSpectator() && com.example.examplemod.plant.Programs.is(held,"lubricant")
+                    && engine.lubricate() && !player.capabilities.isCreativeMode) held.shrink(1);
+            player.sendStatusMessage(new net.minecraft.util.text.TextComponentTranslation(
+                    "plant.engine",engine.getEnergyStored(),engine.getMaxEnergyStored(),
+                    engine.bearingWear()/1000),true);
+        }
         return true;
     }
 

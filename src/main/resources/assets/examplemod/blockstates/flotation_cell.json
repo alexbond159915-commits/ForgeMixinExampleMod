@@ -1,0 +1,20 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "examplemod:flotation_cell",
+      "y": 0
+    },
+    "facing=east": {
+      "model": "examplemod:flotation_cell",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "examplemod:flotation_cell",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "examplemod:flotation_cell",
+      "y": 270
+    }
+  }
+}

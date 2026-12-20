@@ -139,7 +139,7 @@ public final class SteamEngineModel
         }
         try
         {
-            mesh = parseModel();
+            mesh = parseModel(MODEL);
             for (String part : new String[]{
                     "Base", "Flywheel", "Shaft", "Transmission", "Piston"})
             {
@@ -155,7 +155,7 @@ public final class SteamEngineModel
         }
     }
 
-    private static Map<String, List<float[]>> parseModel() throws IOException
+    public static Map<String, List<float[]>> parseModel(ResourceLocation source) throws IOException
     {
         List<float[]> positions = new ArrayList<float[]>();
         List<float[]> texCoords = new ArrayList<float[]>();
@@ -166,7 +166,7 @@ public final class SteamEngineModel
         try (BufferedReader reader = new BufferedReader(
                 new InputStreamReader(
                         Minecraft.getMinecraft().getResourceManager()
-                                .getResource(MODEL).getInputStream(),
+                                .getResource(source).getInputStream(),
                         StandardCharsets.UTF_8)))
         {
             String line;

@@ -1,0 +1,20 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "examplemod:washer",
+      "y": 0
+    },
+    "facing=east": {
+      "model": "examplemod:washer",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "examplemod:washer",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "examplemod:washer",
+      "y": 270
+    }
+  }
+}

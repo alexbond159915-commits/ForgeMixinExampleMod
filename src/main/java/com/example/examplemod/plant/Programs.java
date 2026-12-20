@@ -1,0 +1,179 @@
+package com.example.examplemod.plant;
+
+import com.example.examplemod.ExampleMod;
+import com.example.examplemod.fluid.ModFluids;
+import net.minecraft.item.Item;
+import net.minecraft.item.ItemStack;
+import net.minecraftforge.fluids.Fluid;
+import net.minecraftforge.fluids.FluidRegistry;
+import net.minecraftforge.fluids.FluidStack;
+
+import java.util.ArrayList;
+import java.util.EnumMap;
+import java.util.List;
+import java.util.Map;
+
+import static com.example.examplemod.plant.Plant.*;
+import static com.example.examplemod.plant.Substance.*;
+
+/** Item counts and mB are units of gameplay. Recipe keys are stable across save versions. */
+public final class Programs {
+    private static final Map<Plant, List<Run>> TABLE = new EnumMap<>(Plant.class);
+    private Programs() {}
+
+    public static boolean is(ItemStack stack, String name) {
+        return !stack.isEmpty() && stack.getItem() == Item.getByNameOrId(ExampleMod.MODID + ":" + name);
+    }
+
+    private static ItemStack part(String text) {
+        if (text.isEmpty()) return ItemStack.EMPTY;
+        String[] bits = text.split("\\*");
+        String id = bits[0].contains(":") ? bits[0] : ExampleMod.MODID + ":" + bits[0];
+        Item item = Item.getByNameOrId(id);
+        if (item == null) throw new IllegalStateException("Missing process ingredient " + id);
+        return new ItemStack(item, bits.length == 1 ? 1 : Integer.parseInt(bits[1]));
+    }
+
+    public static List<Run> list(Plant p) { return TABLE.get(p); }
+    public static Run get(Plant p, int index) {
+        List<Run> runs = list(p);
+        return runs.get(index < 0 || index >= runs.size() ? 0 : index);
+    }
+
+    public static final class Run {
+        public final String key;
+        public final int ticks, cost;
+        public final ItemStack first, second, result, byproduct;
+        public ItemStack third = ItemStack.EMPTY;
+        public int temperature, pressure = 101, generation, enthalpy;
+        public FluidStack feed, output, secondary;
+        public String operation = "";
+
+        Run(String key, int ticks, int cost, String a, String b, String out, String side) {
+            this.key = key;
+            this.ticks = ticks;
+            this.cost = cost;
+            first = part(a);
+            second = part(b);
+            result = part(out);
+            byproduct = part(side);
+        }
+
+        Run third(String name) { third = part(name); return this; }
+        Run at(int t, int p) { temperature = t; pressure = p; return this; }
+        Run input(Fluid f, int n) { feed = new FluidStack(f,n); return this; }
+        Run product(Fluid f, int n) { output = new FluidStack(f,n); return this; }
+        Run extra(Fluid f, int n) { secondary = new FluidStack(f,n); return this; }
+        Run generate(int fe) { generation = fe; return this; }
+        Run heat(int delta) { enthalpy = delta; return this; }
+        Run action(String action) { operation = action; return this; }
+    }
+
+    private static Run add(Plant plant, String key, int ticks, int cost, String a, String b, String primary, String side) {
+        Run r = new Run(key, ticks, cost, a, b, primary, side);
+        TABLE.get(plant).add(r);
+        return r;
+    }
+
+    private static Run fluid(Plant p, String key, int ticks, int cost, Fluid in, int volume, Fluid out, int volumeOut) {
+        return add(p,key,ticks,cost,"","","","").input(in,volume).product(out,volumeOut);
+    }
+
+    public static void register() {
+        TABLE.clear();
+        for (Plant p : Plant.values()) TABLE.put(p,new ArrayList<>());
+        Fluid water = FluidRegistry.WATER, steam = ModFluids.STEAM.getForgeFluid();
+        Fluid condensate = ModFluids.CONDENSATE.getForgeFluid(), solution = SOLUTION.fluid();
+        for (Mineral m : Mineral.values()) {
+            String id = m.id;
+            add(JAW_CRUSHER,id,50,16,id,"","crushed_"+id+"*2","");
+            add(BALL_MILL,id,50,18,"crushed_"+id,"","powder_"+id,"");
+            Run r = add(m.separator,id,80,22,"powder_"+id+"*2","","grade_"+id+"*2","tailings");
+            if (m.separator == WASHER || m.separator == FLOTATION_CELL) r.input(water,100);
+        }
+
+        add(ARC_FURNACE,"pig",90,28,"minecraft:iron_ingot*2","minecraft:coal","cast_iron*2","").at(1150,101);
+        add(ARC_FURNACE,"steel",85,34,"cast_iron*2","minecraft:iron_ingot","steel_ingot*3","").at(1350,101);
+        add(ARC_FURNACE,"stainless",120,45,"steel_ingot*3","ferrochrome","stainless_steel*4","").at(1500,101);
+        add(ARC_FURNACE,"magnet_blank",80,24,"raw_iron","witherite","ferrite_magnet_blank","").at(850,101);
+        add(ARC_FURNACE,"magnet",45,36,"ferrite_magnet_blank","copper_wire","ferrite_magnet","");
+        add(ARC_FURNACE,"malachite",90,25,"grade_malachite","minecraft:coal","copper_ingot","").at(800,101).extra(CARBON_DIOXIDE.fluid(),100);
+        add(ARC_FURNACE,"chalcopyrite",110,30,"grade_chalcopyrite*2","minecraft:coal","copper_ingot*2","raw_iron").at(1150,101);
+        for (String id : new String[]{"magnetite","hematite"})
+            add(ARC_FURNACE,id,90,28,"grade_"+id,"minecraft:coal","minecraft:iron_ingot","").at(1200,101);
+        add(ARC_FURNACE,"tin",75,23,"grade_cassiterite","minecraft:coal","tin_ingot","").at(930,101);
+        add(ARC_FURNACE,"chrome",110,40,"grade_chromite","minecraft:coal","ferrochrome","").at(1450,101);
+        add(ARC_FURNACE,"lime",70,22,"grade_calcite","","lime","").at(1080,101).extra(CARBON_DIOXIDE.fluid(),250);
+        add(ARC_FURNACE,"glass",85,25,"grade_rock_quartz*2","borax","lab_glass*3","").at(1280,101);
+        add(ARC_FURNACE,"ceramic",70,18,"minecraft:clay_ball*3","tailings","ceramic*3","").at(990,101);
+        add(ARC_FURNACE,"silicon",135,55,"grade_rock_quartz","minecraft:coal*2","silicon","").at(1620,101);
+        add(ARC_FURNACE,"shale",90,28,"grade_oil_shale*2","","activated_carbon","").product(SHALE_OIL.fluid(),1000).at(710,101);
+        add(DRYING_CABINET,"carbon",70,12,"minecraft:coal","","activated_carbon","").at(520,101);
+        add(DRYING_CABINET,"bauxite",80,17,"grade_bauxite","","alumina","tailings").at(480,101);
+        add(DRYING_CABINET,"gypsum",60,14,"gypsum","","minecraft:brick*2","").at(450,101);
+        add(CENTRIFUGE,"pyrite",100,28,"grade_pyrite*2","","sulfur","raw_iron");
+        add(CENTRIFUGE,"salt",80,18,"grade_halite*2","","salt*3","potash_salt");
+        add(WASHER,"brine",80,15,"grade_halite*2","","salt*2","calcium_salt").input(water,200);
+        add(ELECTROLYZER,"aluminium",170,48,"alumina","grade_fluorite","aluminium_ingot*2","").at(1050,101);
+        add(ELECTROLYZER,"zinc",110,26,"grade_sphalerite","","zinc_ingot","sulfur");
+        add(ELECTROLYZER,"titanium",180,64,"grade_rutile*2","aluminium_ingot","titanium_ingot","alumina");
+        fluid(ELECTROLYZER,"water",180,40,DISTILLED_WATER.fluid(),100,HYDROGEN.fluid(),2000).extra(OXYGEN.fluid(),1000);
+        add(CHEMICAL_REACTOR,"phosphate",65,17,"grade_apatite","sulfur","fertilizer*3","gypsum").input(water,100);
+        add(CHEMICAL_REACTOR,"polymer",110,30,"activated_carbon","","polymer*4","").input(LIGHT_OIL.fluid(),300).at(390,300).heat(10);
+        add(CHEMICAL_REACTOR,"soda",100,16,"salt*2","lime","soda","calcium_salt").input(CARBON_DIOXIDE.fluid(),250);
+        add(CHEMICAL_REACTOR,"net",70,25,"titanium_ingot","grade_fluorite","catalyst*2","");
+
+        String[] salts = {"salt","potash_salt","soda","calcium_salt"};
+        for (String s : salts) {
+            add(CHEMICAL_MIXER,"fresh_"+s,35,10,s,"","","").input(water,1000).product(solution,1000).action(s);
+            add(CHEMICAL_MIXER,"add_"+s,35,10,s,"","","").input(solution,1000).product(solution,1000).action(s);
+        }
+        add(CHEMICAL_MIXER,"brine",80,18,"salt*16","","","").input(water,1000).product(solution,1000).action("brine");
+        fluid(CHEMICAL_MIXER,"dilute",40,10,solution,500,solution,1000).action("dilute");
+        fluid(CHEMICAL_REACTOR,"precipitate",50,15,solution,1000,solution,1000).action("precipitate").heat(4);
+        add(FILTER_PRESS,"filter",45,10,"","","chalk","").input(solution,1000).product(solution,1000).action("filter");
+        fluid(EVAPORATOR,"evaporate",70,22,solution,1000,solution,500).extra(DISTILLED_WATER.fluid(),500).at(376,101).action("evaporate").heat(-8);
+        for (int i=0;i<3;i++)
+            add(CRYSTALLIZER,salts[i],70,19,"","",salts[i],"").input(solution,1000).product(solution,1000).at(278,101).action("crystal"+i);
+        fluid(DISTILLER,"clean",75,22,water,1000,DISTILLED_WATER.fluid(),1000).at(380,101);
+        fluid(DISTILLER,"vacuum",85,15,water,1000,DISTILLED_WATER.fluid(),1000).at(340,30);
+        fluid(FRACTIONATOR,"oil",125,32,SHALE_OIL.fluid(),1000,LIGHT_OIL.fluid(),600).extra(HEAVY_OIL.fluid(),400).at(490,101);
+        add(SOLVENT_EXTRACTOR,"oil",80,18,"polymer","","lubricant*4","").input(HEAVY_OIL.fluid(),200);
+        add(SOLVENT_EXTRACTOR,"plant",50,16,"minecraft:wheat*2","","","").input(water,500).product(PLANT_EXTRACT.fluid(),500);
+        add(ABSORBER,"carbonate",50,12,"lime","","chalk","").input(CARBON_DIOXIDE.fluid(),250);
+        add(ABSORBER,"carbon",45,14,"activated_carbon","","","").input(PLANT_EXTRACT.fluid(),500).product(water,500);
+        add(AUTOCLAVE,"cure",95,25,"chalk","tailings","minecraft:stone*3","").input(steam,250).at(460,340);
+        add(AUTOCLAVE,"coating",125,32,"polymer","lab_glass","minecraft:glass*3","").at(450,220);
+
+        add(COMPRESSOR,"air",60,24,"","","","").product(COMPRESSED_AIR.fluid(),1000).at(315,400);
+        fluid(AIR_SEPARATOR,"air",90,32,COMPRESSED_AIR.fluid(),1000,NITROGEN.fluid(),790).extra(OXYGEN.fluid(),210);
+        fluid(CRYOCOOLER,"nitrogen",150,55,NITROGEN.fluid(),790,LIQUID_NITROGEN.fluid(),100).at(77,101);
+        fluid(DISTILLER,"preheat",45,12,water,500,HOT_WATER.fluid(),500).at(356,101);
+        fluid(HEAT_EXCHANGER,"exchange",60,0,HOT_WATER.fluid(),500,water,500).heat(15);
+        fluid(HEAT_EXCHANGER,"recycle",60,0,HOT_STEAM.fluid(),500,condensate,5)
+                .extra(HOT_WATER.fluid(),100).action("exchange").heat(4);
+        fluid(RADIATOR,"cool",90,0,HOT_WATER.fluid(),500,water,500);
+        fluid(COOLING_TOWER,"cool",35,6,HOT_WATER.fluid(),1000,water,950).extra(steam,50);
+        fluid(SUPERHEATER,"steam",10,10,steam,500,HOT_STEAM.fluid(),500).at(573,101);
+        fluid(STEAM_TURBINE,"steam",10,0,steam,500,condensate,5).generate(1000);
+        fluid(STEAM_TURBINE,"hot",10,0,HOT_STEAM.fluid(),500,condensate,5).generate(1350);
+        fluid(ALTERNATOR,"steam",10,0,steam,500,condensate,5).generate(940);
+        add(CHIP_FAB,"wafer",90,42,"silicon","activated_carbon","silicon_wafer*4","").input(DISTILLED_WATER.fluid(),200);
+        add(CHIP_FAB,"chip",100,48,"silicon_wafer","copper_wire*2","microchip*2","").input(LIQUID_NITROGEN.fluid(),50);
+        add(CHIP_FAB,"control",120,40,"microchip*2","polymer","controller","");
+
+        add(ASSEMBLY_LINE,"pump",140,64,"impeller","electric_motor","water_pump","").third("machine_frame");
+        add(ASSEMBLY_LINE,"bank",160,80,"copper_plate*8","minecraft:paper*8","capacitor_bank","").third("machine_frame");
+        add(ASSEMBLY_LINE,"cable",55,64,"copper_wire*4","minecraft:paper*2","power_cable*8","").third("minecraft:slime_ball");
+        add(ASSEMBLY_LINE,"tank",85,64,"iron_plate*4","copper_plate","fluid_tank","").third("machine_frame");
+        add(ASSEMBLY_LINE,"motor",90,72,"coil*3","bearing*3","electric_motor*2","").third("steel_ingot*2");
+        add(ASSEMBLY_LINE,"controller",70,96,"microchip*3","polymer","controller*2","").third("tin_ingot");
+        add(ASSEMBLY_LINE,"board",90,96,"silicon_wafer*2","copper_wire*3","microchip*4","").third("tin_ingot");
+        add(ASSEMBLY_LINE,"coil",55,64,"copper_wire*6","minecraft:iron_ingot*2","coil*2","").third("polymer");
+        for (String test : new String[]{"balance","ph_meter","conductometer","spectrometer","chromatograph",
+                "mass_spec","xrf","electron_scope","test_tube","flask","beaker"})
+            add(LAB_BENCH,test,30,6,"",test,"","").action("analyse");
+        for (Plant kind : Plant.values()) if (list(kind).isEmpty())
+            add(kind,kind.id,1,0,"","","","");
+    }
+}

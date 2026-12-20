@@ -1,0 +1,29 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "ABA",
+    "MFM",
+    "APA"
+  ],
+  "key": {
+    "A": {
+      "item": "examplemod:steel_ingot"
+    },
+    "B": {
+      "item": "examplemod:coil"
+    },
+    "M": {
+      "item": "examplemod:electric_motor"
+    },
+    "F": {
+      "item": "examplemod:machine_frame"
+    },
+    "P": {
+      "item": "examplemod:heat_exchanger"
+    }
+  },
+  "result": {
+    "item": "examplemod:superheater",
+    "count": 1
+  }
+}

@@ -113,6 +113,17 @@ public class TileEntitySteamEngine
     }
 
     private boolean energyChanged;
+    private int bearingWear;
+    private int lubricated;
+
+    public int bearingWear() { return bearingWear; }
+    public boolean lubricate() {
+        if (bearingWear==0 && lubricated>0) return false;
+        bearingWear=0;
+        lubricated=64000;
+        markDirty();
+        return true;
+    }
     private float speed;
     private float flow;
     private float phaseCorrection;
@@ -240,6 +251,10 @@ public class TileEntitySteamEngine
             );
         }
 
+        if (operations>0) {
+            bearingWear=Math.min(100000,bearingWear+Math.max(0,operations-lubricated));
+            lubricated=Math.max(0,lubricated-operations);
+        }
         updateFlywheel(operations);
         // Power can still leave the buffer after the drive stops.
         if (energyChanged && world.getTotalWorldTime() % 10L == 0L) syncDrive();
@@ -260,6 +275,8 @@ public class TileEntitySteamEngine
         flow += 0.125F * (operations - flow);
         if (flow < 0.001F) flow = 0F;
         float target = MAX_SPEED * (float) Math.sqrt(Math.min(1F, flow / 2F));
+        // Mild bearing drag after prolonged running. Legacy FE and fluid ratios are unchanged.
+        if (bearingWear>50000) target*=1F-(bearingWear-50000)/500000F;
         boolean starting = speed == 0F;
         speed += MathHelper.clamp(target - speed, -0.8F, 1.5F);
         if (speed < 0.01F) speed = 0F;
@@ -537,6 +554,8 @@ public class TileEntitySteamEngine
         // Keep the legacy speed key for existing saves.
         compound.setFloat("Acceleration", speed);
         compound.setFloat("SteamFlow", flow);
+        compound.setInteger("BearingWear",bearingWear);
+        compound.setInteger("Lubrication",lubricated);
         return compound;
     }
 
@@ -567,6 +586,8 @@ public class TileEntitySteamEngine
         lastRotor = rotor = compound.getFloat("Rotor");
         speed = MathHelper.clamp(compound.getFloat("Acceleration"), 0F, MAX_SPEED);
         flow = Math.max(0F, compound.getFloat("SteamFlow"));
+        bearingWear = Math.max(0,Math.min(100000,compound.getInteger("BearingWear")));
+        lubricated = Math.max(0,Math.min(64000,compound.getInteger("Lubrication")));
         correctionTicks = 0;
     }
 

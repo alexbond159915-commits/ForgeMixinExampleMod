@@ -53,6 +53,8 @@ public final class ModItems
     public static final Item IMPELLER = new ItemBase("impeller", ExampleMod.MACHINES_TAB);
     public static final Item BEARING = new ItemBase("bearing", ExampleMod.MACHINES_TAB);
 
+    static { com.example.examplemod.plant.Parts.register(); }
+
     // ItemBlock representations of registered blocks.
 
     private ModItems()

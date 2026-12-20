@@ -1,0 +1,20 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "examplemod:ball_mill",
+      "y": 0
+    },
+    "facing=east": {
+      "model": "examplemod:ball_mill",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "examplemod:ball_mill",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "examplemod:ball_mill",
+      "y": 270
+    }
+  }
+}

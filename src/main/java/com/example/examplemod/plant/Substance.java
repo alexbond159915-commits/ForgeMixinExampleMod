@@ -1,0 +1,49 @@
+package com.example.examplemod.plant;
+
+import java.util.Locale;
+import net.minecraft.util.ResourceLocation;
+import net.minecraftforge.fluids.Fluid;
+import net.minecraftforge.fluids.FluidRegistry;
+
+public enum Substance {
+    // Kelvin, relative game density (negative for gas), viscosity.
+    SOLUTION(0xFF649bcc, 295, 1040, 1200),
+    HOT_WATER(0xFF6090ca, 356, 978, 390),
+    DISTILLED_WATER(0xFFa1d6ec, 295, 998, 970),
+    HOT_STEAM(0xFFfff0da, 573, -1, 18),
+    COMPRESSED_AIR(0xFFc5dded, 320, -4, 19),
+    OXYGEN(0xFF8cbbec, 293, -1, 20),
+    NITROGEN(0xFFa4aed5, 293, -1, 18),
+    LIQUID_NITROGEN(0xFFabcfff, 77, 807, 160),
+    HYDROGEN(0xFFebe3ed, 293, -1, 9),
+    CARBON_DIOXIDE(0xFF91989f, 293, -2, 15),
+    SHALE_OIL(0xFF523b30, 310, 910, 7000),
+    LIGHT_OIL(0xFFc99742, 310, 770, 1700),
+    HEAVY_OIL(0xFF64452e, 320, 960, 9200),
+    PLANT_EXTRACT(0xFF74a746, 308, 1010, 1600);
+
+    public final String id = name().toLowerCase(Locale.ROOT);
+    public final int color, kelvin, density, viscosity;
+    Substance(int color, int kelvin, int density, int viscosity) {
+        this.color = color;
+        this.kelvin = kelvin;
+        this.density = density;
+        this.viscosity = viscosity;
+    }
+
+    public String key() { return "examplemod_" + id; }
+    public Fluid fluid() { return FluidRegistry.getFluid(key()); }
+
+    public static void register() {
+        ResourceLocation still = new ResourceLocation("minecraft", "blocks/water_still");
+        ResourceLocation flow = new ResourceLocation("minecraft", "blocks/water_flow");
+        for (Substance s : values()) {
+            if (s.fluid() != null) continue;
+            Fluid f = new Fluid(s.key(), still, flow).setUnlocalizedName("examplemod." + s.id)
+                    .setColor(s.color).setTemperature(s.kelvin).setDensity(s.density)
+                    .setGaseous(s.density < 0).setViscosity(s.viscosity);
+            if (FluidRegistry.registerFluid(f) && s.density > 0 && s != SOLUTION)
+                FluidRegistry.addBucketForFluid(f);
+        }
+    }
+}

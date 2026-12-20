@@ -22,8 +22,10 @@ public final class BlockPowerCable extends BlockContainerBase {
         for (EnumFacing face : EnumFacing.VALUES) SIDES[face.getIndex()] = PropertyBool.create(face.getName());
     }
 
-    public BlockPowerCable() {
-        super(Material.IRON, "power_cable", ExampleMod.MACHINES_TAB);
+    public BlockPowerCable() { this("power_cable"); }
+
+    public BlockPowerCable(String name) {
+        super(Material.IRON, name, ExampleMod.MACHINES_TAB);
         setHardness(1.0F);
         setLightOpacity(0);
     }
@@ -50,6 +52,19 @@ public final class BlockPowerCable extends BlockContainerBase {
             state = state.withProperty(SIDES[side.getIndex()], connected);
         }
         return state;
+    }
+
+    @Override public boolean onBlockActivated(World world, BlockPos pos, IBlockState state,
+            net.minecraft.entity.player.EntityPlayer player, net.minecraft.util.EnumHand hand,
+            EnumFacing face, float x, float y, float z) {
+        if (!player.getHeldItem(hand).isEmpty()) return false;
+        TileEntity te=world.getTileEntity(pos);
+        if (!world.isRemote && te instanceof TileEntityCable) {
+            TileEntityCable cable=(TileEntityCable)te;
+            player.sendStatusMessage(new net.minecraft.util.text.TextComponentTranslation(
+                    "plant.wire",cable.voltage(),cable.loss(),cable.kelvin()),true);
+        }
+        return true;
     }
 
     @Override public AxisAlignedBB getBoundingBox(IBlockState state, IBlockAccess world, BlockPos pos) {

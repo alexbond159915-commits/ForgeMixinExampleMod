@@ -30,14 +30,6 @@ public final class WorkshopRecipes {
                 new ItemStack(ModItems.COIL, 2), new ItemStack(ModItems.BEARING, 2), new ItemStack(ModItems.IRON_PLATE, 2));
         add(Machine.ASSEMBLER, 80, 24, new ItemStack(ModItems.IMPELLER),
                 new ItemStack(ModItems.COPPER_PLATE, 2), new ItemStack(Items.IRON_INGOT), new ItemStack(ModItems.BEARING));
-        add(Machine.ASSEMBLER, 160, 40, new ItemStack(ModBlocks.WATER_PUMP),
-                new ItemStack(ModItems.IMPELLER), new ItemStack(ModItems.ELECTRIC_MOTOR), new ItemStack(ModItems.MACHINE_FRAME));
-        add(Machine.ASSEMBLER, 200, 40, new ItemStack(ModBlocks.CAPACITOR_BANK),
-                new ItemStack(ModItems.COPPER_PLATE, 8), new ItemStack(Items.PAPER, 8), new ItemStack(ModItems.MACHINE_FRAME));
-        add(Machine.ASSEMBLER, 60, 16, new ItemStack(ModBlocks.POWER_CABLE, 8),
-                new ItemStack(ModItems.COPPER_WIRE, 4), new ItemStack(Items.PAPER, 2), new ItemStack(Items.SLIME_BALL));
-        add(Machine.ASSEMBLER, 100, 24, new ItemStack(ModBlocks.FLUID_TANK),
-                new ItemStack(ModItems.IRON_PLATE, 4), new ItemStack(ModItems.COPPER_PLATE), new ItemStack(ModItems.MACHINE_FRAME));
     }
 
     private static void add(Machine kind, int ticks, int fe, ItemStack result, ItemStack... ingredients) {

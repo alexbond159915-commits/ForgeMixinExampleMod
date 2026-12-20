@@ -126,6 +126,7 @@ public final class ModBlocks
         STEAM_ENGINE_CASING.setHarvestLevel("pickaxe", 1);
         RAW_IRON_BLOCK.setHarvestLevel("pickaxe", 1);
         WITHERITE_ORE.setHarvestLevel("pickaxe", 1);
+        com.example.examplemod.plant.Geology.registerBlocks();
         FERRITE_MAGNET_BLANK_BLOCK.setHarvestLevel("pickaxe", 1);
         FERRITE_MAGNET_BLOCK.setHarvestLevel("pickaxe", 1);
     }

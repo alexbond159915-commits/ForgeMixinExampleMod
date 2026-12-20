@@ -1,0 +1,29 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "ABA",
+    "MFM",
+    "APA"
+  ],
+  "key": {
+    "A": {
+      "item": "examplemod:iron_plate"
+    },
+    "B": {
+      "item": "minecraft:iron_bars"
+    },
+    "M": {
+      "item": "examplemod:electric_motor"
+    },
+    "F": {
+      "item": "examplemod:machine_frame"
+    },
+    "P": {
+      "item": "minecraft:string"
+    }
+  },
+  "result": {
+    "item": "examplemod:vibrating_screen",
+    "count": 1
+  }
+}

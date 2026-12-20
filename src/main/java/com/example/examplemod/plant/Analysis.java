@@ -1,0 +1,59 @@
+package com.example.examplemod.plant;
+
+import java.util.Locale;
+import net.minecraft.item.ItemStack;
+import net.minecraftforge.fluids.FluidStack;
+
+final class Analysis {
+    private Analysis() {}
+    private static String value(double n) { return String.format(Locale.ROOT,"%.2f",n); }
+
+    static String measure(String instrument, ItemStack sample, FluidStack liquid, int kelvin, int kpa) {
+        if ("balance".equals(instrument)) {
+            if (liquid != null && !liquid.getFluid().isGaseous())
+                return value(liquid.amount * liquid.getFluid().getDensity() / 1000D) + " g";
+            if (!sample.isEmpty()) return sample.getCount() + " x " + sample.getItem().getRegistryName().getPath();
+        }
+        if ("xrf".equals(instrument) || "electron_scope".equals(instrument)) {
+            for (Mineral m : Mineral.values()) {
+                for (String prefix : new String[]{"", "crushed_", "powder_", "grade_"}) {
+                    if (!Programs.is(sample,prefix + m.id)) continue;
+                    if ("xrf".equals(instrument))
+                        return m.id + " / " + m.formula + " / " + (prefix.equals("grade_") ? Math.min(99,m.grade+22) : m.grade) + "%";
+                    return m.id + " / d50 = " + (prefix.isEmpty() ? 20000 : prefix.equals("crushed_") ? 1000 : 60) + " um";
+                }
+            }
+            return null;
+        }
+        if (liquid == null) return null;
+        String id = liquid.getFluid().getName();
+        Blend blend = new Blend(liquid);
+        switch (instrument) {
+            case "chromatograph":
+                if (!liquid.getFluid().isGaseous()) return null;
+                return liquid.getFluid() == Substance.COMPRESSED_AIR.fluid() ? "N2 79% / O2 21%" : id + " 100%";
+            case "mass_spec":
+                if (liquid.getFluid() == Substance.SOLUTION.fluid())
+                    return "m/z " + (blend.c[0]+blend.c[2] > 0 ? "23 " : "") + (blend.c[1]>0?"39 ":"")
+                            + (blend.c[3]>0?"40 ":"") + (blend.c[0]+blend.c[1]+blend.c[3]>0?"35/37":"");
+                if (liquid.getFluid() == Substance.COMPRESSED_AIR.fluid()) return "m/z 28, 32";
+                if (liquid.getFluid() == Substance.OXYGEN.fluid()) return "m/z 32";
+                if (liquid.getFluid() == Substance.HYDROGEN.fluid()) return "m/z 2";
+                if (liquid.getFluid() == Substance.CARBON_DIOXIDE.fluid()) return "m/z 44";
+                if (liquid.getFluid() == Substance.NITROGEN.fluid()) return "m/z 28";
+                return id + " / " + liquid.getFluid().getDensity() + " kg/m3";
+            case "beaker": return liquid.amount + " mB / " + kelvin + " K";
+            case "flask": return kpa + " kPa / " + PlantPhysics.boiling(kpa) + " K (H2O)";
+            case "test_tube": return id + " / " + liquid.getFluid().getViscosity() + " mPa s (x0.001)";
+            case "spectrometer":
+                if (liquid.getFluid() == Substance.PLANT_EXTRACT.fluid()) return "A(660 nm) ~ 0.80";
+                return "A(660 nm) ~ " + value(blend.c[4]*0.0012 + blend.c[5]*0.002);
+            default:
+                if (liquid.getFluid() != Substance.SOLUTION.fluid() && liquid.getFluid() != Substance.DISTILLED_WATER.fluid()
+                        && liquid.getFluid() != net.minecraftforge.fluids.FluidRegistry.WATER) return null;
+                if ("ph_meter".equals(instrument)) return "pH ~ " + value(blend.ph());
+                if ("conductometer".equals(instrument)) return value(blend.conductivity()) + " mS/cm";
+                return null;
+        }
+    }
+}

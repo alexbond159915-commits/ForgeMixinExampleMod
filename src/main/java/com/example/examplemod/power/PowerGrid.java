@@ -1,6 +1,8 @@
 package com.example.examplemod.power;
 
 import com.example.examplemod.ExampleMod;
+import com.example.examplemod.plant.TilePlant;
+import com.example.examplemod.plant.Geology;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.math.BlockPos;
@@ -36,6 +38,9 @@ public final class PowerGrid {
             queue.add(tile.getPos());
             while (!queue.isEmpty()) {
                 BlockPos wire = queue.removeFirst();
+                circuit.wires.add((TileEntityCable)world.getTileEntity(wire));
+                if (Geology.aluminiumCable != null && world.getBlockState(wire).getBlock()==Geology.aluminiumCable)
+                    circuit.aluminium++;
                 for (EnumFacing side : EnumFacing.VALUES) {
                     BlockPos next = wire.offset(side);
                     if (!world.isBlockLoaded(next)) continue;
@@ -53,6 +58,10 @@ public final class PowerGrid {
     }
 
     static final class Circuit {
+        private final List<TileEntityCable> wires = new ArrayList<>();
+        private int aluminium;
+        private int lost;
+        private int voltage=48;
         private final Set<IEnergyStorage> seen = Collections.newSetFromMap(new IdentityHashMap<>());
         private final List<IEnergyStorage> generators = new ArrayList<>();
         private final List<IEnergyStorage> loads = new ArrayList<>();
@@ -72,20 +81,39 @@ public final class PowerGrid {
             int left = route(generators, loads, LIMIT);
             if (left > 0) left = route(stores, loads, left);
             if (left > 0) route(generators, stores, left);
+            for (TileEntityCable cable:wires) if (cable!=null) cable.updateLoss(voltage,lost,wires.size());
+        }
+
+        // A whole connected component is one equivalent line. Preserve
+        // short legacy copper runs. FE/t and resistance use game units.
+        static int lineLoss(int fe, int volts, int copper, int aluminium) {
+            if (fe<=0) return 0;
+            double current=fe/(double)volts;
+            double resistance=Math.max(0,copper-8)*0.024+aluminium*0.040;
+            return Math.min(fe-1,(int)Math.round(current*current*resistance));
         }
 
         private int route(List<IEnergyStorage> sources, List<IEnergyStorage> sinks, int budget) {
             for (IEnergyStorage sink : sinks) {
                 for (IEnergyStorage source : sources) {
                     if (budget <= 0) return 0;
+                    TilePlant.Port output=source instanceof TilePlant.Port?(TilePlant.Port)source:null;
+                    TilePlant.Port input=sink instanceof TilePlant.Port?(TilePlant.Port)sink:null;
+                    if (output!=null && output.ac() && (input==null || !input.acceptsAC())) continue;
+                    if (output!=null && input!=null && output.sameUnit(input)) continue;
                     int demand = Math.min(budget, sink.receiveEnergy(budget, true));
                     if (demand <= 0) break;
                     int offer = Math.min(demand, source.extractEnergy(demand, true));
                     if (offer <= 0) continue;
                     int extracted = source.extractEnergy(offer, false);
                     if (extracted > 0) {
-                        int accepted = sink.receiveEnergy(extracted, false);
-                        if (accepted < extracted && source.canReceive()) source.receiveEnergy(extracted - accepted, false);
+                        int volts=output==null?48:output.voltage();
+                        voltage=Math.max(voltage,volts);
+                        int loss=lineLoss(extracted,volts,wires.size()-aluminium,aluminium);
+                        int delivered=extracted-loss;
+                        int accepted=sink.receiveEnergy(delivered,false);
+                        lost+=loss;
+                        if (accepted<delivered && source.canReceive()) source.receiveEnergy(delivered-accepted,false);
                         budget -= extracted;
                     }
                 }

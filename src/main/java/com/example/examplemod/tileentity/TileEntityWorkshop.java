@@ -432,6 +432,9 @@ public final class TileEntityWorkshop extends TileEntity implements ITickable {
                 : kind == Machine.PUMP ? PUMP_TICKS
                 : kind == Machine.CONDENSER ? CONDENSER_TICKS : 2;
         progress = Math.max(0, Math.min(duration - 1, tag.getInteger("Progress")));
+        // Old assembly programs 3..6 moved to the template machine.
+        // Leave the actual stacks in place for manual retrieval.
+        if (kind == Machine.ASSEMBLER && tag.getInteger("Program") != program) progress = 0;
         if (kind.inputs > 0 && tag.hasKey("Inventory", 10)) inventory.deserializeNBT(tag.getCompoundTag("Inventory"));
         if (kind == Machine.BOILER || kind == Machine.PUMP || kind == Machine.CONDENSER)
             water.readFromNBT(tag.getCompoundTag("Water"));

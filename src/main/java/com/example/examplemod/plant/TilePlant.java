@@ -1,0 +1,504 @@
+package com.example.examplemod.plant;
+
+import com.example.examplemod.fluid.DirectionalFluidHandler;
+import com.example.examplemod.fluid.ModFluidTank;
+import com.example.examplemod.plant.PlantPhysics.Lining;
+import com.example.examplemod.plant.Programs.Run;
+import net.minecraft.block.state.IBlockState;
+import net.minecraft.item.ItemStack;
+import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.network.NetworkManager;
+import net.minecraft.network.play.server.SPacketUpdateTileEntity;
+import net.minecraft.tileentity.TileEntity;
+import net.minecraft.util.EnumFacing;
+import net.minecraft.util.ITickable;
+import net.minecraft.util.math.BlockPos;
+import net.minecraftforge.common.capabilities.Capability;
+import net.minecraftforge.energy.CapabilityEnergy;
+import net.minecraftforge.energy.IEnergyStorage;
+import net.minecraftforge.fluids.FluidRegistry;
+import net.minecraftforge.fluids.FluidStack;
+import net.minecraftforge.fluids.capability.CapabilityFluidHandler;
+import net.minecraftforge.fluids.capability.IFluidHandler;
+import net.minecraftforge.items.CapabilityItemHandler;
+import net.minecraftforge.items.IItemHandler;
+import net.minecraftforge.items.ItemStackHandler;
+
+import static com.example.examplemod.plant.Plant.*;
+
+public final class TilePlant extends TileEntity implements ITickable {
+    public static final int IDLE=0, RUN=1, STOP=2, INPUT=3, FULL=4, POWER=5, FLUID=6,
+            HEAT=7, PRESSURE=8, TOWER=9, CARD=10, SAMPLE=11, COMPOSITION=12, WATER=13,
+            VACUUM=14, TRIPPED=15, FRAME=16, LOGGED=17, SERVICE=18, REDSTONE=19;
+    public static final int CAPACITY=8000;
+    private Plant kind;
+    private int index, progress, state, temperature=293, pressure=101, wear, remainingOil;
+    private int energy, load, lastLoad, ambient=293, lastAmbient;
+    private boolean enabled=true, active, tripped, measured, vacuum;
+    private int time;
+    private int inletK=573;
+
+    // Equivalent exposed surface of the hot-steam component. Ceramic
+    // jackets reduce the loss. Ordinary boiler loops keep their old ratio.
+    public void receiveSteamHeat(int amount,int exposure) {
+        if (feed.getFluid()==null || feed.getFluid().getFluid()!=Substance.HOT_STEAM.fluid()) return;
+        int n=feed.getFluidAmount();
+        if (n<=0) return;
+        int incoming=Math.max(293,573-Math.min(280,exposure));
+        int added=Math.min(amount,n);
+        inletK=(inletK*(n-added)+incoming*added+n/2)/n;
+        markDirty();
+    }
+
+    public int feedTemperature() {
+        if (feed.getFluid()==null) return ambient;
+        if (feed.getFluid().getFluid()==Substance.HOT_STEAM.fluid()) return inletK;
+        return feed.getFluid().getFluid().getTemperature(feed.getFluid());
+    }
+
+    public int yieldFE() {
+        Run r=recipe();
+        if (kind!=STEAM_TURBINE || !"hot".equals(r.key)) return r.generation;
+        // The wet fraction condenses before reaching the wheel. The total
+        // condensate output includes the liquid that bypassed the blades.
+        return inletK<373 ? 1000*Math.max(0,inletK-293)/80 : 1000+(r.generation-1000)*(inletK-373)/200;
+    }
+    public final ModFluidTank feed = new ModFluidTank(this,CAPACITY,null) {
+        @Override public boolean canFillFluidType(FluidStack s) {
+            if (s==null || !super.canFillFluidType(s)) return false;
+            if (kind==LAB_BENCH) return true;
+            Run r=recipe();
+            return r.feed!=null && s.getFluid()==r.feed.getFluid();
+        }
+    };
+    public final ModFluidTank out = new ModFluidTank(this,CAPACITY,null);
+    public final ModFluidTank side = new ModFluidTank(this,CAPACITY,null);
+    public final ModFluidTank aux = new ModFluidTank(this,CAPACITY,FluidRegistry.WATER);
+    private final DirectionalFluidHandler input = new DirectionalFluidHandler(feed,true,false);
+    private final DirectionalFluidHandler product = new DirectionalFluidHandler(out,false,true);
+    private final DirectionalFluidHandler residue = new DirectionalFluidHandler(side,false,true);
+    private final DirectionalFluidHandler water = new DirectionalFluidHandler(aux,true,false);
+    private final Port receive=new Port(true,false), send=new Port(false,true), storage=new Port(true,true);
+
+    // Input A / B, two protected outputs, upgrade or third ingredient, journal or plan.
+    public final ItemStackHandler inventory = new ItemStackHandler(6) {
+        @Override protected void onContentsChanged(int slot) {
+            measured = false;
+            if (slot == 5 && kind == ASSEMBLY_LINE) {
+                progress = 0;
+                index = Math.max(0,AssemblyPlan.next(getStackInSlot(5),-1,1));
+            }
+            markDirty();
+        }
+    };
+
+    private final IItemHandler automation = new IItemHandler() {
+        public int getSlots() { return 6; }
+        public ItemStack getStackInSlot(int slot) { return inventory.getStackInSlot(slot); }
+        public int getSlotLimit(int slot) { return inventory.getSlotLimit(slot); }
+        public boolean isItemValid(int slot, ItemStack s) {
+            return (slot < 2 || (slot == 4 && kind == ASSEMBLY_LINE)) && accepts(slot,s);
+        }
+        public ItemStack insertItem(int slot, ItemStack s, boolean simulate) {
+            return isItemValid(slot,s) ? inventory.insertItem(slot,s,simulate) : s;
+        }
+        public ItemStack extractItem(int slot, int n, boolean simulate) {
+            return slot==2 || slot==3 ? inventory.extractItem(slot,n,simulate) : ItemStack.EMPTY;
+        }
+    };
+
+    public TilePlant() { this(JAW_CRUSHER); }
+    public TilePlant(Plant kind) { this.kind=kind; }
+    @net.minecraftforge.fml.relauncher.SideOnly(net.minecraftforge.fml.relauncher.Side.CLIENT)
+    @Override public net.minecraft.util.math.AxisAlignedBB getRenderBoundingBox() {
+        return new net.minecraft.util.math.AxisAlignedBB(pos.add(-2,0,-2),pos.add(3,4,3));
+    }
+    public Plant kind() { return kind; }
+    public int program() { return index; }
+    public int progress() { return progress; }
+    public int state() { return state; }
+    public int temperature() { return temperature; }
+    public int pressure() { return pressure; }
+    public int energy() { return energy; }
+    public int capacity() { return kind==BATTERY_RACK ? 500000 : 32000; }
+    public int wear() { return wear; }
+    public int powerFlow() { return lastLoad; }
+    public boolean enabled() { return enabled; }
+    public boolean active() { return active; }
+    public boolean programmed() { return kind!=ASSEMBLY_LINE || AssemblyPlan.permits(slot(5),index); }
+    private ItemStack slot(int i) { return inventory.getStackInSlot(i); }
+    private boolean module(String name) { return kind!=ASSEMBLY_LINE && Programs.is(slot(4),name); }
+    public Run recipe() { return Programs.get(kind,index); }
+
+    public boolean accepts(int i, ItemStack s) {
+        if (s.isEmpty() || i<0 || i>=6 || i==2 || i==3) return false;
+        if (i==5) return kind==ASSEMBLY_LINE ? s.getItem() instanceof AssemblyPlan : s.getItem() instanceof LabNotebook;
+        if (i==4 && kind!=ASSEMBLY_LINE) {
+            if (Programs.is(s,"controller") || Programs.is(s,"catalyst") || Programs.is(s,"lubricant")) return true;
+            for (Lining lining:Lining.values()) if (Programs.is(s,lining.item)) return true;
+            return false;
+        }
+        if (!programmed()) return false;
+        if (kind==LAB_BENCH && i==0) return true;
+        Run r=recipe();
+        return matches(s,i==0?r.first:i==1?r.second:r.third);
+    }
+
+    private boolean matches(ItemStack s, ItemStack requirement) {
+        return !requirement.isEmpty() && ItemStack.areItemsEqual(s,requirement);
+    }
+    private boolean ready(int i, ItemStack requirement) {
+        return requirement.isEmpty() || (matches(slot(i),requirement) && slot(i).getCount()>=requirement.getCount());
+    }
+    // Return the entire inlet through the lower outlet without deleting the sample.
+    public boolean unloadFeed() {
+        FluidStack fluid=feed.getFluid();
+        if (fluid==null || !room(out,fluid)) return false;
+        FluidStack drained=feed.drain(fluid.amount,true);
+        if (drained==null) return false;
+        out.fill(drained,true);
+        progress=0;
+        measured=false;
+        markDirty();
+        return true;
+    }
+
+    public boolean change(int direction) {
+        if (direction!=1 && direction!=-1) return false;
+        if (kind!=LAB_BENCH && (!slot(0).isEmpty() || !slot(1).isEmpty() || (kind==ASSEMBLY_LINE && !slot(4).isEmpty()))) return false;
+        if (kind==LAB_BENCH && !slot(1).isEmpty()) return false;
+        int target = kind==ASSEMBLY_LINE ? AssemblyPlan.next(slot(5),index,direction)
+                : Math.floorMod(index+direction,Programs.list(kind).size());
+        if (target<0 || target==index) return false;
+        index=target;
+        measured=false;
+        progress=0;
+        markDirty();
+        return true;
+    }
+
+    public void toggle() {
+        if (tripped) tripped=false;
+        else enabled=!enabled;
+        measured=false;
+        markDirty();
+    }
+
+    public EnumFacing facing() {
+        if (world==null) return EnumFacing.NORTH;
+        IBlockState block=world.getBlockState(pos);
+        return block.getBlock() instanceof BlockPlant ? block.getValue(BlockPlant.FACING) : EnumFacing.NORTH;
+    }
+
+    // Only the controller owns the inventory. Frame blocks are ordinary recoverable blocks.
+    public boolean formed() {
+        if (kind==ASSEMBLY_LINE) {
+            EnumFacing front=facing();
+            for (int i=1;i<8;i++) {
+                BlockPos p=pos.offset(front.rotateY(),i&1).offset(front.getOpposite(),(i>>1)&1).up(i>>2);
+                if (!world.isBlockLoaded(p) || world.getBlockState(p).getBlock()!=Geology.frame) return false;
+            }
+        }
+        for (int i=1;i<=kind.stages;i++) {
+            BlockPos p=pos.up(i);
+            if (!world.isBlockLoaded(p) || world.getBlockState(p).getBlock()!=Geology.stage) return false;
+        }
+        return true;
+    }
+
+    public IFluidHandler port(EnumFacing face) {
+        if (face==null || kind.relay() || kind==ASSEMBLY_LINE || kind==BATTERY_RACK || kind==HEAT_STORE || kind==VACUUM_PUMP) return null;
+        if (face==EnumFacing.DOWN) return product;
+        if (face==EnumFacing.UP) return kind==CHEMICAL_MIXER || kind==HEAT_EXCHANGER ? water : null;
+        EnumFacing front=facing();
+        if (face==front.rotateY()) return residue;
+        if (face==front) return null;
+        return input;
+    }
+
+    // A redstone controller permits automatic starts. A removed card or
+    // missing frame never authorizes continued production.
+    @Override public void update() {
+        if (world==null || world.isRemote) return;
+        time++;
+        lastLoad=load;
+        load=0;
+        if (time==1 || time%80==0) {
+            ambient=273+Math.round(25*world.getBiome(pos).getTemperature(pos));
+            ambient=Math.max(235,Math.min(335,ambient));
+        }
+        if (time%10==1) exchangeHeat();
+        state=tickProcess();
+        boolean running=state==RUN || state==HEAT || state==PRESSURE;
+        if (running!=active) {
+            active=running;
+            IBlockState block=world.getBlockState(pos);
+            world.notifyBlockUpdate(pos,block,block,2);
+        }
+        if (running || temperature!=lastAmbient) {
+            lastAmbient=temperature;
+            markDirty();
+        }
+    }
+
+    private void exchangeHeat() {
+        Lining lining=Lining.find(slot(4));
+        int rate=(kind==RADIATOR || kind==COOLING_TOWER) ? 5 : 1;
+        int loss=(temperature-ambient)*lining.leakage*rate/(lining.heatCapacity*1200);
+        if (kind!=HEAT_STORE) temperature-=loss;
+        else if (time%200==1) temperature+=Integer.signum(ambient-temperature);
+        vacuum=false;
+        for (EnumFacing face:EnumFacing.VALUES) {
+            BlockPos near=pos.offset(face);
+            if (!world.isBlockLoaded(near)) continue;
+            TileEntity other=world.getTileEntity(near);
+            if (!(other instanceof TilePlant)) continue;
+            TilePlant unit=(TilePlant)other;
+            if (unit.kind==VACUUM_PUMP && unit.active) vacuum=true;
+            if (kind!=HEAT_STORE && kind!=HEAT_EXCHANGER && kind!=RADIATOR) continue;
+            if (!enabled || !unit.enabled) continue;
+            int delta=temperature-unit.temperature;
+            int move=Math.min(Math.abs(delta)/4,1+lining.conductivity/12);
+            if (move==0) continue;
+            move*=Integer.signum(delta);
+            temperature-=move;
+            unit.temperature+=move;
+            unit.markDirty();
+        }
+    }
+
+    private int tickProcess() {
+        if (!enabled) return STOP;
+        if (tripped) return TRIPPED;
+        if (module("controller") && world.isBlockPowered(pos)) return REDSTONE;
+        if (kind==BATTERY_RACK || kind.relay()) return lastLoad>0 ? RUN : IDLE;
+        if (kind==HEAT_STORE) return IDLE;
+        if (kind==VACUUM_PUMP) {
+            if (!spend(8)) { pressure=101; return POWER; }
+            pressure=30;
+            return RUN;
+        }
+        if (!formed()) return kind==ASSEMBLY_LINE ? FRAME : TOWER;
+        if (!programmed()) return CARD;
+        Run r=recipe();
+        if (kind==LAB_BENCH) return analyse(r);
+        if (!ready(0,r.first) || !ready(1,r.second) || !ready(4,r.third)) {
+            progress=0;
+            return INPUT;
+        }
+        FluidStack fluid=feed.getFluid();
+        if (r.feed!=null && (fluid==null || fluid.getFluid()!=r.feed.getFluid() || fluid.amount<r.feed.amount)) {
+            progress=0;
+            return FLUID;
+        }
+        if (r.pressure<101 && !vacuum) return VACUUM;
+        if (wear>=8000 || (wear>0 && module("lubricant"))) {
+            if (!module("lubricant")) return SERVICE;
+            inventory.extractItem(4,1,false);
+            wear=0;
+            remainingOil=16000;
+        }
+        int generated=yieldFE();
+        if (generated>capacity()-energy) return FULL;
+        if (!fits(2,r.result) || !fits(3,r.byproduct)) return FULL;
+        if (r.output!=null && out.getCapacity()-out.getFluidAmount()<r.output.amount) return FULL;
+        if (r.secondary!=null && !room(side,r.secondary)) return FULL;
+        if (pressure!=r.pressure) {
+            if (r.pressure>101 && !spend(12)) return POWER;
+            pressure+=Math.max(-25,Math.min(25,r.pressure-pressure));
+            return PRESSURE;
+        }
+        if (r.temperature>0) {
+            int target=r.temperature;
+            if (kind==DISTILLER) target=Math.max(target,PlantPhysics.boiling(pressure));
+            boolean chilling=target<290;
+            int diff=target-temperature;
+            if (chilling ? diff<-2 : diff>2) {
+                if (!spend(Math.max(8,r.cost))) return POWER;
+                int inertia = Lining.find(slot(4)).heatCapacity + PlantPhysics.coolant(fluid)/1000;
+                int step=Math.max(2,(chilling?42:90)/inertia);
+                temperature+=Integer.signum(diff)*Math.min(Math.abs(diff),step);
+                return HEAT;
+            }
+        }
+        Batch batch=new Batch(r);
+        if (!batch.prepare(r,fluid,temperature)) return COMPOSITION;
+        if (batch.water>aux.getFluidAmount()) return WATER;
+        if (!room(out,batch.main)) return FULL;
+        if (!spend(r.cost)) return POWER;
+        if (++progress >= duration()) {
+            consume(0,r.first); consume(1,r.second); consume(4,r.third);
+            if (r.feed!=null) feed.drain(r.feed.amount,true);
+            if (batch.water>0) aux.drain(batch.water,true);
+            if (!batch.first.isEmpty()) inventory.insertItem(2,batch.first,false);
+            if (!batch.second.isEmpty()) inventory.insertItem(3,batch.second,false);
+            if (batch.main!=null) out.fill(batch.main,true);
+            if (batch.side!=null) side.fill(batch.side,true);
+            energy+=generated;
+            if (kind!=ASSEMBLY_LINE) {
+                int corrosion=PlantPhysics.corrosion(fluid);
+                int strain=kind==STEAM_TURBINE || kind==ALTERNATOR ? 1 : r.cost>0 ? 2 : 0;
+                wear+=corrosion/Lining.find(slot(4)).durability+(remainingOil>0 ? 0 : strain);
+                remainingOil=Math.max(0,remainingOil-r.ticks);
+            }
+            temperature=Math.max(60,Math.min(2000,temperature+r.enthalpy));
+            LabNotebook.record(slot(5),kind.id+" / "+r.key+" / "+temperature+" K, "+pressure+" kPa");
+            progress=0;
+        }
+        return RUN;
+    }
+
+    private int analyse(Run r) {
+        if (measured) return LOGGED;
+        if (!ready(1,r.second) || !(slot(5).getItem() instanceof LabNotebook)) return SAMPLE;
+        FluidStack liquid=feed.getFluid();
+        pressure=PlantPhysics.pressure(liquid,temperature,CAPACITY);
+        String result=Analysis.measure(r.key,slot(0),liquid,temperature,pressure);
+        if (result==null) { progress=0; return SAMPLE; }
+        if (!spend(r.cost)) return POWER;
+        if (++progress>=r.ticks) {
+            LabNotebook.record(slot(5),r.key+" / "+result+(liquid!=null && liquid.getFluid()==Substance.SOLUTION.fluid()
+                    ? " / "+new Blend(liquid).summary() : ""));
+            inventory.setStackInSlot(5,slot(5).copy());
+            measured=true;
+            progress=0;
+        }
+        return RUN;
+    }
+
+    public int duration() {
+        Run r=recipe();
+        boolean catalyst=module("catalyst") && (kind==CHEMICAL_REACTOR || kind==AUTOCLAVE);
+        return catalyst ? Math.max(1,r.ticks*2/3) : r.ticks;
+    }
+    private boolean spend(int fe) {
+        if (energy<fe) return false;
+        energy-=fe;
+        return true;
+    }
+    private boolean fits(int i,ItemStack s) { return s.isEmpty() || inventory.insertItem(i,s.copy(),true).isEmpty(); }
+    private boolean room(ModFluidTank tank,FluidStack s) { return s==null || tank.fill(s,false)==s.amount; }
+    private void consume(int slot,ItemStack s) { if (!s.isEmpty()) inventory.extractItem(slot,s.getCount(),false); }
+
+    private IEnergyStorage power(EnumFacing face) {
+        if (kind.passive()) return null;
+        if (kind==BATTERY_RACK) return storage;
+        if (kind.generator()) return send;
+        if (!kind.relay()) return receive;
+        if (face==facing()) return send;
+        return face==facing().getOpposite()?receive:null;
+    }
+
+    public final class Port implements IEnergyStorage {
+        private final boolean in, output;
+        Port(boolean in,boolean output) { this.in=in; this.output=output; }
+        public boolean canReceive() { return in; }
+        public boolean canExtract() { return output; }
+        public int getEnergyStored() { return energy; }
+        public int getMaxEnergyStored() { return capacity(); }
+        private TilePlant owner() { return TilePlant.this; }
+        public boolean sameUnit(Port other) { return owner()==other.owner(); }
+        public int voltage() { return kind==TRANSFORMER ? 240 : 48; }
+        public boolean ac() { return kind==ALTERNATOR || kind==TRANSFORMER; }
+        public boolean acceptsAC() { return kind==RECTIFIER || kind==TRANSFORMER; }
+        @Override public int receiveEnergy(int n,boolean test) {
+            if (!enabled || !in || tripped || n<=0) return 0;
+            int take=Math.min(256,Math.min(n,capacity()-energy));
+            if (take>0 && !test) {
+                energy+=take;
+                load+=take;
+                markDirty();
+            }
+            return take;
+        }
+        @Override public int extractEnergy(int n,boolean test) {
+            if (!enabled || !output || tripped || n<=0) return 0;
+            int give=Math.min(256,Math.min(n,energy));
+            if (kind==FUSE_BOX && give>128) {
+                if (!test) { tripped=true; markDirty(); }
+                return test ? give : 0;
+            }
+            int loss=(kind==TRANSFORMER || kind==RECTIFIER) ? (give+31)/32 : 0;
+            give=Math.max(0,Math.min(give,energy-loss));
+            if (give>0 && !test) {
+                energy-=give+loss;
+                load+=give;
+                markDirty();
+            }
+            return give;
+        }
+    }
+
+    @Override public boolean hasCapability(Capability<?> cap, EnumFacing f) {
+        if (cap==CapabilityEnergy.ENERGY) return power(f)!=null;
+        if (cap==CapabilityItemHandler.ITEM_HANDLER_CAPABILITY) return true;
+        if (cap==CapabilityFluidHandler.FLUID_HANDLER_CAPABILITY) return port(f)!=null;
+        return super.hasCapability(cap,f);
+    }
+    @Override public <T> T getCapability(Capability<T> cap, EnumFacing f) {
+        if (cap==CapabilityEnergy.ENERGY) return CapabilityEnergy.ENERGY.cast(power(f));
+        if (cap==CapabilityItemHandler.ITEM_HANDLER_CAPABILITY) return CapabilityItemHandler.ITEM_HANDLER_CAPABILITY.cast(automation);
+        if (cap==CapabilityFluidHandler.FLUID_HANDLER_CAPABILITY) return CapabilityFluidHandler.FLUID_HANDLER_CAPABILITY.cast(port(f));
+        return super.getCapability(cap,f);
+    }
+
+    @Override public NBTTagCompound writeToNBT(NBTTagCompound tag) {
+        super.writeToNBT(tag);
+        tag.setString("Plant",kind.id);
+        tag.setString("Mode",recipe().key);
+        tag.setInteger("Progress",progress);
+        tag.setInteger("Energy",energy);
+        tag.setInteger("Temp",temperature);
+        tag.setInteger("Pressure",pressure);
+        tag.setInteger("InletK",inletK);
+        tag.setInteger("Wear",wear);
+        tag.setInteger("Oil",remainingOil);
+        tag.setBoolean("Disabled",!enabled);
+        tag.setBoolean("Tripped",tripped);
+        tag.setTag("Inventory",inventory.serializeNBT());
+        tag.setTag("Feed",feed.writeToNBT(new NBTTagCompound()));
+        tag.setTag("Output",out.writeToNBT(new NBTTagCompound()));
+        tag.setTag("Side",side.writeToNBT(new NBTTagCompound()));
+        tag.setTag("Aux",aux.writeToNBT(new NBTTagCompound()));
+        return tag;
+    }
+
+    @Override public void readFromNBT(NBTTagCompound tag) {
+        super.readFromNBT(tag);
+        for (Plant p:Plant.values()) if (p.id.equals(tag.getString("Plant"))) kind=p;
+        if (tag.hasKey("Inventory",10)) inventory.deserializeNBT(tag.getCompoundTag("Inventory"));
+        feed.readFromNBT(tag.getCompoundTag("Feed"));
+        out.readFromNBT(tag.getCompoundTag("Output"));
+        side.readFromNBT(tag.getCompoundTag("Side"));
+        aux.readFromNBT(tag.getCompoundTag("Aux"));
+        index=0;
+        boolean known=false;
+        for (Run r:Programs.list(kind)) if (r.key.equals(tag.getString("Mode"))) {
+            index=Programs.list(kind).indexOf(r);
+            known=true;
+            break;
+        }
+        progress=known && programmed()?Math.max(0,Math.min(duration()-1,tag.getInteger("Progress"))):0;
+        energy=Math.max(0,Math.min(capacity(),tag.getInteger("Energy")));
+        temperature=Math.min(2000,Math.max(60,tag.getInteger("Temp")));
+        pressure=Math.min(1600,Math.max(10,tag.getInteger("Pressure")));
+        inletK=tag.hasKey("InletK")?Math.max(293,Math.min(573,tag.getInteger("InletK"))):573;
+        wear=Math.max(0,tag.getInteger("Wear"));
+        remainingOil=Math.max(0,tag.getInteger("Oil"));
+        enabled=!tag.getBoolean("Disabled");
+        tripped=tag.getBoolean("Tripped");
+    }
+
+    @Override public NBTTagCompound getUpdateTag() {
+        NBTTagCompound tag=super.getUpdateTag();
+        tag.setString("Plant",kind.id);
+        tag.setBoolean("Active",active);
+        return tag;
+    }
+    @Override public void handleUpdateTag(NBTTagCompound tag) {
+        for (Plant p:Plant.values()) if (p.id.equals(tag.getString("Plant"))) kind=p;
+        active=tag.getBoolean("Active");
+    }
+    @Override public SPacketUpdateTileEntity getUpdatePacket() { return new SPacketUpdateTileEntity(pos,0,getUpdateTag()); }
+    @Override public void onDataPacket(NetworkManager m, SPacketUpdateTileEntity p) { handleUpdateTag(p.getNbtCompound()); }
+}

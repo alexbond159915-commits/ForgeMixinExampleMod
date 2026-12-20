@@ -1,0 +1,60 @@
+package com.example.examplemod.plant;
+
+import com.example.examplemod.ExampleMod;
+import com.example.examplemod.item.ItemBase;
+
+public final class Parts {
+    private Parts() {}
+
+    public static void register() {
+        for (Mineral mineral : Mineral.values()) {
+            for (String prefix : new String[]{"", "crushed_", "powder_", "grade_"})
+                new ItemBase(prefix + mineral.id, ExampleMod.CREATIVE_TAB);
+        }
+        for (String name : new String[] {
+                "tailings",
+                "cast_iron",
+                "steel_ingot",
+                "stainless_steel",
+                "tin_ingot",
+                "zinc_ingot",
+                "aluminium_ingot",
+                "titanium_ingot",
+                "ferrochrome",
+                "alumina",
+                "lab_glass",
+                "borax",
+                "activated_carbon",
+                "salt",
+                "potash_salt",
+                "calcium_salt",
+                "soda",
+                "chalk",
+                "fertilizer",
+                "sulfur",
+                "lime",
+                "gypsum",
+                "polymer",
+                "lubricant",
+                "silicon",
+                "silicon_wafer",
+                "microchip",
+                "controller",
+                "catalyst",
+                "test_tube",
+                "flask",
+                "beaker",
+                "balance",
+                "ph_meter",
+                "conductometer",
+                "spectrometer",
+                "chromatograph",
+                "mass_spec",
+                "xrf",
+                "electron_scope"
+        }) new ItemBase(name, ExampleMod.CREATIVE_TAB);
+        new PipeInsulation();
+        new LabNotebook();
+        new AssemblyPlan();
+    }
+}

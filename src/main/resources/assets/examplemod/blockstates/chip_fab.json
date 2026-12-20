@@ -1,0 +1,20 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "examplemod:chip_fab",
+      "y": 0
+    },
+    "facing=east": {
+      "model": "examplemod:chip_fab",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "examplemod:chip_fab",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "examplemod:chip_fab",
+      "y": 270
+    }
+  }
+}

@@ -1,6 +1,8 @@
 package com.example.examplemod.client;
 
 import com.example.examplemod.ExampleMod;
+import com.example.examplemod.plant.PlantContainer;
+import com.example.examplemod.plant.TilePlant;
 import com.example.examplemod.container.ContainerIndustrial;
 import com.example.examplemod.container.ContainerMuffleFurnace;
 import com.example.examplemod.tileentity.TileEntityFluidTank;
@@ -22,6 +24,8 @@ public class GuiHandler implements IGuiHandler {
         TileEntity tile = world.getTileEntity(new BlockPos(x, y, z));
         if (id == ExampleMod.GUI_MUFFLE_FURNACE && tile instanceof TileEntityMuffleFurnace)
             return new ContainerMuffleFurnace(player.inventory, (TileEntityMuffleFurnace) tile);
+        if (id == ExampleMod.GUI_PLANT && tile instanceof TilePlant)
+            return new PlantContainer(player.inventory, (TilePlant) tile);
         return industrial(id, tile) ? new ContainerIndustrial(player.inventory, tile) : null;
     }
 
@@ -30,6 +34,8 @@ public class GuiHandler implements IGuiHandler {
         TileEntity tile = world.getTileEntity(new BlockPos(x, y, z));
         if (id == ExampleMod.GUI_MUFFLE_FURNACE && tile instanceof TileEntityMuffleFurnace)
             return new GuiMuffleFurnace(player.inventory, (TileEntityMuffleFurnace) tile);
+        if (id == ExampleMod.GUI_PLANT && tile instanceof TilePlant)
+            return new GuiPlant(new PlantContainer(player.inventory, (TilePlant) tile));
         return industrial(id, tile) ? new GuiIndustrial(new ContainerIndustrial(player.inventory, tile)) : null;
     }
 }

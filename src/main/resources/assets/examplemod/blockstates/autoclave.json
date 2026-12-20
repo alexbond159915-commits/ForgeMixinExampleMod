@@ -1,0 +1,20 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "examplemod:autoclave",
+      "y": 0
+    },
+    "facing=east": {
+      "model": "examplemod:autoclave",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "examplemod:autoclave",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "examplemod:autoclave",
+      "y": 270
+    }
+  }
+}

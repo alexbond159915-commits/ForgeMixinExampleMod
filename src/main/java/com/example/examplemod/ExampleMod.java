@@ -48,6 +48,7 @@ public class ExampleMod
     public static final int GUI_MUFFLE_FURNACE = 1;
     public static final int GUI_TANK = 2;
     public static final int GUI_WORKSHOP = 3;
+    public static final int GUI_PLANT = 4;
 
     public static final SimpleNetworkWrapper NETWORK =
             NetworkRegistry.INSTANCE.newSimpleChannel(MODID);
@@ -107,6 +108,9 @@ public class ExampleMod
         PROXY.preInit(event);
 
         ModFluids.registerFluids();
+        com.example.examplemod.plant.Substance.register();
+        GameRegistry.registerTileEntity(com.example.examplemod.plant.TilePlant.class, new ResourceLocation(MODID, "process_unit"));
+        GameRegistry.registerWorldGenerator(new com.example.examplemod.plant.Geology(), 1);
 
         GameRegistry.registerTileEntity(
                 TileEntityMuffleFurnace.class,
@@ -162,6 +166,7 @@ public class ExampleMod
 
         MuffleFurnaceRecipes.registerRecipes();
         WorkshopRecipes.register();
+        com.example.examplemod.plant.Programs.register();
         // Raw iron drops before the first iron-bearing muffle furnace is craftable.
         GameRegistry.addSmelting(ModItems.RAW_IRON, new ItemStack(Items.IRON_INGOT), 0.7F);
 
