@@ -49,6 +49,19 @@ public final class Blend {
         return index == 0 ? 6000 + 5*t : index == 1 ? 3700 + 36*t : 3000 + 10*t;
     }
 
+    /** One portion each of carbonate and calcium salt, fully reacted and filtered. */
+    public boolean standardFiltrate() {
+        if (c[0]!=500) return false;
+        for (int i=1;i<c.length;i++) if (c[i]!=0) return false;
+        return true;
+    }
+
+    public boolean clearForOsmosis(int kelvin) {
+        if (c[4]!=0 || c[5]!=0) return false;
+        for (int i=0;i<3;i++) if (4*c[i]>saturation(i,kelvin)) return false;
+        return c[3]*4<=64000;
+    }
+
     public double ph() { return c[2] == 0 ? 7 : Math.min(12.5, 10.1 + 0.5*Math.log10(c[2])); }
     public double conductivity() { return (c[0]*0.126+c[1]*0.15+c[2]*0.24+c[3]*0.27); }
     public String summary() {

@@ -1,5 +1,6 @@
 package com.example.examplemod.client;
 
+import com.example.examplemod.plant.AssemblyPlan;
 import com.example.examplemod.plant.PlanContainer;
 import com.example.examplemod.plant.Plant;
 import com.example.examplemod.plant.Programs;
@@ -23,7 +24,12 @@ public final class GuiAssemblyPlan extends GuiContainer {
     private final List<Programs.Run> recipes=Programs.list(Plant.ASSEMBLY_LINE);
     private final int pages=(recipes.size()+ROWS-1)/ROWS;
     private int page, hover=-1;
-    private GuiButton prev,next;
+    private GuiButton prev,next,guide;
+    private boolean reading;
+    private int chapter;
+
+    private int pageIndex() { return reading ? chapter : page; }
+    private int pageCount() { return reading ? AssemblyPlan.MAX_TIER-2 : pages; }
 
     public GuiAssemblyPlan(PlanContainer data) {
         super(data);
@@ -36,6 +42,7 @@ public final class GuiAssemblyPlan extends GuiContainer {
     @Override public void initGui() {
         super.initGui();
         buttonList.clear();
+        buttonList.add(guide=new GuiButton(3,guiLeft+110,guiTop+197,86,17,""));
         buttonList.add(prev=new GuiButton(0,guiLeft+8,guiTop+197,23,17,"<"));
         buttonList.add(next=new GuiButton(1,guiLeft+83,guiTop+197,23,17,">"));
         buttonList.add(new GuiButton(2,guiLeft+200,guiTop+197,76,17,I18n.format("gui.done")));
@@ -43,10 +50,15 @@ public final class GuiAssemblyPlan extends GuiContainer {
 
     @Override protected void actionPerformed(GuiButton b) {
         if (b.id==2) mc.player.closeScreen();
+        else if (b.id==3) {
+            reading=!reading;
+            if (reading) chapter=Math.max(0,Math.min(pageCount()-1,data.tier()-2));
+        } else if (reading) chapter=Math.max(0,Math.min(pageCount()-1,chapter+(b.id==0?-1:1)));
         else page=Math.max(0,Math.min(pages-1,page+(b.id==0?-1:1)));
     }
 
     private int rowAt(int x,int y) {
+        if (reading) return -1;
         int dy=y-guiTop-TOP;
         if (x<guiLeft+8 || x>=guiLeft+276 || dy<0 || dy>=ROWS*STEP || dy%STEP>=23) return -1;
         int i=page*ROWS+dy/STEP;
@@ -76,6 +88,14 @@ public final class GuiAssemblyPlan extends GuiContainer {
         drawRect(x+3,y+3,x+281,y+219,0xFF273237);
         drawRect(x+7,y+6,x+277,y+21,0xFF141E23);
         drawRect(x+7,y+6,x+10,y+21,0xFF4AACAE);
+        if (reading) {
+            for (int n=0;n<3;n++) {
+                int top=y+TOP+50*n;
+                drawRect(x+8,top,x+276,top+47,0xFF162329);
+                drawRect(x+8,top,x+11,top+47,0xFF4AACAE);
+            }
+            return;
+        }
         for (int k=0;k<ROWS;k++) {
             int i=page*ROWS+k,v=y+TOP+k*STEP;
             if (i>=recipes.size()) break;
@@ -99,6 +119,18 @@ public final class GuiAssemblyPlan extends GuiContainer {
     }
 
     @Override protected void drawGuiContainerForegroundLayer(int x,int y) {
+        label((pageIndex()+1)+" / "+pageCount(),42,202,39,WHITE);
+        if (reading) {
+            int level=chapter+3;
+            label(tr("chapter"+level),15,10,256,WHITE);
+            label(tr("tier",data.tier()),12,24,252,GOLD);
+            for (int n=0;n<9;n++) {
+                int top=TOP+50*(n/3)+5+13*(n%3);
+                label(tr("guide"+level+"."+n),15,top,257,n%3==0?GREEN:WHITE);
+            }
+            label(tr("study"+(level-1)),10,185,265,GOLD);
+            return;
+        }
         label(tr("title"),15,10,162,WHITE);
         label(tr("count",data.count(),recipes.size()),179,10,95,GREEN);
         label(tr("tier",data.tier()),12,24,189,GOLD);
@@ -113,13 +145,12 @@ public final class GuiAssemblyPlan extends GuiContainer {
             label(r.result.getDisplayName(),55,v,146,locked?GREY:WHITE);
         }
         label(tr("hint"+data.tier()),10,185,265,GOLD);
-        label((page+1)+" / "+pages,42,202,39,WHITE);
-        label(tr("saved"),114,202,83,GREY);
     }
 
     @Override public void drawScreen(int x,int y,float partial) {
-        prev.enabled=page>0;
-        next.enabled=page+1<pages;
+        guide.displayString=tr(reading?"catalog":"chemistry");
+        prev.enabled=pageIndex()>0;
+        next.enabled=pageIndex()+1<pageCount();
         hover=rowAt(x,y);
         drawDefaultBackground();
         super.drawScreen(x,y,partial);

@@ -22,6 +22,9 @@ public final class PlantTips {
         if (id==null || !ExampleMod.MODID.equals(id.getNamespace())) return;
         String name=id.getPath();
         List<String> info=event.getToolTip();
+        String tipKey="chem.tip."+name;
+        String tip=I18n.format(tipKey);
+        if (!tipKey.equals(tip)) info.add(tip);
         if (stack.getItem() instanceof AssemblyPlan) {
             info.add(I18n.format("plant.planTip"));
             info.add(I18n.format("plant.planTip2"));

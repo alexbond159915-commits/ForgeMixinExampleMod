@@ -22,6 +22,16 @@ final class Batch {
             case "exchange":
                 water = 100;
                 return true;
+            case "sol_gel":
+                // Na2SiO3 + CO2 -> hydrated silica and carbonate in the filtrate.
+                b = new Blend(null);
+                b.c[2] = 250;
+                break;
+            case "osmosis":
+                // 750 mB permeate + 250 mB retentate. All dissolved salts remain on the side.
+                if (!b.clearForOsmosis(kelvin) || !b.scale(4,1)) return false;
+                side=b.stack(side.amount);
+                return true;
             case "brine":
                 b.c[0] = 4000;
                 break;

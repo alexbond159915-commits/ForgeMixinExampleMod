@@ -53,7 +53,7 @@ public final class PlantPhysics {
     public static int coolant(FluidStack fluid) {
         if (fluid == null) return 0;
         Fluid f = fluid.getFluid();
-        if (f == FluidRegistry.WATER || f == Substance.DISTILLED_WATER.fluid()) return 4180;
+        if (f == FluidRegistry.WATER || f == Substance.DISTILLED_WATER.fluid() || f == Substance.DEIONIZED_WATER.fluid()) return 4180;
         if (f == Substance.LIQUID_NITROGEN.fluid()) return 2040;
         return f.isGaseous() ? 1000 : 2100;
     }

@@ -14,6 +14,11 @@ final class Analysis {
                 return value(liquid.amount * liquid.getFluid().getDensity() / 1000D) + " g";
             if (!sample.isEmpty()) return sample.getCount() + " x " + sample.getItem().getRegistryName().getPath();
         }
+        if ("electron_scope".equals(instrument)) {
+            if (Programs.is(sample,"ceramic_membrane")) return "Al2O3 / SiO2 | porous support";
+            if (Programs.is(sample,"dielectric_panel")) return "SiO2 / resin | laminated";
+            if (Programs.is(sample,"logic_chip")) return "Si / Cu | logic layers";
+        }
         if ("xrf".equals(instrument) || "electron_scope".equals(instrument)) {
             for (Mineral m : Mineral.values()) {
                 for (String prefix : new String[]{"", "crushed_", "powder_", "grade_"}) {
@@ -26,6 +31,8 @@ final class Analysis {
             return null;
         }
         if (liquid == null) return null;
+        if ("conductometer".equals(instrument) && liquid.getFluid()==Substance.DEIONIZED_WATER.fluid())
+            return "< 0.01 mS/cm";
         String id = liquid.getFluid().getName();
         Blend blend = new Blend(liquid);
         switch (instrument) {

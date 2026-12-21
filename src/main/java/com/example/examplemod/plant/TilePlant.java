@@ -29,7 +29,8 @@ import static com.example.examplemod.plant.Plant.*;
 public final class TilePlant extends TileEntity implements ITickable {
     public static final int IDLE=0, RUN=1, STOP=2, INPUT=3, FULL=4, POWER=5, FLUID=6,
             HEAT=7, PRESSURE=8, TOWER=9, CARD=10, SAMPLE=11, COMPOSITION=12, WATER=13,
-            VACUUM=14, TRIPPED=15, FRAME=16, LOGGED=17, SERVICE=18, REDSTONE=19, STUDY=20, RESEARCHED=21;
+            VACUUM=14, TRIPPED=15, FRAME=16, LOGGED=17, SERVICE=18, REDSTONE=19, STUDY=20, RESEARCHED=21,
+            COFEED=22, MESH=23, SAMPLE_FLUID=24, FILTRATE=25;
     public static final int CAPACITY=8000;
     private Plant kind;
     private int index, progress, state, temperature=293, pressure=101, wear, remainingOil;
@@ -78,11 +79,18 @@ public final class TilePlant extends TileEntity implements ITickable {
     };
     public final ModFluidTank out = new ModFluidTank(this,CAPACITY,null);
     public final ModFluidTank side = new ModFluidTank(this,CAPACITY,null);
-    public final ModFluidTank aux = new ModFluidTank(this,CAPACITY,FluidRegistry.WATER);
+    public final ModFluidTank aux = new ModFluidTank(this,CAPACITY,null) {
+        @Override public boolean canFillFluidType(FluidStack s) {
+            if (!super.canFillFluidType(s)) return false;
+            if (!kind.dualFeed()) return s.getFluid()==FluidRegistry.WATER;
+            Run r=recipe();
+            return r.cofeed!=null && s.getFluid()==r.cofeed.getFluid();
+        }
+    };
     private final DirectionalFluidHandler input = new DirectionalFluidHandler(feed,true,false);
     private final DirectionalFluidHandler product = new DirectionalFluidHandler(out,false,true);
     private final DirectionalFluidHandler residue = new DirectionalFluidHandler(side,false,true);
-    private final DirectionalFluidHandler water = new DirectionalFluidHandler(aux,true,false);
+    private final DirectionalFluidHandler auxInput = new DirectionalFluidHandler(aux,true,false);
     private final Port receive=new Port(true,false), send=new Port(false,true), storage=new Port(true,true);
 
     // Input A / B, two protected outputs, upgrade or third ingredient, journal or plan.
@@ -147,6 +155,7 @@ public final class TilePlant extends TileEntity implements ITickable {
             return kind!=ASSEMBLY_LINE && s.getItem() instanceof LabNotebook;
         }
         if (i==4 && kind!=ASSEMBLY_LINE) {
+            if (kind.acceptsProcessor() && Programs.is(s,"process_controller")) return true;
             if (kind==MAGNETIC_SEPARATOR && Programs.is(s,"neodymium_magnet")) return true;
             if (Programs.is(s,"controller") || Programs.is(s,"catalyst") || Programs.is(s,"lubricant")) return true;
             for (Lining lining:Lining.values()) if (Programs.is(s,lining.item)) return true;
@@ -166,11 +175,19 @@ public final class TilePlant extends TileEntity implements ITickable {
     }
     // Return the entire inlet through the lower outlet without deleting the sample.
     public boolean unloadFeed() {
-        FluidStack fluid=feed.getFluid();
-        if (fluid==null || !room(out,fluid)) return false;
-        FluidStack drained=feed.drain(fluid.amount,true);
+        return unload(feed,out);
+    }
+
+    public boolean unloadAux() {
+        return kind.dualFeed() && unload(aux,side);
+    }
+
+    private boolean unload(ModFluidTank source,ModFluidTank target) {
+        FluidStack fluid=source.getFluid();
+        if (fluid==null || !room(target,fluid)) return false;
+        FluidStack drained=source.drain(fluid.amount,true);
         if (drained==null) return false;
-        out.fill(drained,true);
+        target.fill(drained,true);
         progress=0;
         measured=false;
         markDirty();
@@ -179,6 +196,7 @@ public final class TilePlant extends TileEntity implements ITickable {
 
     public boolean change(int direction) {
         if (direction!=1 && direction!=-1) return false;
+        if (kind.dualFeed() && (feed.getFluidAmount()>0 || aux.getFluidAmount()>0)) return false;
         if (kind!=LAB_BENCH && (!slot(0).isEmpty() || !slot(1).isEmpty() || (kind==ASSEMBLY_LINE && !slot(4).isEmpty()))) return false;
         if (kind==LAB_BENCH && (!slot(1).isEmpty() || studying())) return false;
         int target = kind==ASSEMBLY_LINE ? AssemblyPlan.next(slot(5),index,direction)
@@ -226,9 +244,10 @@ public final class TilePlant extends TileEntity implements ITickable {
     public IFluidHandler port(EnumFacing face) {
         if (face==null || kind.relay() || kind==ASSEMBLY_LINE || kind==BATTERY_RACK || kind==HEAT_STORE || kind==VACUUM_PUMP) return null;
         if (face==EnumFacing.DOWN) return product;
-        if (face==EnumFacing.UP) return kind==CHEMICAL_MIXER || kind==HEAT_EXCHANGER ? water : null;
+        if (face==EnumFacing.UP) return kind==CHEMICAL_MIXER || kind==HEAT_EXCHANGER ? auxInput : null;
         EnumFacing front=facing();
         if (face==front.rotateY()) return residue;
+        if (kind.dualFeed() && face==front.rotateY().getOpposite()) return auxInput;
         if (face==front) return null;
         return input;
     }
@@ -323,6 +342,11 @@ public final class TilePlant extends TileEntity implements ITickable {
             progress=0;
             return FLUID;
         }
+        if (r.cofeed!=null && (aux.getFluid()==null || aux.getFluid().getFluid()!=r.cofeed.getFluid()
+                || aux.getFluidAmount()<r.cofeed.amount)) {
+            progress=0;
+            return COFEED;
+        }
         if (r.pressure<101 && !vacuum) return VACUUM;
         if (wear>=8000 || (wear>0 && module("lubricant"))) {
             if (!module("lubricant")) return SERVICE;
@@ -330,11 +354,14 @@ public final class TilePlant extends TileEntity implements ITickable {
             wear=0;
             remainingOil=16000;
         }
+        // Allow a worn reactor to be serviced with the mesh removed.
+        if (!ready(4,r.requiredModule)) return MESH;
         int generated=yieldFE();
         if (generated>capacity()-energy) return FULL;
         if (!fits(2,r.result) || !fits(3,r.byproduct)) return FULL;
         if (r.output!=null && out.getCapacity()-out.getFluidAmount()<r.output.amount) return FULL;
-        if (r.secondary!=null && !room(side,r.secondary)) return FULL;
+        // An osmosis batch computes the concentrate tag from its incoming salt content.
+        if (r.secondary!=null && !"osmosis".equals(r.operation) && !room(side,r.secondary)) return FULL;
         if (pressure!=r.pressure) {
             if (r.pressure>101 && !spend(12)) return POWER;
             pressure+=Math.max(-25,Math.min(25,r.pressure-pressure));
@@ -356,11 +383,14 @@ public final class TilePlant extends TileEntity implements ITickable {
         Batch batch=new Batch(r);
         if (!batch.prepare(r,fluid,temperature)) return COMPOSITION;
         if (batch.water>aux.getFluidAmount()) return WATER;
-        if (!room(out,batch.main)) return FULL;
-        if (!spend(r.cost)) return POWER;
-        if (++progress >= duration()) {
+        if (!room(out,batch.main) || !room(side,batch.side)) return FULL;
+        int steps=Math.min(workRate(),Math.max(1,duration()-progress));
+        if (!spend(r.cost*steps)) return POWER;
+        progress+=steps;
+        if (progress>=duration()) {
             consume(0,r.first); consume(1,r.second); consume(4,r.third);
             if (r.feed!=null) feed.drain(r.feed.amount,true);
+            if (r.cofeed!=null) aux.drain(r.cofeed.amount,true);
             if (batch.water>0) aux.drain(batch.water,true);
             if (!batch.first.isEmpty()) inventory.insertItem(2,batch.first,false);
             if (!batch.second.isEmpty()) inventory.insertItem(3,batch.second,false);
@@ -380,7 +410,7 @@ public final class TilePlant extends TileEntity implements ITickable {
         return RUN;
     }
 
-    // A coil and test magnet are reusable references. Progress belongs to this
+    // Samples, instruments and reference fluids are reusable. Progress belongs to this
     // specific sample/template combination and resets when any of them moves.
     private int study(Run r) {
         ItemStack card=slot(5);
@@ -388,6 +418,17 @@ public final class TilePlant extends TileEntity implements ITickable {
         if (r.tier!=AssemblyPlan.tier(card)+1 || !ready(0,r.first) || !ready(1,r.second)) {
             progress=0;
             return STUDY;
+        }
+        if (r.feed!=null) {
+            FluidStack sample=feed.getFluid();
+            if (sample==null || sample.getFluid()!=r.feed.getFluid() || sample.amount<r.feed.amount) {
+                progress=0;
+                return SAMPLE_FLUID;
+            }
+            if ("filtrate".equals(r.operation) && !new Blend(sample).standardFiltrate()) {
+                progress=0;
+                return FILTRATE;
+            }
         }
         if (!spend(r.cost)) return POWER;
         if (++progress>=r.ticks) {
@@ -414,6 +455,10 @@ public final class TilePlant extends TileEntity implements ITickable {
             progress=0;
         }
         return RUN;
+    }
+
+    public int workRate() {
+        return kind.acceptsProcessor() && module("process_controller") ? 2 : 1;
     }
 
     public int duration() {

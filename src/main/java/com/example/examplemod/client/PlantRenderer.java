@@ -37,17 +37,22 @@ public final class PlantRenderer extends TileEntitySpecialRenderer<TilePlant> {
             case FLOTATION_CELL: return 3;
             case HIGH_SPEED_CENTRIFUGE:
             case CENTRIFUGE: return 4;
+            case POLYMER_REACTOR:
             case CHEMICAL_MIXER: return 5;
             case CRYSTALLIZER: return 6;
+            case MEMBRANE_UNIT:
             case ELECTROLYZER: return 7;
             case RADIATOR: return 8;
             case COOLING_TOWER: return 9;
             case PM_TURBINE:
             case STEAM_TURBINE: return 10;
             case ALTERNATOR: return 11;
+            case PRECISION_FAB:
             case CHIP_FAB: return 12;
+            case FLOW_REACTOR:
             case CHEMICAL_REACTOR: return 13;
             case WASHER: return 14;
+            case LAMINATOR:
             case SUPERHEATER: return 15;
             default: return -1;
         }
@@ -85,11 +90,17 @@ public final class PlantRenderer extends TileEntitySpecialRenderer<TilePlant> {
             long ticks=te.getWorld().getTotalWorldTime();
             if (pulse) pulseMeter(ticks,partial);
             if (row>=0) {
-                if (p==Plant.HIGH_SPEED_CENTRIFUGE || p==Plant.PM_TURBINE) {
-                    GlStateManager.translate(0,.125,0);
-                    GlStateManager.scale(.75F,.75F,1F);
+                GlStateManager.pushMatrix();
+                try {
+                    if (p==Plant.HIGH_SPEED_CENTRIFUGE || p==Plant.PM_TURBINE || p.dualFeed()
+                            || p==Plant.MEMBRANE_UNIT || p==Plant.PRECISION_FAB || p==Plant.LAMINATOR) {
+                        GlStateManager.translate(0,.125,0);
+                        GlStateManager.scale(.75F,.75F,1F);
+                    }
+                    face(row,(int)((ticks/(p==Plant.HIGH_SPEED_CENTRIFUGE?1:2))&7));
+                } finally {
+                    GlStateManager.popMatrix();
                 }
-                face(row,(int)((ticks/(p==Plant.HIGH_SPEED_CENTRIFUGE?1:2))&7));
             }
             if (line!=AssemblyStructure.NONE) {
                 boolean compact=line==AssemblyStructure.COMPACT;

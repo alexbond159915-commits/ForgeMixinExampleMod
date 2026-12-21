@@ -58,7 +58,15 @@ public final class Parts {
                 "chromatograph",
                 "mass_spec",
                 "xrf",
-                "electron_scope"
+                "electron_scope",
+                "sodium_silicate",
+                "silica_gel",
+                "silica_powder",
+                "ceramic_membrane",
+                "binder_resin",
+                "dielectric_panel",
+                "logic_chip",
+                "process_controller"
         }) new ItemBase(name, ExampleMod.CREATIVE_TAB);
         new PipeInsulation();
         new LabNotebook();

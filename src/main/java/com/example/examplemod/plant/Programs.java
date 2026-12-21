@@ -35,7 +35,7 @@ public final class Programs {
     }
 
     public static List<Run> list(Plant p) { return TABLE.get(p); }
-    // The final two lab modes are selected by inserting a template, never by the arrows.
+    // The final research modes are selected by inserting a template, never by the arrows.
     public static int manualCount(Plant p) {
         return list(p).size()-(p==LAB_BENCH ? AssemblyPlan.MAX_TIER : 0);
     }
@@ -50,7 +50,10 @@ public final class Programs {
         public final ItemStack first, second, result, byproduct;
         public ItemStack third = ItemStack.EMPTY;
         public int temperature, pressure = 101, generation, enthalpy;
-        public FluidStack feed, output, secondary;
+        public FluidStack feed, cofeed, output, secondary;
+        public ItemStack requiredModule=ItemStack.EMPTY;
+        Run cofeed(Fluid f, int n) { cofeed=new FluidStack(f,n); return this; }
+        Run module(String id) { requiredModule=part(id); return this; }
         public String operation = "";
         public int tier;
         Run tier(int level) { tier=level; return this; }
@@ -203,12 +206,60 @@ public final class Programs {
         fluid(PM_TURBINE,"steam",10,0,steam,500,condensate,5).generate(1160);
         fluid(PM_TURBINE,"hot",10,0,HOT_STEAM.fluid(),500,condensate,5).generate(1560);
 
+        // Chemistry III: recover a carbonate solution and make a porous ceramic.
+        add(ARC_FURNACE,"silicate",105,48,"grade_rock_quartz*2","soda","sodium_silicate*2","")
+                .at(1420,101).extra(CARBON_DIOXIDE.fluid(),250);
+        add(CHEMICAL_MIXER,"water_glass",65,22,"sodium_silicate","","","")
+                .input(DISTILLED_WATER.fluid(),1000).product(WATER_GLASS.fluid(),1000);
+        add(FLOW_REACTOR,"sol_gel",95,42,"","","silica_gel","")
+                .input(WATER_GLASS.fluid(),1000).cofeed(CARBON_DIOXIDE.fluid(),250)
+                .product(solution,1000).action("sol_gel").at(320,150).heat(4);
+        add(DRYING_CABINET,"dry_gel",70,22,"silica_gel","","silica_powder","").at(420,101);
+        add(AUTOCLAVE,"membrane",140,52,"silica_powder*2","alumina","ceramic_membrane*2","")
+                .input(steam,250).at(460,340);
+        fluid(MEMBRANE_UNIT,"polish",80,48,DISTILLED_WATER.fluid(),1000,DEIONIZED_WATER.fluid(),900)
+                .extra(water,100).at(0,480);
+        fluid(MEMBRANE_UNIT,"osmosis",90,56,solution,1000,water,750)
+                .extra(solution,250).action("osmosis").at(0,640);
+
+        // Chemistry IV: the second inlet is independent of the primary fluid.
+        // Catalytic mesh is a fixed module. It is not consumed with the charge.
+        fluid(FLOW_REACTOR,"olefins",110,64,LIGHT_OIL.fluid(),500,OLEFIN_FEED.fluid(),400)
+                .cofeed(steam,500).extra(condensate,5).module("catalyst").at(750,180);
+        fluid(POLYMER_REACTOR,"dispersion",140,72,OLEFIN_FEED.fluid(),400,POLYMER_DISPERSION.fluid(),900)
+                .cofeed(DEIONIZED_WATER.fluid(),500).at(345,380).heat(12);
+        add(DRYING_CABINET,"resin",80,26,"","","binder_resin*3","")
+                .input(POLYMER_DISPERSION.fluid(),900).product(DISTILLED_WATER.fluid(),400).at(375,101);
+        add(LAMINATOR,"laminate",100,56,"binder_resin","silica_powder","dielectric_panel*2","").at(400,540);
+        add(LAMINATOR,"jacket",55,40,"binder_resin","copper_wire*4","power_cable*8","").at(380,270);
+
+        // Chemistry V: precision electronics and a removable production upgrade.
+        add(PRECISION_FAB,"logic",140,96,"silicon_wafer*2","copper_wire*3","logic_chip*4","")
+                .input(DEIONIZED_WATER.fluid(),250);
+        add(PRECISION_FAB,"wafers",75,64,"silicon","activated_carbon","silicon_wafer*6","")
+                .input(DEIONIZED_WATER.fluid(),100);
+        add(ASSEMBLY_LINE,"flow_reactor",160,96,"chemical_reactor","servo_motor","flow_reactor","").third("stainless_steel*4").tier(3);
+        add(ASSEMBLY_LINE,"membrane_unit",135,96,"filter_press","ceramic_membrane","membrane_unit","").third("water_pump").tier(3);
+        add(ASSEMBLY_LINE,"polymer_reactor",210,128,"autoclave","servo_motor*2","polymer_reactor","").third("ceramic_membrane*2").tier(4);
+        add(ASSEMBLY_LINE,"laminator",155,112,"rolling_mill","servo_motor","laminator","").third("binder_resin*2").tier(4);
+        add(ASSEMBLY_LINE,"precision_fab",240,144,"chip_fab","dielectric_panel*4","precision_fab","").third("servo_motor*2").tier(5);
+        add(ASSEMBLY_LINE,"processor",120,128,"logic_chip*2","controller","process_controller","").third("dielectric_panel").tier(5);
+
         for (String test : new String[]{"balance","ph_meter","conductometer","spectrometer","chromatograph",
                 "mass_spec","xrf","electron_scope","test_tube","flask","beaker"})
             add(LAB_BENCH,test,30,6,"",test,"","").action("analyse");
         add(LAB_BENCH,"study_ferrite",100,24,"ferrite_magnet","coil","","").tier(1);
         add(LAB_BENCH,"study_ndfeb",180,48,"neodymium_magnet","coil","","").tier(2);
+        add(LAB_BENCH,"study_filtrate",120,40,"chalk","conductometer","","")
+                .input(solution,250).action("filtrate").tier(3);
+        add(LAB_BENCH,"study_membrane",160,56,"ceramic_membrane","conductometer","","")
+                .input(DEIONIZED_WATER.fluid(),250).tier(4);
+        add(LAB_BENCH,"study_dielectric",200,80,"dielectric_panel","electron_scope","","").tier(5);
         for (Plant kind : Plant.values()) if (list(kind).isEmpty())
             add(kind,kind.id,1,0,"","","","");
+        for (int level=1;level<=AssemblyPlan.MAX_TIER;level++) {
+            if (get(LAB_BENCH,manualCount(LAB_BENCH)+level-1).tier!=level)
+                throw new IllegalStateException("Lab sequence missing level "+level);
+        }
     }
 }

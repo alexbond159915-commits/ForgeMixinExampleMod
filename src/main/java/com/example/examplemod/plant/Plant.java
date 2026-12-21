@@ -44,13 +44,31 @@ public enum Plant {
     ASSEMBLY_LINE,
     MAGNETIZER,
     HIGH_SPEED_CENTRIFUGE,
-    PM_TURBINE;
+    PM_TURBINE,
+    FLOW_REACTOR(1),
+    MEMBRANE_UNIT,
+    POLYMER_REACTOR(2),
+    LAMINATOR,
+    PRECISION_FAB;
 
     public final String id = name().toLowerCase(Locale.ROOT);
     public final int stages;
     public Block block;
     Plant() { this(0); }
     Plant(int stages) { this.stages = stages; }
+
+    public boolean dualFeed() { return this==FLOW_REACTOR || this==POLYMER_REACTOR; }
+
+    public boolean acceptsProcessor() {
+        switch (this) {
+            case FLOW_REACTOR: case MEMBRANE_UNIT: case POLYMER_REACTOR: case LAMINATOR:
+            case PRECISION_FAB: case CHIP_FAB: case CHEMICAL_MIXER: case CHEMICAL_REACTOR:
+            case FILTER_PRESS: case DRYING_CABINET: case ELECTROLYZER: case CENTRIFUGE:
+            case HIGH_SPEED_CENTRIFUGE: case AUTOCLAVE: case SOLVENT_EXTRACTOR:
+                return true;
+            default: return false;
+        }
+    }
 
     public boolean generator() { return this == STEAM_TURBINE || this == PM_TURBINE || this == ALTERNATOR; }
     public boolean relay() { return this == TRANSFORMER || this == RECTIFIER || this == FUSE_BOX; }

@@ -20,7 +20,11 @@ public enum Substance {
     SHALE_OIL(0xFF523b30, 310, 910, 7000),
     LIGHT_OIL(0xFFc99742, 310, 770, 1700),
     HEAVY_OIL(0xFF64452e, 320, 960, 9200),
-    PLANT_EXTRACT(0xFF74a746, 308, 1010, 1600);
+    PLANT_EXTRACT(0xFF74a746, 308, 1010, 1600),
+    WATER_GLASS(0xFF91c8ba, 295, 1260, 5200),
+    DEIONIZED_WATER(0xFF99e2ff, 295, 998, 980),
+    OLEFIN_FEED(0xFFd6b263, 305, 730, 780),
+    POLYMER_DISPERSION(0xFFeee2c9, 315, 1070, 3600);
 
     public final String id = name().toLowerCase(Locale.ROOT);
     public final int color, kelvin, density, viscosity;
