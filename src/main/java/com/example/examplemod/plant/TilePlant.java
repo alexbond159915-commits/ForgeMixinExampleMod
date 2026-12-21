@@ -29,7 +29,7 @@ import static com.example.examplemod.plant.Plant.*;
 public final class TilePlant extends TileEntity implements ITickable {
     public static final int IDLE=0, RUN=1, STOP=2, INPUT=3, FULL=4, POWER=5, FLUID=6,
             HEAT=7, PRESSURE=8, TOWER=9, CARD=10, SAMPLE=11, COMPOSITION=12, WATER=13,
-            VACUUM=14, TRIPPED=15, FRAME=16, LOGGED=17, SERVICE=18, REDSTONE=19;
+            VACUUM=14, TRIPPED=15, FRAME=16, LOGGED=17, SERVICE=18, REDSTONE=19, STUDY=20, RESEARCHED=21;
     public static final int CAPACITY=8000;
     private Plant kind;
     private int index, progress, state, temperature=293, pressure=101, wear, remainingOil;
@@ -61,10 +61,12 @@ public final class TilePlant extends TileEntity implements ITickable {
 
     public int yieldFE() {
         Run r=recipe();
-        if (kind!=STEAM_TURBINE || !"hot".equals(r.key)) return r.generation;
+        if ((kind!=STEAM_TURBINE && kind!=PM_TURBINE) || !"hot".equals(r.key)) return r.generation;
+        int saturated=Programs.get(kind,0).generation;
         // The wet fraction condenses before reaching the wheel. The total
         // condensate output includes the liquid that bypassed the blades.
-        return inletK<373 ? 1000*Math.max(0,inletK-293)/80 : 1000+(r.generation-1000)*(inletK-373)/200;
+        return inletK<373 ? saturated*Math.max(0,inletK-293)/80
+                : saturated+(r.generation-saturated)*(inletK-373)/200;
     }
     public final ModFluidTank feed = new ModFluidTank(this,CAPACITY,null) {
         @Override public boolean canFillFluidType(FluidStack s) {
@@ -87,6 +89,7 @@ public final class TilePlant extends TileEntity implements ITickable {
     public final ItemStackHandler inventory = new ItemStackHandler(6) {
         @Override protected void onContentsChanged(int slot) {
             measured = false;
+            if (kind==LAB_BENCH && (slot==0 || slot==1 || slot==5)) progress=0;
             if (slot == 5 && kind == ASSEMBLY_LINE) {
                 progress = 0;
                 index = Math.max(0,AssemblyPlan.next(getStackInSlot(5),-1,1));
@@ -117,7 +120,11 @@ public final class TilePlant extends TileEntity implements ITickable {
         return new net.minecraft.util.math.AxisAlignedBB(pos.add(-2,0,-2),pos.add(3,4,3));
     }
     public Plant kind() { return kind; }
-    public int program() { return index; }
+    private boolean studying() { return kind==LAB_BENCH && slot(5).getItem() instanceof AssemblyPlan; }
+    public int program() {
+        if (!studying()) return index;
+        return Programs.manualCount(kind)+Math.min(AssemblyPlan.tier(slot(5)),AssemblyPlan.MAX_TIER-1);
+    }
     public int progress() { return progress; }
     public int state() { return state; }
     public int temperature() { return temperature; }
@@ -131,18 +138,22 @@ public final class TilePlant extends TileEntity implements ITickable {
     public boolean programmed() { return kind!=ASSEMBLY_LINE || AssemblyPlan.permits(slot(5),index); }
     private ItemStack slot(int i) { return inventory.getStackInSlot(i); }
     private boolean module(String name) { return kind!=ASSEMBLY_LINE && Programs.is(slot(4),name); }
-    public Run recipe() { return Programs.get(kind,index); }
+    public Run recipe() { return Programs.get(kind,program()); }
 
     public boolean accepts(int i, ItemStack s) {
         if (s.isEmpty() || i<0 || i>=6 || i==2 || i==3) return false;
-        if (i==5) return kind==ASSEMBLY_LINE ? s.getItem() instanceof AssemblyPlan : s.getItem() instanceof LabNotebook;
+        if (i==5) {
+            if (s.getItem() instanceof AssemblyPlan) return kind==ASSEMBLY_LINE || kind==LAB_BENCH;
+            return kind!=ASSEMBLY_LINE && s.getItem() instanceof LabNotebook;
+        }
         if (i==4 && kind!=ASSEMBLY_LINE) {
+            if (kind==MAGNETIC_SEPARATOR && Programs.is(s,"neodymium_magnet")) return true;
             if (Programs.is(s,"controller") || Programs.is(s,"catalyst") || Programs.is(s,"lubricant")) return true;
             for (Lining lining:Lining.values()) if (Programs.is(s,lining.item)) return true;
             return false;
         }
         if (!programmed()) return false;
-        if (kind==LAB_BENCH && i==0) return true;
+        if (kind==LAB_BENCH && i==0 && !studying()) return true;
         Run r=recipe();
         return matches(s,i==0?r.first:i==1?r.second:r.third);
     }
@@ -169,9 +180,9 @@ public final class TilePlant extends TileEntity implements ITickable {
     public boolean change(int direction) {
         if (direction!=1 && direction!=-1) return false;
         if (kind!=LAB_BENCH && (!slot(0).isEmpty() || !slot(1).isEmpty() || (kind==ASSEMBLY_LINE && !slot(4).isEmpty()))) return false;
-        if (kind==LAB_BENCH && !slot(1).isEmpty()) return false;
+        if (kind==LAB_BENCH && (!slot(1).isEmpty() || studying())) return false;
         int target = kind==ASSEMBLY_LINE ? AssemblyPlan.next(slot(5),index,direction)
-                : Math.floorMod(index+direction,Programs.list(kind).size());
+                : Math.floorMod(index+direction,Programs.manualCount(kind));
         if (target<0 || target==index) return false;
         index=target;
         measured=false;
@@ -302,7 +313,7 @@ public final class TilePlant extends TileEntity implements ITickable {
         if (!formed()) return kind==ASSEMBLY_LINE ? FRAME : TOWER;
         if (!programmed()) return CARD;
         Run r=recipe();
-        if (kind==LAB_BENCH) return analyse(r);
+        if (kind==LAB_BENCH) return studying()?study(r):analyse(r);
         if (!ready(0,r.first) || !ready(1,r.second) || !ready(4,r.third)) {
             progress=0;
             return INPUT;
@@ -358,12 +369,30 @@ public final class TilePlant extends TileEntity implements ITickable {
             energy+=generated;
             if (kind!=ASSEMBLY_LINE) {
                 int corrosion=PlantPhysics.corrosion(fluid);
-                int strain=kind==STEAM_TURBINE || kind==ALTERNATOR ? 1 : r.cost>0 ? 2 : 0;
+                int strain=kind.generator() ? 1 : r.cost>0 ? 2 : 0;
                 wear+=corrosion/Lining.find(slot(4)).durability+(remainingOil>0 ? 0 : strain);
                 remainingOil=Math.max(0,remainingOil-r.ticks);
             }
             temperature=Math.max(60,Math.min(2000,temperature+r.enthalpy));
             LabNotebook.record(slot(5),kind.id+" / "+r.key+" / "+temperature+" K, "+pressure+" kPa");
+            progress=0;
+        }
+        return RUN;
+    }
+
+    // A coil and test magnet are reusable references. Progress belongs to this
+    // specific sample/template combination and resets when any of them moves.
+    private int study(Run r) {
+        ItemStack card=slot(5);
+        if (AssemblyPlan.tier(card)>=AssemblyPlan.MAX_TIER) return RESEARCHED;
+        if (r.tier!=AssemblyPlan.tier(card)+1 || !ready(0,r.first) || !ready(1,r.second)) {
+            progress=0;
+            return STUDY;
+        }
+        if (!spend(r.cost)) return POWER;
+        if (++progress>=r.ticks) {
+            ItemStack updated=card.copy();
+            if (AssemblyPlan.advance(updated,r.tier)) inventory.setStackInSlot(5,updated);
             progress=0;
         }
         return RUN;
@@ -389,6 +418,7 @@ public final class TilePlant extends TileEntity implements ITickable {
 
     public int duration() {
         Run r=recipe();
+        if (kind==MAGNETIC_SEPARATOR && module("neodymium_magnet")) return Math.max(1,r.ticks/2);
         boolean catalyst=module("catalyst") && (kind==CHEMICAL_REACTOR || kind==AUTOCLAVE);
         return catalyst ? Math.max(1,r.ticks*2/3) : r.ticks;
     }
@@ -500,6 +530,10 @@ public final class TilePlant extends TileEntity implements ITickable {
             index=Programs.list(kind).indexOf(r);
             known=true;
             break;
+        }
+        if (kind==LAB_BENCH) {
+            if (index>=Programs.manualCount(kind)) index=0;
+            known=recipe().key.equals(tag.getString("Mode"));
         }
         progress=known && programmed()?Math.max(0,Math.min(duration()-1,tag.getInteger("Progress"))):0;
         energy=Math.max(0,Math.min(capacity(),tag.getInteger("Energy")));

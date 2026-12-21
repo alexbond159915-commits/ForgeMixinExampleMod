@@ -35,6 +35,10 @@ public final class Programs {
     }
 
     public static List<Run> list(Plant p) { return TABLE.get(p); }
+    // The final two lab modes are selected by inserting a template, never by the arrows.
+    public static int manualCount(Plant p) {
+        return list(p).size()-(p==LAB_BENCH ? AssemblyPlan.MAX_TIER : 0);
+    }
     public static Run get(Plant p, int index) {
         List<Run> runs = list(p);
         return runs.get(index < 0 || index >= runs.size() ? 0 : index);
@@ -48,6 +52,8 @@ public final class Programs {
         public int temperature, pressure = 101, generation, enthalpy;
         public FluidStack feed, output, secondary;
         public String operation = "";
+        public int tier;
+        Run tier(int level) { tier=level; return this; }
 
         Run(String key, int ticks, int cost, String a, String b, String out, String side) {
             this.key = key;
@@ -170,9 +176,38 @@ public final class Programs {
         add(ASSEMBLY_LINE,"controller",70,96,"microchip*3","polymer","controller*2","").third("tin_ingot");
         add(ASSEMBLY_LINE,"board",90,96,"silicon_wafer*2","copper_wire*3","microchip*4","").third("tin_ingot");
         add(ASSEMBLY_LINE,"coil",55,64,"copper_wire*6","minecraft:iron_ingot*2","coil*2","").third("polymer");
+
+        // The eight original keys remain available on unresearched and legacy cards.
+        add(ASSEMBLY_LINE,"magnetizer",160,96,"capacitor_bank","coil*4","magnetizer","").third("steel_ingot*4").tier(1);
+        add(ASSEMBLY_LINE,"servo",110,96,"neodymium_magnet*2","coil*2","servo_motor","").third("bearing*2").tier(2);
+        add(ASSEMBLY_LINE,"high_speed",220,128,"centrifuge","servo_motor*2","high_speed_centrifuge","").third("stainless_steel*4").tier(2);
+        add(ASSEMBLY_LINE,"pm_turbine",240,128,"steam_turbine","neodymium_magnet*4","pm_turbine","").third("coil*4").tier(2);
+
+        // A simplified rare-earth stream from the existing apatite deposits.
+        add(CENTRIFUGE,"rare_earth",160,32,"grade_apatite*6","","rare_earth_concentrate","tailings*5");
+        add(SOLVENT_EXTRACTOR,"nd_extract",120,36,"rare_earth_concentrate*2","","neodymium_oxide","tailings")
+                .input(DISTILLED_WATER.fluid(),250);
+        add(ELECTROLYZER,"nd_metal",180,64,"neodymium_oxide","grade_fluorite","neodymium_ingot","")
+                .at(1280,101).extra(OXYGEN.fluid(),100);
+        add(ARC_FURNACE,"ferroboron",110,48,"cast_iron*2","borax","ferroboron*2","tailings").at(1550,101);
+        add(ARC_FURNACE,"ndfeb",140,56,"ferroboron*3","neodymium_ingot","ndfeb_blank*4","").at(1460,101);
+        add(MAGNETIZER,"ferrite",20,64,"ferrite_magnet_blank","","ferrite_magnet","");
+        add(MAGNETIZER,"ndfeb",60,128,"ndfeb_blank","","neodymium_magnet","");
+
+        // Match the standard rotor's output at twice the throughput. The higher
+        // speed also recovers the same concentrate from a smaller apatite batch.
+        add(HIGH_SPEED_CENTRIFUGE,"rutile",40,44,"powder_rutile*2","","grade_rutile*2","tailings");
+        add(HIGH_SPEED_CENTRIFUGE,"pyrite",50,56,"grade_pyrite*2","","sulfur","raw_iron");
+        add(HIGH_SPEED_CENTRIFUGE,"salt",40,36,"grade_halite*2","","salt*3","potash_salt");
+        add(HIGH_SPEED_CENTRIFUGE,"rare_earth",80,64,"grade_apatite*4","","rare_earth_concentrate","tailings*3");
+        fluid(PM_TURBINE,"steam",10,0,steam,500,condensate,5).generate(1160);
+        fluid(PM_TURBINE,"hot",10,0,HOT_STEAM.fluid(),500,condensate,5).generate(1560);
+
         for (String test : new String[]{"balance","ph_meter","conductometer","spectrometer","chromatograph",
                 "mass_spec","xrf","electron_scope","test_tube","flask","beaker"})
             add(LAB_BENCH,test,30,6,"",test,"","").action("analyse");
+        add(LAB_BENCH,"study_ferrite",100,24,"ferrite_magnet","coil","","").tier(1);
+        add(LAB_BENCH,"study_ndfeb",180,48,"neodymium_magnet","coil","","").tier(2);
         for (Plant kind : Plant.values()) if (list(kind).isEmpty())
             add(kind,kind.id,1,0,"","","","");
     }

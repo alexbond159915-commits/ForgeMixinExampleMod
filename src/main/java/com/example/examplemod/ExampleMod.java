@@ -49,6 +49,7 @@ public class ExampleMod
     public static final int GUI_TANK = 2;
     public static final int GUI_WORKSHOP = 3;
     public static final int GUI_PLANT = 4;
+    public static final int GUI_PLAN = 5;
 
     public static final SimpleNetworkWrapper NETWORK =
             NetworkRegistry.INSTANCE.newSimpleChannel(MODID);

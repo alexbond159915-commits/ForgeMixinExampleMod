@@ -41,7 +41,10 @@ public enum Plant {
     CRYOCOOLER,
     CHEMICAL_REACTOR,
     WASHER,
-    ASSEMBLY_LINE;
+    ASSEMBLY_LINE,
+    MAGNETIZER,
+    HIGH_SPEED_CENTRIFUGE,
+    PM_TURBINE;
 
     public final String id = name().toLowerCase(Locale.ROOT);
     public final int stages;
@@ -49,7 +52,7 @@ public enum Plant {
     Plant() { this(0); }
     Plant(int stages) { this.stages = stages; }
 
-    public boolean generator() { return this == STEAM_TURBINE || this == ALTERNATOR; }
+    public boolean generator() { return this == STEAM_TURBINE || this == PM_TURBINE || this == ALTERNATOR; }
     public boolean relay() { return this == TRANSFORMER || this == RECTIFIER || this == FUSE_BOX; }
     public boolean passive() { return this == RADIATOR || this == HEAT_STORE || this == HEAT_EXCHANGER; }
 }

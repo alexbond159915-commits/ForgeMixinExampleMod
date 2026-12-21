@@ -1,0 +1,20 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "examplemod:high_speed_centrifuge",
+      "y": 0
+    },
+    "facing=east": {
+      "model": "examplemod:high_speed_centrifuge",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "examplemod:high_speed_centrifuge",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "examplemod:high_speed_centrifuge",
+      "y": 270
+    }
+  }
+}

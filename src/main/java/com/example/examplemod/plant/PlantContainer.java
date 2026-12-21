@@ -31,7 +31,7 @@ public final class PlantContainer extends Container {
                     if (!unit.getWorld().isRemote) return unit.accepts(slot,stack);
                     // Never rely on the client for the final ingredient decision.
                     if (slot==5 || (slot==4 && unit.kind()!=Plant.ASSEMBLY_LINE)) return unit.accepts(slot,stack);
-                    if (slot==0 && unit.kind()==Plant.LAB_BENCH) return true;
+                    if (slot==0 && unit.kind()==Plant.LAB_BENCH && values[INDEX]<Programs.manualCount(Plant.LAB_BENCH)) return true;
                     Programs.Run r=Programs.get(unit.kind(),values[INDEX]);
                     return values[READY]==1 && ItemStack.areItemsEqual(stack,slot==0?r.first:slot==1?r.second:r.third);
                 }

@@ -35,12 +35,14 @@ public final class PlantRenderer extends TileEntitySpecialRenderer<TilePlant> {
             case BALL_MILL: return 1;
             case VIBRATING_SCREEN: return 2;
             case FLOTATION_CELL: return 3;
+            case HIGH_SPEED_CENTRIFUGE:
             case CENTRIFUGE: return 4;
             case CHEMICAL_MIXER: return 5;
             case CRYSTALLIZER: return 6;
             case ELECTROLYZER: return 7;
             case RADIATOR: return 8;
             case COOLING_TOWER: return 9;
+            case PM_TURBINE:
             case STEAM_TURBINE: return 10;
             case ALTERNATOR: return 11;
             case CHIP_FAB: return 12;
@@ -57,7 +59,8 @@ public final class PlantRenderer extends TileEntitySpecialRenderer<TilePlant> {
         int row=te.active()?row(p):-1;
         AssemblyStructure line=te.assemblyStructure();
         boolean column=p.stages>0 && te.formed();
-        if (row<0 && !column && line==AssemblyStructure.NONE) return;
+        boolean pulse=p==Plant.MAGNETIZER && te.active();
+        if (row<0 && !pulse && !column && line==AssemblyStructure.NONE) return;
         EnumFacing front=te.facing();
         boolean lit=GL11.glIsEnabled(GL11.GL_LIGHTING);
         boolean cull=GL11.glIsEnabled(GL11.GL_CULL_FACE);
@@ -80,7 +83,14 @@ public final class PlantRenderer extends TileEntitySpecialRenderer<TilePlant> {
             GlStateManager.disableCull();
             GlStateManager.color(1,1,1,1);
             long ticks=te.getWorld().getTotalWorldTime();
-            if (row>=0) face(row,(int)((ticks/2)&7));
+            if (pulse) pulseMeter(ticks,partial);
+            if (row>=0) {
+                if (p==Plant.HIGH_SPEED_CENTRIFUGE || p==Plant.PM_TURBINE) {
+                    GlStateManager.translate(0,.125,0);
+                    GlStateManager.scale(.75F,.75F,1F);
+                }
+                face(row,(int)((ticks/(p==Plant.HIGH_SPEED_CENTRIFUGE?1:2))&7));
+            }
             if (line!=AssemblyStructure.NONE) {
                 boolean compact=line==AssemblyStructure.COMPACT;
                 GlStateManager.translate(compact?.5:0,0,.5);
@@ -102,6 +112,23 @@ public final class PlantRenderer extends TileEntitySpecialRenderer<TilePlant> {
             if (cull) GlStateManager.enableCull();
             GlStateManager.popMatrix();
         }
+    }
+
+    private void pulseMeter(long ticks,float partial) {
+        bindTexture(METAL);
+        Tessellator t=Tessellator.getInstance();
+        BufferBuilder b=t.getBuffer();
+        b.begin(GL11.GL_QUADS,DefaultVertexFormats.POSITION_TEX_COLOR);
+        int lit=1+(int)(((ticks%20)+partial)*6/20);
+        for (int i=0;i<Math.min(6,lit);i++) {
+            double x=(3.45+1.55*i)/16D-.5;
+            double v0=.31,v1=.43,u0=.81,u1=.93;
+            b.pos(x,.034,-.505).tex(u0,v1).color(1F,1F,1F,1F).endVertex();
+            b.pos(x,.089,-.505).tex(u0,v0).color(1F,1F,1F,1F).endVertex();
+            b.pos(x+.07,.089,-.505).tex(u1,v0).color(1F,1F,1F,1F).endVertex();
+            b.pos(x+.07,.034,-.505).tex(u1,v1).color(1F,1F,1F,1F).endVertex();
+        }
+        t.draw();
     }
 
     private void face(int row,int frame) {

@@ -25,6 +25,9 @@ public final class PlantTips {
         if (stack.getItem() instanceof AssemblyPlan) {
             info.add(I18n.format("plant.planTip"));
             info.add(I18n.format("plant.planTip2"));
+            int tier=AssemblyPlan.tier(stack);
+            info.add(I18n.format("plan.tier",tier));
+            info.add(I18n.format("plan.hint"+tier));
             List<Programs.Run> plans=Programs.list(Plant.ASSEMBLY_LINE);
             if (plans!=null) for (int i=0;i<plans.size();i++) {
                 if (AssemblyPlan.permits(stack,i)) info.add("+ "+plans.get(i).result.getDisplayName());
@@ -39,6 +42,17 @@ public final class PlantTips {
             info.add(I18n.format("plant.clearance"));
         } else if ("assembler".equals(name)) {
             info.add(I18n.format("plant.basic"));
+        } else if ("ferrite_magnet_blank_block".equals(name) || "ferrite_magnet_blank".equals(name)) {
+            info.add(I18n.format("plan.lightning"));
+        } else if ("lab_bench".equals(name)) {
+            info.add(I18n.format("plant.labTip"));
+        } else if ("neodymium_magnet".equals(name) || "magnetic_separator".equals(name)) {
+            info.add(I18n.format("plan.boost"));
+        } else if ("ndfeb_blank".equals(name) || "neodymium_ingot".equals(name)
+                || "neodymium_oxide".equals(name) || "rare_earth_concentrate".equals(name)
+                || "ferroboron".equals(name) || "magnetizer".equals(name) || "pm_turbine".equals(name)
+                || "high_speed_centrifuge".equals(name) || "servo_motor".equals(name)) {
+            info.add(I18n.format("plan.tip."+name));
         } else if ("ceramic".equals(name)) {
             info.add(I18n.format("plant.wrap"));
         } else {

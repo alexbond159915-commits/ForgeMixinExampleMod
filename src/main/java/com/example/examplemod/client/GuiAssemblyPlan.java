@@ -1,0 +1,140 @@
+package com.example.examplemod.client;
+
+import com.example.examplemod.plant.PlanContainer;
+import com.example.examplemod.plant.Plant;
+import com.example.examplemod.plant.Programs;
+import net.minecraft.client.gui.GuiButton;
+import net.minecraft.client.gui.inventory.GuiContainer;
+import net.minecraft.client.renderer.GlStateManager;
+import net.minecraft.client.renderer.RenderHelper;
+import net.minecraft.client.resources.I18n;
+import net.minecraft.item.ItemStack;
+import net.minecraftforge.fml.relauncher.Side;
+import net.minecraftforge.fml.relauncher.SideOnly;
+import java.io.IOException;
+import java.util.ArrayList;
+import java.util.List;
+
+@SideOnly(Side.CLIENT)
+public final class GuiAssemblyPlan extends GuiContainer {
+    private static final int ROWS=6, TOP=34, STEP=25;
+    private static final int WHITE=0xEBF0E8, GREY=0xA6B6BE, GREEN=0x8DE4A8, GOLD=0xF5C174;
+    private final PlanContainer data;
+    private final List<Programs.Run> recipes=Programs.list(Plant.ASSEMBLY_LINE);
+    private final int pages=(recipes.size()+ROWS-1)/ROWS;
+    private int page, hover=-1;
+    private GuiButton prev,next;
+
+    public GuiAssemblyPlan(PlanContainer data) {
+        super(data);
+        this.data=data;
+        xSize=284;
+        ySize=222;
+    }
+
+    private String tr(String key,Object... values) { return I18n.format("plan."+key,values); }
+    @Override public void initGui() {
+        super.initGui();
+        buttonList.clear();
+        buttonList.add(prev=new GuiButton(0,guiLeft+8,guiTop+197,23,17,"<"));
+        buttonList.add(next=new GuiButton(1,guiLeft+83,guiTop+197,23,17,">"));
+        buttonList.add(new GuiButton(2,guiLeft+200,guiTop+197,76,17,I18n.format("gui.done")));
+    }
+
+    @Override protected void actionPerformed(GuiButton b) {
+        if (b.id==2) mc.player.closeScreen();
+        else page=Math.max(0,Math.min(pages-1,page+(b.id==0?-1:1)));
+    }
+
+    private int rowAt(int x,int y) {
+        int dy=y-guiTop-TOP;
+        if (x<guiLeft+8 || x>=guiLeft+276 || dy<0 || dy>=ROWS*STEP || dy%STEP>=23) return -1;
+        int i=page*ROWS+dy/STEP;
+        return i<recipes.size()?i:-1;
+    }
+
+    @Override protected void mouseClicked(int x,int y,int button) throws IOException {
+        int i=rowAt(x,y);
+        if (i>=0) {
+            if (button==0 && recipes.get(i).tier<=data.tier())
+                mc.playerController.sendEnchantPacket(inventorySlots.windowId,i);
+            return;
+        }
+        super.mouseClicked(x,y,button);
+    }
+
+    private void icon(ItemStack stack,int x,int y) {
+        if (stack.isEmpty()) return;
+        itemRender.renderItemAndEffectIntoGUI(stack,x,y);
+        itemRender.renderItemOverlayIntoGUI(fontRenderer,stack,x,y,null);
+    }
+
+    @Override protected void drawGuiContainerBackgroundLayer(float partial,int mx,int my) {
+        int x=guiLeft,y=guiTop;
+        drawRect(x,y,x+xSize,y+ySize,0xFF0B0F12);
+        drawRect(x+1,y+1,x+283,y+221,0xFF68777A);
+        drawRect(x+3,y+3,x+281,y+219,0xFF273237);
+        drawRect(x+7,y+6,x+277,y+21,0xFF141E23);
+        drawRect(x+7,y+6,x+10,y+21,0xFF4AACAE);
+        for (int k=0;k<ROWS;k++) {
+            int i=page*ROWS+k,v=y+TOP+k*STEP;
+            if (i>=recipes.size()) break;
+            Programs.Run r=recipes.get(i);
+            boolean locked=r.tier>data.tier();
+            drawRect(x+8,v,x+276,v+23,i==hover?0xFF45585D:data.selected(i)?0xFF20423C:0xFF162329);
+            drawRect(x+8,v,x+11,v+23,locked?0xFFE2A452:data.selected(i)?0xFF65CB9C:0xFF52676D);
+            RenderHelper.enableGUIStandardItemLighting();
+            icon(r.result,x+33,v+3);
+            icon(r.first,x+207,v+3);
+            icon(r.second,x+230,v+3);
+            icon(r.third,x+253,v+3);
+            RenderHelper.disableStandardItemLighting();
+        }
+        GlStateManager.color(1,1,1,1);
+    }
+
+    private void label(String s,int x,int y,int width,int color) {
+        if (fontRenderer.getStringWidth(s)>width) s=fontRenderer.trimStringToWidth(s,width-10)+"...";
+        fontRenderer.drawString(s,x,y,color);
+    }
+
+    @Override protected void drawGuiContainerForegroundLayer(int x,int y) {
+        label(tr("title"),15,10,162,WHITE);
+        label(tr("count",data.count(),recipes.size()),179,10,95,GREEN);
+        label(tr("tier",data.tier()),12,24,189,GOLD);
+        label(tr("parts"),207,24,67,GREY);
+        for (int k=0;k<ROWS;k++) {
+            int i=page*ROWS+k;
+            if (i>=recipes.size()) break;
+            Programs.Run r=recipes.get(i);
+            int v=TOP+k*STEP+8;
+            boolean locked=r.tier>data.tier();
+            label(locked?"L"+r.tier:data.selected(i)?"[+]":"[ ]",13,v,20,locked?GOLD:data.selected(i)?GREEN:GREY);
+            label(r.result.getDisplayName(),55,v,146,locked?GREY:WHITE);
+        }
+        label(tr("hint"+data.tier()),10,185,265,GOLD);
+        label((page+1)+" / "+pages,42,202,39,WHITE);
+        label(tr("saved"),114,202,83,GREY);
+    }
+
+    @Override public void drawScreen(int x,int y,float partial) {
+        prev.enabled=page>0;
+        next.enabled=page+1<pages;
+        hover=rowAt(x,y);
+        drawDefaultBackground();
+        super.drawScreen(x,y,partial);
+        if (hover<0) return;
+        Programs.Run r=recipes.get(hover);
+        List<String> tip=new ArrayList<>();
+        tip.add(r.result.getCount()+" x "+r.result.getDisplayName());
+        for (ItemStack s:new ItemStack[]{r.first,r.second,r.third})
+            if (!s.isEmpty()) tip.add("  "+s.getCount()+" x "+s.getDisplayName());
+        tip.add(tr("cost",r.ticks,r.cost,r.ticks*r.cost));
+        if (r.tier>data.tier()) {
+            tip.add(tr("locked",r.tier));
+            tip.add(tr("lab"));
+            for (int i=data.tier();i<r.tier;i++) tip.add(tr("study"+i));
+        } else tip.add(tr(data.selected(hover)?"remove":"add"));
+        drawHoveringText(tip,x,y);
+    }
+}

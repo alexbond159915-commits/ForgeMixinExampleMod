@@ -16,6 +16,9 @@ public class MuffleFurnaceRecipes
     {
         RECIPES.clear();
 
+        addRecipe(new ItemStack(ModItems.RAW_IRON), new ItemStack(ModItems.WITHERITE),
+                new ItemStack(ModItems.FERRITE_MAGNET_BLANK), 300);
+
         addRecipe(
                 new ItemStack(ModItems.RAW_IRON),
                 new ItemStack(Items.COAL, 1, 0),

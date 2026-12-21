@@ -2,6 +2,8 @@ package com.example.examplemod.client;
 
 import com.example.examplemod.ExampleMod;
 import com.example.examplemod.plant.PlantContainer;
+import com.example.examplemod.plant.PlanContainer;
+import net.minecraft.util.EnumHand;
 import com.example.examplemod.plant.TilePlant;
 import com.example.examplemod.container.ContainerIndustrial;
 import com.example.examplemod.container.ContainerMuffleFurnace;
@@ -21,6 +23,10 @@ public class GuiHandler implements IGuiHandler {
     }
 
     @Override public Object getServerGuiElement(int id, EntityPlayer player, World world, int x, int y, int z) {
+        if (id==ExampleMod.GUI_PLAN) {
+            PlanContainer plan=new PlanContainer(player,x==0?EnumHand.MAIN_HAND:EnumHand.OFF_HAND);
+            return plan.canInteractWith(player)?plan:null;
+        }
         TileEntity tile = world.getTileEntity(new BlockPos(x, y, z));
         if (id == ExampleMod.GUI_MUFFLE_FURNACE && tile instanceof TileEntityMuffleFurnace)
             return new ContainerMuffleFurnace(player.inventory, (TileEntityMuffleFurnace) tile);
@@ -31,6 +37,8 @@ public class GuiHandler implements IGuiHandler {
 
     @Override
     public Object getClientGuiElement(int id, EntityPlayer player, World world, int x, int y, int z) {
+        if (id==ExampleMod.GUI_PLAN)
+            return new GuiAssemblyPlan(new PlanContainer(player,x==0?EnumHand.MAIN_HAND:EnumHand.OFF_HAND));
         TileEntity tile = world.getTileEntity(new BlockPos(x, y, z));
         if (id == ExampleMod.GUI_MUFFLE_FURNACE && tile instanceof TileEntityMuffleFurnace)
             return new GuiMuffleFurnace(player.inventory, (TileEntityMuffleFurnace) tile);

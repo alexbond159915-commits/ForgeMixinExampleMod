@@ -13,6 +13,13 @@ public final class Parts {
         }
         for (String name : new String[] {
                 "tailings",
+                "rare_earth_concentrate",
+                "neodymium_oxide",
+                "neodymium_ingot",
+                "ferroboron",
+                "ndfeb_blank",
+                "neodymium_magnet",
+                "servo_motor",
                 "cast_iron",
                 "steel_ingot",
                 "stainless_steel",
