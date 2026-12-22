@@ -1,0 +1,26 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "IPI",
+    "BGB",
+    "IPI"
+  ],
+  "key": {
+    "I": {
+      "item": "examplemod:steel_ingot"
+    },
+    "P": {
+      "item": "minecraft:piston"
+    },
+    "B": {
+      "item": "examplemod:bearing"
+    },
+    "G": {
+      "item": "examplemod:iron_gear"
+    }
+  },
+  "result": {
+    "item": "examplemod:compressor_head",
+    "count": 1
+  }
+}

@@ -43,7 +43,14 @@ public enum Substance {
     TOLUENE(0xFFb1d5bc, 298, 867, 700),
     XYLENES(0xFFacabcf, 298, 860, 850),
     STYRENE(0xFFddc9e6, 298, 909, 900),
-    INSULATING_VARNISH(0xFF974d39, 320, 980, 3800);
+    INSULATING_VARNISH(0xFF974d39, 320, 980, 3800),
+    ETHYLENE(0xFFDCE7BE, 298, -2, 15),
+    PROPYLENE(0xFFEAD398, 298, -2, 18),
+    ETHYLENE_GLYCOL(0xFF80BFC3, 298, 1110, 1600),
+    ISOPROPANOL(0xFFA8BDE3, 298, 785, 850),
+    ACETONE(0xFFBCA8D3, 298, 790, 560),
+    ACETIC_ACID(0xFFE4DEB0, 298, 1050, 1100),
+    VINYL_ACETATE(0xFF91C4AC, 298, 930, 780);
 
     public final String id = name().toLowerCase(Locale.ROOT);
     public final int color, kelvin, density, viscosity;

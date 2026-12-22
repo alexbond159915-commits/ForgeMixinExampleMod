@@ -274,6 +274,7 @@ public final class Programs {
 
         registerOrganics();
         registerRefinery();
+        registerFeedstocks();
 
         for (String test : new String[]{"balance","ph_meter","conductometer","spectrometer","chromatograph",
                 "mass_spec","xrf","electron_scope","test_tube","flask","beaker"})
@@ -301,6 +302,47 @@ public final class Programs {
             if (get(LAB_BENCH,manualCount(LAB_BENCH)+level-1).tier!=level)
                 throw new IllegalStateException("Lab sequence missing level "+level);
         }
+    }
+
+    private static void registerFeedstocks() {
+        // The first gas cartridges must be obtainable before any welded machine.
+        add(CHEMICAL_REACTOR,"torch_supply",360,48,"iron_plate*2","ceramic","acetylene_charge*8","")
+                .input(OLEFIN_FEED.fluid(),400);
+        add(ASSEMBLY_LINE,"organic_synthesizer",720,144,"stirred_reactor","flow_reactor","organic_synthesizer","")
+                .third("servo_motor*3").more("stainless_steel*20","lab_glass*8","pressure_shell",
+                        "process_controller*2","ceramic_membrane*4","heat_exchanger*2","fluid_pipe*16").tier(6);
+
+        // Abstract game batches. The two separated streams also feed dedicated polymer modes.
+        fluid(FRACTIONATOR,"olefin_split",500,48,OLEFIN_FEED.fluid(),400,ETHYLENE.fluid(),200)
+                .extra(PROPYLENE.fluid(),200);
+        fluid(ORGANIC_SYNTHESIZER,"glycol",2*HOUR,72,ETHYLENE.fluid(),200,ETHYLENE_GLYCOL.fluid(),250)
+                .cofeed(DEIONIZED_WATER.fluid(),100).module("oxide_bed").at(360,250);
+        fluid(ORGANIC_SYNTHESIZER,"ipa",HOUR,64,PROPYLENE.fluid(),200,ISOPROPANOL.fluid(),250)
+                .cofeed(DEIONIZED_WATER.fluid(),100).module("acid_beads").at(345,180);
+        fluid(ORGANIC_SYNTHESIZER,"acetone",HOUR,72,ISOPROPANOL.fluid(),250,ACETONE.fluid(),200)
+                .cofeed(OXYGEN.fluid(),100).module("oxide_bed").extra(DISTILLED_WATER.fluid(),50).at(350,150);
+        fluid(ORGANIC_SYNTHESIZER,"acetic",2*HOUR,80,ETHYLENE.fluid(),200,ACETIC_ACID.fluid(),200)
+                .cofeed(OXYGEN.fluid(),200).module("oxide_bed").at(355,220);
+        fluid(ORGANIC_SYNTHESIZER,"vinyl",2*HOUR,92,ETHYLENE.fluid(),200,VINYL_ACETATE.fluid(),300)
+                .cofeed(ACETIC_ACID.fluid(),200).module("catalyst").at(365,270);
+        add(POLYMER_REACTOR,"pe",HOUR,64,"","","polyethylene*4","")
+                .input(ETHYLENE.fluid(),200).cofeed(DEIONIZED_WATER.fluid(),100).at(340,280);
+        add(POLYMER_REACTOR,"pp",HOUR,68,"","","polypropylene*4","")
+                .input(PROPYLENE.fluid(),200).cofeed(DEIONIZED_WATER.fluid(),100).at(345,330);
+        add(POLYMER_REACTOR,"pvac",2*HOUR,76,"","","vinyl_binder*4","")
+                .input(VINYL_ACETATE.fluid(),300).cofeed(DEIONIZED_WATER.fluid(),100).at(335,160);
+        add(POLYCONDENSER,"pet",4*HOUR,96,"terephthalate*2","","pet_granules*6","")
+                .input(ETHYLENE_GLYCOL.fluid(),250).module("oxide_bed").at(440,40);
+        add(LAMINATOR,"pe_wire",140,48,"polyethylene","copper_wire*8","power_cable*16","").at(380,210);
+        add(LAMINATOR,"nonwoven",200,48,"polypropylene*2","minecraft:string*2","filter_cloth*4","").at(385,250);
+        add(FILTER_PRESS,"cloth_oil",300,24,"minecraft:pumpkin_seeds*8","filter_cloth","seed_cake*2","")
+                .product(VEGETABLE_OIL.fluid(),900);
+        add(LAMINATOR,"vinyl_sheet",240,44,"vinyl_binder*2","minecraft:paper*4","dielectric_panel*4","").at(345,180);
+        add(CHEMICAL_MIXER,"wipes",180,20,"filter_cloth*2","","solvent_wipe*4","").input(ACETONE.fluid(),200);
+        add(PRECISION_FAB,"clean_wafer",90,64,"silicon","solvent_wipe","silicon_wafer*8","")
+                .input(DEIONIZED_WATER.fluid(),100);
+        add(INDUSTRIAL_EXTRUDER,"pet_board",400,110,"pet_granules*3","copper_plate*2","insulated_board*6","")
+                .input(INSULATING_VARNISH.fluid(),100).at(400,470);
     }
 
     private static void registerRefinery() {

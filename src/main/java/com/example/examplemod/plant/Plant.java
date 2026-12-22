@@ -4,78 +4,80 @@ import java.util.Locale;
 import net.minecraft.block.Block;
 
 public enum Plant {
-    JAW_CRUSHER,
-    BALL_MILL,
-    VIBRATING_SCREEN,
-    MAGNETIC_SEPARATOR,
-    FLOTATION_CELL,
-    CENTRIFUGE,
-    ARC_FURNACE,
-    CHEMICAL_MIXER,
-    FILTER_PRESS,
-    EVAPORATOR,
-    CRYSTALLIZER,
-    DISTILLER,
-    FRACTIONATOR(3),
-    ELECTROLYZER,
-    DRYING_CABINET,
-    ABSORBER(2),
-    AUTOCLAVE,
-    SOLVENT_EXTRACTOR,
-    AIR_SEPARATOR(2),
-    HEAT_EXCHANGER,
-    RADIATOR,
-    COOLING_TOWER(2),
-    SUPERHEATER,
-    COMPRESSOR,
-    VACUUM_PUMP,
-    STEAM_TURBINE,
-    HEAT_STORE,
-    LAB_BENCH,
-    TRANSFORMER,
-    RECTIFIER,
-    FUSE_BOX,
-    BATTERY_RACK,
-    ALTERNATOR,
-    CHIP_FAB,
-    CRYOCOOLER,
-    CHEMICAL_REACTOR,
-    WASHER,
-    ASSEMBLY_LINE,
-    MAGNETIZER,
-    HIGH_SPEED_CENTRIFUGE,
-    PM_TURBINE,
-    FLOW_REACTOR(1),
-    MEMBRANE_UNIT,
-    POLYMER_REACTOR(2),
-    LAMINATOR,
-    PRECISION_FAB,
-    HYDROLYSIS_REACTOR,
-    STIRRED_REACTOR,
-    POLYCONDENSER,
-    PUMPJACK,
-    OIL_COLUMN,
-    CATALYTIC_REFORMER,
-    AROMATIC_REACTOR,
-    INDUSTRIAL_EXTRUDER,
-    DIESEL_GENSET;
+    JAW_CRUSHER(MachineLayout.RACK),
+    BALL_MILL(MachineLayout.BENCH),
+    VIBRATING_SCREEN(MachineLayout.RACK),
+    MAGNETIC_SEPARATOR(MachineLayout.BENCH),
+    FLOTATION_CELL(MachineLayout.COLUMN),
+    CENTRIFUGE(MachineLayout.COLUMN),
+    ARC_FURNACE(MachineLayout.FOUNDRY),
+    CHEMICAL_MIXER(MachineLayout.SINGLE),
+    FILTER_PRESS(MachineLayout.COLUMN),
+    EVAPORATOR(MachineLayout.COLUMN),
+    CRYSTALLIZER(MachineLayout.BATH),
+    DISTILLER(MachineLayout.COLUMN),
+    FRACTIONATOR(MachineLayout.SHALE, 3),
+    ELECTROLYZER(MachineLayout.BATH),
+    DRYING_CABINET(MachineLayout.SINGLE),
+    ABSORBER(MachineLayout.TWIN, 2),
+    AUTOCLAVE(MachineLayout.PILOT),
+    SOLVENT_EXTRACTOR(MachineLayout.COLUMN),
+    AIR_SEPARATOR(MachineLayout.AIR, 2),
+    HEAT_EXCHANGER(MachineLayout.SINGLE),
+    RADIATOR(MachineLayout.SINGLE),
+    COOLING_TOWER(MachineLayout.TWIN, 2),
+    SUPERHEATER(MachineLayout.COOLED),
+    COMPRESSOR(MachineLayout.GAS),
+    VACUUM_PUMP(MachineLayout.SINGLE),
+    STEAM_TURBINE(MachineLayout.TURBINE),
+    HEAT_STORE(MachineLayout.SINGLE),
+    LAB_BENCH(MachineLayout.BENCH),
+    TRANSFORMER(MachineLayout.SINGLE),
+    RECTIFIER(MachineLayout.SINGLE),
+    FUSE_BOX(MachineLayout.SINGLE),
+    BATTERY_RACK(MachineLayout.SINGLE),
+    ALTERNATOR(MachineLayout.COOLED),
+    CHIP_FAB(MachineLayout.LITHO),
+    CRYOCOOLER(MachineLayout.CHILLER),
+    CHEMICAL_REACTOR(MachineLayout.PILOT),
+    WASHER(MachineLayout.RACK),
+    ASSEMBLY_LINE(MachineLayout.LINE),
+    MAGNETIZER(MachineLayout.BENCH),
+    HIGH_SPEED_CENTRIFUGE(MachineLayout.SEPARATOR),
+    PM_TURBINE(MachineLayout.TURBINE),
+    FLOW_REACTOR(MachineLayout.FLOW, 1),
+    MEMBRANE_UNIT(MachineLayout.PRESS),
+    POLYMER_REACTOR(MachineLayout.RESIN, 2),
+    LAMINATOR(MachineLayout.ROLLER),
+    PRECISION_FAB(MachineLayout.CLEAN_ROOM),
+    HYDROLYSIS_REACTOR(MachineLayout.HYDRO),
+    STIRRED_REACTOR(MachineLayout.KETTLE),
+    POLYCONDENSER(MachineLayout.VACUUM),
+    PUMPJACK(MachineLayout.JACK),
+    OIL_COLUMN(MachineLayout.FRACTION),
+    CATALYTIC_REFORMER(MachineLayout.REFORMER),
+    AROMATIC_REACTOR(MachineLayout.AROMATICS),
+    INDUSTRIAL_EXTRUDER(MachineLayout.EXTRUSION),
+    DIESEL_GENSET(MachineLayout.DIESEL),
+    ORGANIC_SYNTHESIZER(MachineLayout.SYNTHESIS);
 
     public final String id = name().toLowerCase(Locale.ROOT);
     public final int stages;
     public Block block;
-    Plant() { this(0); }
-    Plant(int stages) { this.stages = stages; }
+    public final MachineLayout layout;
+    Plant(MachineLayout layout) { this(layout,0); }
+    Plant(MachineLayout layout,int stages) { this.layout=layout; this.stages=stages; }
 
     public boolean organicReactor() {
         return this==HYDROLYSIS_REACTOR || this==STIRRED_REACTOR || this==POLYCONDENSER
-                || this==CATALYTIC_REFORMER || this==AROMATIC_REACTOR;
+                || this==CATALYTIC_REFORMER || this==AROMATIC_REACTOR || this==ORGANIC_SYNTHESIZER;
     }
 
-    public boolean windowed() { return this==STIRRED_REACTOR || this==POLYCONDENSER || this==AROMATIC_REACTOR; }
+    public boolean windowed() { return this==STIRRED_REACTOR || this==POLYCONDENSER || this==AROMATIC_REACTOR || this==ORGANIC_SYNTHESIZER; }
 
     public boolean dualFeed() {
         return this==FLOW_REACTOR || this==POLYMER_REACTOR || this==HYDROLYSIS_REACTOR
-                || this==STIRRED_REACTOR || this==AROMATIC_REACTOR;
+                || this==STIRRED_REACTOR || this==AROMATIC_REACTOR || this==ORGANIC_SYNTHESIZER;
     }
 
     public boolean refineryStructure() {
@@ -83,7 +85,7 @@ public enum Plant {
     }
 
     public boolean mechanicalDrive() {
-        return this==ASSEMBLY_LINE || this==PUMPJACK || this==INDUSTRIAL_EXTRUDER || this==DIESEL_GENSET;
+        return this==ASSEMBLY_LINE || this==COMPRESSOR || this==PUMPJACK || this==INDUSTRIAL_EXTRUDER || this==DIESEL_GENSET;
     }
 
     public boolean acceptsProcessor() {

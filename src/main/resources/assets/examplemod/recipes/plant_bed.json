@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "III",
+    " F ",
+    "III"
+  ],
+  "key": {
+    "I": {
+      "item": "examplemod:iron_plate"
+    },
+    "F": {
+      "item": "examplemod:machine_frame"
+    }
+  },
+  "result": {
+    "item": "examplemod:plant_bed",
+    "count": 4
+  }
+}

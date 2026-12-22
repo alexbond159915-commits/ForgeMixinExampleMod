@@ -8,7 +8,7 @@ import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 import org.lwjgl.opengl.GL11;
 
-/** Moving equipment fitted above the heavy skids. The renderer binds the mod's metal atlas. */
+/** Moving equipment mounted on industrial frames. The renderer binds the mod's metal atlas. */
 @SideOnly(Side.CLIENT)
 public final class RefineryModel {
     private RefineryModel() {}
@@ -18,9 +18,27 @@ public final class RefineryModel {
         BufferBuilder b=t.getBuffer();
         b.begin(GL11.GL_QUADS,DefaultVertexFormats.POSITION_TEX_COLOR);
         if (kind==Plant.PUMPJACK) pumpjack(b,tick);
+        else if (kind==Plant.COMPRESSOR) compressor(b,tick);
         else if (kind==Plant.DIESEL_GENSET) diesel(b,tick);
         else extruder(b,tick);
         t.draw();
+    }
+
+    private static void compressor(BufferBuilder b,float tick) {
+        // Three slider cranks with a fixed rod length and 120-degree phase offsets.
+        bar(b,-1.43,1.30,1.43,1.30,.085,-.36,.055,0);
+        for (int i=-1;i<=1;i++) {
+            double phase=tick*Math.PI/16+i*2*Math.PI/3;
+            double offset=.112*Math.cos(phase),pinY=1.30+.112*Math.sin(phase);
+            double slider=pinY+Math.sqrt(.32*.32-offset*offset);
+            for (double dx:new double[]{-.17,.17})
+                bar(b,i+dx,1.44,i+dx,1.87,.033,-.397,.047,0);
+            bar(b,i-.206,1.86,i+.206,1.86,.10,-.394,.082,1);
+            bar(b,i,1.30,i+offset,pinY,.09,-.40,.052,5);
+            bar(b,i+offset,pinY,i,slider,.046,-.448,.04,2);
+            bar(b,i-.142,slider,i+.142,slider,.096,-.413,.068,7);
+            bar(b,i+offset,pinY-.032,i+offset,pinY+.032,.064,-.467,.037,0);
+        }
     }
 
     private static void pumpjack(BufferBuilder b,float tick) {

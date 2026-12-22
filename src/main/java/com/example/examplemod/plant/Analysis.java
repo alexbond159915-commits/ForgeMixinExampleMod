@@ -40,6 +40,13 @@ final class Analysis {
                 if (!liquid.getFluid().isGaseous()) return null;
                 return liquid.getFluid() == Substance.COMPRESSED_AIR.fluid() ? "N2 79% / O2 21%" : id + " 100%";
             case "mass_spec":
+                if (liquid.getFluid()==Substance.ETHYLENE.fluid()) return "C2H4 / m/z 28";
+                if (liquid.getFluid()==Substance.PROPYLENE.fluid()) return "C3H6 / m/z 42";
+                if (liquid.getFluid()==Substance.ETHYLENE_GLYCOL.fluid()) return "C2H6O2 / m/z 62";
+                if (liquid.getFluid()==Substance.ISOPROPANOL.fluid()) return "C3H8O / m/z 60";
+                if (liquid.getFluid()==Substance.ACETONE.fluid()) return "C3H6O / m/z 58";
+                if (liquid.getFluid()==Substance.ACETIC_ACID.fluid()) return "C2H4O2 / m/z 60";
+                if (liquid.getFluid()==Substance.VINYL_ACETATE.fluid()) return "C4H6O2 / m/z 86";
                 if (liquid.getFluid()==Substance.BENZENE.fluid()) return "C6H6 / m/z 78";
                 if (liquid.getFluid()==Substance.TOLUENE.fluid()) return "C7H8 / m/z 92";
                 if (liquid.getFluid()==Substance.XYLENES.fluid()) return "C8H10 / m/z 106";

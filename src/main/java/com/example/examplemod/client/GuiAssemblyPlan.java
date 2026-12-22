@@ -29,8 +29,11 @@ public final class GuiAssemblyPlan extends GuiContainer {
     private int chapter;
 
     private int pageIndex() { return reading ? chapter : page; }
-    // Keep the production walkthrough next to research VII.
-    private int pageCount() { return reading ? AssemblyPlan.MAX_TIER-2+1 : pages; }
+    // Place construction notes before the first recipes that need them.
+    private static final String[] CHAPTERS={"air","guide3","guide4","welding","guide5","guide6",
+            "organics","guide7","products","guide8","guide9","guide10"};
+    private static final int[] START={0,0,0,2,3,5,6,9,10,11,11};
+    private int pageCount() { return reading ? CHAPTERS.length : pages; }
 
     public GuiAssemblyPlan(PlanContainer data) {
         super(data);
@@ -53,7 +56,7 @@ public final class GuiAssemblyPlan extends GuiContainer {
         if (b.id==2) mc.player.closeScreen();
         else if (b.id==3) {
             reading=!reading;
-            if (reading) chapter=Math.max(0,Math.min(pageCount()-1,data.tier()-2+(data.tier()>=7?1:0)));
+            if (reading) chapter=START[Math.min(data.tier(),START.length-1)];
         } else if (reading) chapter=Math.max(0,Math.min(pageCount()-1,chapter+(b.id==0?-1:1)));
         else page=Math.max(0,Math.min(pages-1,page+(b.id==0?-1:1)));
     }
@@ -122,15 +125,15 @@ public final class GuiAssemblyPlan extends GuiContainer {
     @Override protected void drawGuiContainerForegroundLayer(int x,int y) {
         label((pageIndex()+1)+" / "+pageCount(),42,202,39,WHITE);
         if (reading) {
-            int level=chapter+3-(chapter>5?1:0);
-            boolean products=chapter==5;
-            label(tr(products?"products":"chapter"+level),15,10,256,WHITE);
+            String key=CHAPTERS[chapter];
+            int level=key.startsWith("guide")?Integer.parseInt(key.substring(5)):0;
+            label(tr(level>0?"chapter"+level:key),15,10,256,WHITE);
             label(tr("tier",data.tier()),12,24,252,GOLD);
             for (int n=0;n<9;n++) {
                 int top=TOP+50*(n/3)+5+13*(n%3);
-                label(tr((products?"products":"guide"+level)+"."+n),15,top,257,n%3==0?GREEN:WHITE);
+                label(tr(key+"."+n),15,top,257,n%3==0?GREEN:WHITE);
             }
-            label(tr(products?"reward":"study"+(level-1)),10,185,265,GOLD);
+            label(tr(level>0?"study"+(level-1):"products".equals(key)?"reward":key+".tip"),10,185,265,GOLD);
             return;
         }
         label(tr("title"),15,10,162,WHITE);

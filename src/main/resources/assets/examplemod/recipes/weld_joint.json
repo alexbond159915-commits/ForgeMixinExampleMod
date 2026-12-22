@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "SSS",
+    "PFP",
+    "SSS"
+  ],
+  "key": {
+    "S": {
+      "item": "examplemod:stainless_steel"
+    },
+    "P": {
+      "item": "examplemod:copper_plate"
+    },
+    "F": {
+      "item": "examplemod:machine_frame"
+    }
+  },
+  "result": {
+    "item": "examplemod:weld_joint",
+    "count": 4
+  }
+}

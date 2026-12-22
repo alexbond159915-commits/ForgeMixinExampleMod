@@ -32,7 +32,8 @@ public final class TilePlant extends TileEntity implements ITickable {
             VACUUM=14, TRIPPED=15, FRAME=16, LOGGED=17, SERVICE=18, REDSTONE=19, STUDY=20, RESEARCHED=21,
             COFEED=22, MESH=23, SAMPLE_FLUID=24, FILTRATE=25,
             WINDOW=26, SHELL=27, AGITATOR=28, JACKET=29, REFLUX=30, PUMP=31, SHARED=32, CATALYST=33,
-            SKID=34, TRESTLE=35, SWING=36, TRAYS=37, CAP=38, DRY=39, HEAD=40, REAR_CAP=41, COVERED=42;
+            SKID=34, TRESTLE=35, SWING=36, TRAYS=37, CAP=38, DRY=39, HEAD=40, REAR_CAP=41, COVERED=42,
+            MISSING=43, WELD=44, NO_AIR=45;
     public static final int CAPACITY=8000;
     private Plant kind;
     private int index, progress, state, temperature=293, pressure=101, wear, remainingOil;
@@ -222,6 +223,7 @@ public final class TilePlant extends TileEntity implements ITickable {
                 : Math.floorMod(index+direction,Programs.manualCount(kind));
         if (target<0 || target==index) return false;
         index=target;
+        if (kind.layout.pneumatic()) pressure=101;
         measured=false;
         progress=0;
         markDirty();
@@ -251,15 +253,22 @@ public final class TilePlant extends TileEntity implements ITickable {
     public float drivePosition(float partial) { return driveTick+(active ? partial : 0F); }
 
     // Only the controller owns the inventory. Frame blocks are ordinary recoverable blocks.
-    public boolean formed() {
-        if (kind.refineryStructure()) return RefineryStructure.problem(world,pos,facing(),kind)==0;
-        if (kind.organicReactor()) return ReactorStructure.problem(world,pos,facing(),kind)==0;
-        if (kind==ASSEMBLY_LINE) return assemblyStructure()!=AssemblyStructure.NONE;
-        for (int i=1;i<=kind.stages;i++) {
-            BlockPos p=pos.up(i);
-            if (!world.isBlockLoaded(p) || world.getBlockState(p).getBlock()!=Geology.stage) return false;
-        }
-        return true;
+    private int structureProblem() {
+        if (kind.layout==MachineLayout.SINGLE) return 0;
+        EnumFacing front=facing();
+        int issue=kind.layout.problem(world,pos,front);
+        if (issue!=0) return issue;
+        if (kind.refineryStructure()) return RefineryStructure.problem(world,pos,front,kind);
+        if (kind.organicReactor()) return ReactorStructure.problem(world,pos,front,kind);
+        return kind==ASSEMBLY_LINE && assemblyStructure()==AssemblyStructure.NONE ? FRAME:0;
+    }
+
+    public boolean formed() { return structureProblem()==0; }
+
+    private TileRegulator regulator() { return kind.layout.inlet(world,pos,facing()); }
+    public int airStored() {
+        TileRegulator inlet=regulator();
+        return inlet==null?0:inlet.amount();
     }
 
     public IFluidHandler port(EnumFacing face) {
@@ -302,7 +311,11 @@ public final class TilePlant extends TileEntity implements ITickable {
         if (time%10==1) exchangeHeat();
         state=tickProcess();
         boolean running=state==RUN || state==HEAT || state==PRESSURE;
-        // Four 64-tick index moves make one revolution. Save the actual stopped pose.
+        // An idle pneumatic circuit slowly vents. Never vent the lab's measured sample.
+        if (!running && pressure>101 && time%10==0 && (kind.layout.pneumatic() || kind==COMPRESSOR)) {
+            pressure=Math.max(101,pressure-4);
+            markDirty();
+        }
         if (kind.mechanicalDrive() && running) driveTick=(driveTick+1)&255;
         boolean sync=running!=active;
         if (kind.windowed()) {
@@ -364,14 +377,9 @@ public final class TilePlant extends TileEntity implements ITickable {
             pressure=30;
             return RUN;
         }
-        if (kind.refineryStructure()) {
-            int issue=RefineryStructure.problem(world,pos,facing(),kind);
-            if (issue!=0) return issue;
-            if (kind==PUMPJACK && OilField.remaining(world,pos)<recipe().output.amount) return DRY;
-        } else if (kind.organicReactor()) {
-            int issue=ReactorStructure.problem(world,pos,facing(),kind);
-            if (issue!=0) return issue;
-        } else if (!formed()) return kind==ASSEMBLY_LINE ? FRAME : TOWER;
+        int issue=structureProblem();
+        if (issue!=0) return issue;
+        if (kind==PUMPJACK && OilField.remaining(world,pos)<recipe().output.amount) return DRY;
         if (!programmed()) return CARD;
         Run r=recipe();
         if (kind==LAB_BENCH) return studying()?study(r):analyse(r);
@@ -409,9 +417,24 @@ public final class TilePlant extends TileEntity implements ITickable {
         if (kind.organicReactor() && !room(out,r.output)) return FULL;
         // An osmosis batch computes the concentrate tag from its incoming salt content.
         if (r.secondary!=null && !"osmosis".equals(r.operation) && !room(side,r.secondary)) return FULL;
+        // The compressor takes in ambient air. All other positive-pressure recipes
+        // draw from a physically separate regulator, never from a reagent port.
+        boolean pneumatic=r.pressure>101 && kind!=COMPRESSOR;
+        TileRegulator air=pneumatic?regulator():null;
+        if (pneumatic && (air==null || air.amount()==0)) return NO_AIR;
         if (pressure!=r.pressure) {
-            if (r.pressure>101 && !spend(12)) return POWER;
-            pressure+=Math.max(-25,Math.min(25,r.pressure-pressure));
+            int diff=r.pressure-pressure;
+            boolean boost=pressure>=400 && diff>0;
+            int rise=kind==COMPRESSOR?5:boost?4:10;
+            if (pressure<400 && diff>0) rise=Math.min(rise,400-pressure);
+            int step=Math.max(-25,Math.min(diff,rise));
+            if (step>0 && r.pressure>101) {
+                int volume=step*(boost?2:1);
+                if (pneumatic && air.amount()<volume) return NO_AIR;
+                if (!spend(kind==COMPRESSOR?24:boost?24:12)) return POWER;
+                if (pneumatic) air.use(volume);
+            }
+            pressure+=step;
             return PRESSURE;
         }
         if (r.temperature>0) {
@@ -433,7 +456,11 @@ public final class TilePlant extends TileEntity implements ITickable {
         if (batch.water>aux.getFluidAmount()) return WATER;
         if (!room(out,batch.main) || !room(side,batch.side)) return FULL;
         int steps=Math.min(workRate(),Math.max(1,duration()-progress));
+        // Seal losses scale with work, including when a speed module is installed.
+        int bleed=pneumatic?((progress+steps+19)/20-(progress+19)/20)*(r.pressure>400?4:2):0;
+        if (bleed>0 && air.amount()<bleed) return NO_AIR;
         if (!spend(workCost()*steps)) return POWER;
+        if (bleed>0) air.use(bleed);
         progress+=steps;
         if (progress>=duration()) {
             if (kind==PUMPJACK && !OilField.draw(world,pos,r.output.amount)) return DRY;
@@ -449,6 +476,7 @@ public final class TilePlant extends TileEntity implements ITickable {
             if (batch.main!=null) out.fill(batch.main,true);
             if (batch.side!=null) side.fill(batch.side,true);
             energy+=generated;
+            if (pneumatic || kind==COMPRESSOR) pressure=101;
             if (kind!=ASSEMBLY_LINE) {
                 int corrosion=PlantPhysics.corrosion(fluid);
                 int strain=kind.generator() ? 1 : r.cost>0 ? 2 : 0;

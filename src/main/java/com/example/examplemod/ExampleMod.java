@@ -111,6 +111,7 @@ public class ExampleMod
         ModFluids.registerFluids();
         com.example.examplemod.plant.Substance.register();
         GameRegistry.registerTileEntity(com.example.examplemod.plant.TilePlant.class, new ResourceLocation(MODID, "process_unit"));
+        GameRegistry.registerTileEntity(com.example.examplemod.plant.TileRegulator.class, new ResourceLocation(MODID, "air_regulator"));
         GameRegistry.registerWorldGenerator(new com.example.examplemod.plant.Geology(), 1);
 
         GameRegistry.registerTileEntity(

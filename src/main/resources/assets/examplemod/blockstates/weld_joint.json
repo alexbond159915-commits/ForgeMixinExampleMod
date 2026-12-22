@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "welded=false": {
+      "model": "examplemod:weld_joint"
+    },
+    "welded=true": {
+      "model": "examplemod:weld_joint_sealed"
+    }
+  }
+}

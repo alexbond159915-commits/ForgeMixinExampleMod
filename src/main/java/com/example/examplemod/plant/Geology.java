@@ -19,6 +19,7 @@ import java.util.Random;
 
 public final class Geology implements IWorldGenerator {
     public static Block stage, aluminiumCable, borax, frame;
+    public static Block bed, piston, receiver, fins, joint, regulator;
     public static Block window, shell, jacket, agitator, reflux, skid, trestle, tray;
 
     public static void registerBlocks() {
@@ -47,6 +48,12 @@ public final class Geology implements IWorldGenerator {
         skid=new BlockReactorPart("oil_skid");
         trestle=new BlockReactorPart("pump_trestle");
         tray=new BlockReactorPart("column_tray");
+        bed=new BlockReactorPart("plant_bed");
+        fins=new BlockReactorPart("cooling_bank");
+        piston=new BlockReactorPart("compressor_head");
+        receiver=new BlockReactorPart("air_receiver");
+        joint=new BlockWeldJoint();
+        regulator=new BlockRegulator();
     }
 
     @Override public void generate(Random random, int x, int z, World world,

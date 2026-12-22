@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "ICI",
+    "PCP",
+    "ICI"
+  ],
+  "key": {
+    "C": {
+      "item": "examplemod:copper_plate"
+    },
+    "P": {
+      "item": "examplemod:fluid_pipe"
+    },
+    "I": {
+      "item": "examplemod:iron_plate"
+    }
+  },
+  "result": {
+    "item": "examplemod:cooling_bank",
+    "count": 2
+  }
+}

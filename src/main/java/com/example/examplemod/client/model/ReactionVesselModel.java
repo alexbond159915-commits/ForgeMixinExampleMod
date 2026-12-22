@@ -58,6 +58,12 @@ public final class ReactionVesselModel {
                 if ("styrene".equals(run.key)) { start=0x8AB6CD; end=0xDAEDE7; }
                 if ("enamel".equals(run.key)) { start=0xDBAD54; end=0x9E3D22; }
                 if ("terephthalate".equals(run.key)) { start=0x638FAA; end=0xE2DFCE; }
+                if ("pet".equals(run.key)) { start=0x9CCADA; end=0xC2E8E3; }
+                if ("glycol".equals(run.key)) { start=0xC9DAA0; end=0x80BFC3; }
+                if ("ipa".equals(run.key)) { start=0xEAD398; end=0xA8BDE3; }
+                if ("acetone".equals(run.key)) { start=0xA8BDE3; end=0xBCA8D3; }
+                if ("acetic".equals(run.key)) { start=0xDCE7BE; end=0xE4DEB0; }
+                if ("vinyl".equals(run.key)) { start=0xE4DEB0; end=0x91C4AC; }
                 liquid(b,tick,moving,blend(start,end,fraction));
             }
             glass(b);

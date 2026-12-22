@@ -1,0 +1,29 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " CP",
+    " SG",
+    " I "
+  ],
+  "key": {
+    "C": {
+      "item": "examplemod:copper_ingot"
+    },
+    "P": {
+      "item": "examplemod:fluid_pipe"
+    },
+    "S": {
+      "item": "examplemod:steel_ingot"
+    },
+    "G": {
+      "item": "examplemod:iron_gear"
+    },
+    "I": {
+      "item": "examplemod:iron_plate"
+    }
+  },
+  "result": {
+    "item": "examplemod:acetylene_torch",
+    "count": 1
+  }
+}

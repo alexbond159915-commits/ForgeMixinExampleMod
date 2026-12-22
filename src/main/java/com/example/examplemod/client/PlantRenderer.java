@@ -38,7 +38,9 @@ public final class PlantRenderer extends TileEntitySpecialRenderer<TilePlant> {
             case VIBRATING_SCREEN: return 2;
             case FLOTATION_CELL: return 3;
             case HIGH_SPEED_CENTRIFUGE:
+            case COMPRESSOR:
             case CENTRIFUGE: return 4;
+            case ORGANIC_SYNTHESIZER:
             case AROMATIC_REACTOR:
             case STIRRED_REACTOR:
             case POLYMER_REACTOR:
@@ -76,7 +78,7 @@ public final class PlantRenderer extends TileEntitySpecialRenderer<TilePlant> {
         boolean column=p.stages>0 && te.formed();
         boolean pulse=p==Plant.MAGNETIZER && te.active();
         boolean vessel=p.windowed() && te.formed();
-        boolean drive=p.refineryStructure() && p.mechanicalDrive() && te.formed();
+        boolean drive=p!=Plant.ASSEMBLY_LINE && p.mechanicalDrive() && te.formed();
         if (!drive && row<0 && !pulse && !column && !vessel && line==AssemblyStructure.NONE) return;
         EnumFacing front=te.facing();
         boolean lit=GL11.glIsEnabled(GL11.GL_LIGHTING);

@@ -22,6 +22,18 @@ public final class PlantTips {
         if (id==null || !ExampleMod.MODID.equals(id.getNamespace())) return;
         String name=id.getPath();
         List<String> info=event.getToolTip();
+        for (Plant kind:Plant.values()) if (kind.id.equals(name)) {
+            MachineLayout layout=kind.layout;
+            info.add(I18n.format("plant.build",MachineLayout.rank(layout.tier),layout.width,layout.depth,layout.height));
+            if (layout.tier>=2) info.add(I18n.format("plant.seePlan"));
+            if (layout.count('W')>0) info.add(I18n.format("plant.weldCount",layout.count('W')));
+            if (layout.pneumatic()) info.add(I18n.format("plant.airHint"));
+        }
+        for (com.example.examplemod.workshop.Machine small:com.example.examplemod.workshop.Machine.values())
+            if (small.id.equals(name)) info.add(I18n.format("plant.build","I",1,1,1));
+        if ("muffle_furnace".equals(name) || "fluid_tank".equals(name))
+            info.add(I18n.format("plant.build","I",1,1,1));
+        if ("steam_engine".equals(name)) info.add(I18n.format("plant.build","II",2,3,2));
         String tipKey="chem.tip."+name;
         String tip=I18n.format(tipKey);
         if (!tipKey.equals(tip)) info.add(tip);

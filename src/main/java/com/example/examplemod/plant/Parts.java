@@ -82,11 +82,20 @@ public final class Parts {
                 "synthetic_rubber",
                 "terephthalate",
                 "polymer_seal",
-                "insulated_board"
+                "insulated_board",
+                "acetylene_charge",
+                "polyethylene",
+                "polypropylene",
+                "pet_granules",
+                "vinyl_binder",
+                "filter_cloth",
+                "solvent_wipe"
         }) new ItemBase(name, ExampleMod.CREATIVE_TAB);
         new PipeInsulation();
         new LabNotebook();
         new AssemblyPlan();
         new OilProbe();
+        new AcetyleneTorch();
+        new WeldingGoggles();
     }
 }

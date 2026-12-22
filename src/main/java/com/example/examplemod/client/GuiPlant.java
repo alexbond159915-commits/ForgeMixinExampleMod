@@ -8,6 +8,8 @@ import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.RenderHelper;
 import net.minecraft.client.resources.I18n;
 import net.minecraft.inventory.Slot;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.World;
 import net.minecraft.item.ItemStack;
 import net.minecraftforge.fluids.Fluid;
 import net.minecraftforge.fluids.FluidRegistry;
@@ -59,7 +61,11 @@ public final class GuiPlant extends GuiContainer {
             tip.add(I18n.format("plant.hours",r.ticks/Programs.HOUR));
             tip.add(tr("hold"));
         }
-        if (r.temperature>0) tip.add(tr("target")+" "+r.temperature+" K / "+r.pressure+" kPa");
+        if (r.pressure>101 && kind.layout.pneumatic()) {
+            tip.add(I18n.format("plant.airStock",v(AIR),TileRegulator.CAPACITY));
+            tip.add(tr("airHint"));
+        }
+        if (r.temperature>0 || r.pressure!=101) tip.add(tr("target")+" "+(r.temperature>0?r.temperature+" K / ":"")+r.pressure+" kPa");
         if (!r.requiredModule.isEmpty()) tip.add(tr("fixed")+" "+r.requiredModule.getDisplayName());
         if (kind.organicReactor() || kind.refineryStructure()) {
             tip.add(tr("layout."+kind.id));
@@ -163,7 +169,12 @@ public final class GuiPlant extends GuiContainer {
     private FluidStack expected(int i) { return i==0?run().feed:i==1?run().output:i==2?run().secondary:run().cofeed; }
 
     @Override protected void drawGuiContainerForegroundLayer(int x,int y) {
-        text(I18n.format("tile.examplemod."+kind.id+".name"),12,9,166,WHITE);
+        text(I18n.format("tile.examplemod."+kind.id+".name"),12,9,129,WHITE);
+        text(MachineLayout.rank(kind.layout.tier),142,9,17,BLUE);
+        if (kind.layout.tier>1) {
+            drawRect(161,5,179,21,0xFF226466);
+            text("?",167,9,10,WHITE);
+        }
         text(title(),30,29,186,WHITE);
         if (line()) {
             bar(133,55,34,9,v(PROGRESS),v(DURATION),BLUE);
@@ -210,6 +221,58 @@ public final class GuiPlant extends GuiContainer {
         if (timed) text(clock(remaining(false)),199,115,39,v(STATE)==TilePlant.RUN?BLUE:GREY);
         text(I18n.format("container.inventory"),43,136,kind.dualFeed()?74:132,GREY);
     }
+    // A read-only hover panel uses the same relative coordinates as the server checks.
+    private void drawPlan() {
+        MachineLayout layout=kind==Plant.ASSEMBLY_LINE && data.unit.assemblyStructure()==AssemblyStructure.COMPACT
+                ? MachineLayout.COMPACT_LINE:kind.layout;
+        World world=data.unit.getWorld();
+        BlockPos core=data.unit.getPos();
+        GlStateManager.pushMatrix();
+        GlStateManager.disableDepth();
+        GlStateManager.disableLighting();
+        try {
+            GlStateManager.translate(guiLeft,guiTop,300);
+            drawRect(4,23,242,225,0xFF132126);
+            text(I18n.format("plant.build",MachineLayout.rank(layout.tier),layout.width,layout.depth,layout.height),10,29,226,BLUE);
+            text(tr("view"),10,42,226,WHITE);
+            int size=Math.min(16,(224/layout.height-4)/layout.width);
+            int span=layout.width*size+4;
+            int left=(xSize-layout.height*span)/2;
+            for (int h=0;h<layout.height;h++) {
+                int start=left+h*span;
+                text(""+(h+1),start+span/2-4,54,14,GOLD);
+                for (int i=0;i<layout.width;i++) for (int j=0;j<layout.depth;j++) {
+                    int x=start+i*size,y=65+j*size;
+                    drawRect(x,y,x+size-1,y+size-1,0xFF25363A);
+                }
+            }
+            StringBuilder legend=new StringBuilder();
+            for (MachineLayout.Cell cell:layout.cells) {
+                char c=cell.symbol;
+                int x=left+cell.y*span+(cell.x+layout.centre)*size,y=65+(layout.depth-1-cell.z)*size;
+                BlockPos at=cell.at(core,data.unit.facing());
+                boolean ok=MachineLayout.matches(world,at,c);
+                int color=ok?(c=='C'?0xFF137C8C:0xFF266449):0xFF953D32;
+                if (!ok && c=='W' && world.isBlockLoaded(at) && world.getBlockState(at).getBlock()==Geology.joint)
+                    color=0xFFB27120;
+                drawRect(x,y,x+size-1,y+size-1,color);
+                text(""+c,x+(size-6)/2,y+(size-8)/2,9,WHITE);
+                if (c!='C' && legend.indexOf(""+c)<0) legend.append(c);
+            }
+            int top=69+layout.depth*size;
+            for (int i=0;i<legend.length();i++) {
+                char c=legend.charAt(i);
+                text(c+" "+layout.count(c)+" "+tr("part."+c),10+114*(i%2),top+11*(i/2),112,WHITE);
+            }
+            text(tr("planKey"),10,190,228,BLUE);
+            text(tr("planColors"),10,202,228,GOLD);
+            if (layout.tier>=4) text(tr("weldHelp"),10,214,228,WHITE);
+        } finally {
+            GlStateManager.enableDepth();
+            GlStateManager.popMatrix();
+        }
+    }
+
     @Override public void drawScreen(int x,int y,float p) {
         if (drain!=null) drain.enabled=v(FEED+1)>0;
         if (drainAux!=null) drainAux.enabled=v(AUX)>0;
@@ -220,6 +283,10 @@ public final class GuiPlant extends GuiContainer {
                 && (!kind.dualFeed() || (v(FEED+1)==0 && v(AUX)==0));
         drawDefaultBackground();
         super.drawScreen(x,y,p);
+        if (kind.layout.tier>1 && isPointInRegion(161,5,18,16,x,y)) {
+            drawPlan();
+            return;
+        }
         renderHoveredToolTip(x,y);
         List<String> tip=new ArrayList<>();
         for (int i=0;i<data.machineSlots;i++) {
@@ -276,7 +343,7 @@ public final class GuiPlant extends GuiContainer {
             conditions(tip);
         }
         if (!line() && isPointInRegion(80,71,156,15,x,y)) {
-            if (kind.organicReactor()) conditions(tip);
+            if (kind.organicReactor() || kind.layout.pneumatic()) conditions(tip);
             else tip.add(tr("target")+" "+run().temperature+" K / "+run().pressure+" kPa");
             if (kind.stages>0) tip.add(tr("stages")+" "+kind.stages);
             tip.add(tr("service"));
