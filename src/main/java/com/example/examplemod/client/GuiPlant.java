@@ -38,6 +38,35 @@ public final class GuiPlant extends GuiContainer {
     private Run run() { return Programs.get(kind,v(INDEX)); }
     private String tr(String id) { return I18n.format("plant."+id); }
     private boolean study() { return kind==Plant.LAB_BENCH && run().tier>0; }
+    private int remaining(boolean full) {
+        int work=Math.max(0,v(DURATION)-(full?0:v(PROGRESS)));
+        int rate=Math.max(1,v(RATE));
+        return (work+rate-1)/rate;
+    }
+
+    private String clock(int ticks) {
+        int seconds=(ticks+19)/20;
+        return seconds/60+":"+(seconds%60<10?"0":"")+seconds%60;
+    }
+
+    private void conditions(List<String> tip) {
+        Run r=run();
+        if (v(READY)==0 || v(DURATION)<=1) return;
+        int ticks=remaining(true);
+        tip.add(I18n.format("plant.cycle",clock(ticks),ticks));
+        tip.add(I18n.format("plant.remaining",clock(remaining(false))));
+        if (kind.organicReactor()) {
+            tip.add(I18n.format("plant.hours",r.ticks/Programs.HOUR));
+            tip.add(tr("hold"));
+        }
+        if (r.temperature>0) tip.add(tr("target")+" "+r.temperature+" K / "+r.pressure+" kPa");
+        if (!r.requiredModule.isEmpty()) tip.add(tr("fixed")+" "+r.requiredModule.getDisplayName());
+        if (kind.organicReactor()) {
+            tip.add(tr("layout."+kind.id));
+            if (kind==Plant.POLYCONDENSER) tip.add(tr("pumpPos"));
+        }
+    }
+
     private boolean line() { return kind==Plant.ASSEMBLY_LINE; }
     private GuiButton button(int id,int x,int y,int w,String text) {
         GuiButton b=new GuiButton(id,guiLeft+x,guiTop+y,w,16,text);
@@ -132,7 +161,7 @@ public final class GuiPlant extends GuiContainer {
         text(I18n.format("tile.examplemod."+kind.id+".name"),12,9,166,WHITE);
         text(title(),30,29,186,WHITE);
         bar(82,51,51,7,v(PROGRESS),v(DURATION),BLUE);
-        text(v(READY)==0?"-":run().generation>0?"+"+v(PRODUCTION)+" FE":run().cost*Math.max(1,v(RATE))+" FE/t",81,60,55,GREY);
+        text(v(READY)==0?"-":run().generation>0?"+"+v(PRODUCTION)+" FE":v(COST)*Math.max(1,v(RATE))+" FE/t",81,60,55,GREY);
         text(tr(line() || study()?"card":"book"),184,52,29,GREY);
         text(v(ENERGY)+" FE",11,73,71,GOLD);
         bar(10,83,70,5,v(ENERGY),data.unit.capacity(),GOLD);
@@ -157,8 +186,10 @@ public final class GuiPlant extends GuiContainer {
             }
         }
         boolean firstDone=study() && run().tier==2 && v(STATE)==TilePlant.STUDY;
-        text(firstDone?tr("studyReady"):tr("state."+v(STATE)),10,115,227,
+        boolean timed=v(READY)==1 && v(DURATION)>1 && v(STATE)!=TilePlant.RESEARCHED;
+        text(firstDone?tr("studyReady"):tr("state."+v(STATE)),10,115,timed?181:227,
                 v(STATE)==TilePlant.RUN || firstDone ? 0x8DE4A8 : GOLD);
+        if (timed) text(clock(remaining(false)),199,115,39,v(STATE)==TilePlant.RUN?BLUE:GREY);
         text(I18n.format("container.inventory"),43,136,kind.dualFeed()?74:132,GREY);
     }
     @Override public void drawScreen(int x,int y,float p) {
@@ -177,7 +208,13 @@ public final class GuiPlant extends GuiContainer {
             Slot s=inventorySlots.getSlot(i);
             if (s.getHasStack() || !isPointInRegion(s.xPos,s.yPos,16,16,x,y)) continue;
             ItemStack ghost=hint(i);
-            if (!ghost.isEmpty()) tip.add(ghost.getCount()+" x "+ghost.getDisplayName());
+            if (!ghost.isEmpty()) {
+                tip.add(ghost.getCount()+" x "+ghost.getDisplayName());
+                if (i==4 && !run().requiredModule.isEmpty()) {
+                    if (Programs.is(ghost,"acid_beads")) tip.add(I18n.format("chem.tip.acid_beads"));
+                    if (Programs.is(ghost,"oxide_bed")) tip.add(I18n.format("chem.tip.oxide_bed"));
+                }
+            }
             else if (i==5) {
                 tip.add(tr(line()?"planTip":"logTip"));
                 if (line()) tip.add(tr("planTip2"));
@@ -208,8 +245,13 @@ public final class GuiPlant extends GuiContainer {
                     tip.add(Blend.SPECIES[q]+" "+v(MIX+q)+" mmol/L");
             }
         }
+        if (isPointInRegion(80,46,54,24,x,y) || isPointInRegion(9,112,230,17,x,y)) {
+            tip.add(tr("state."+v(STATE)));
+            conditions(tip);
+        }
         if (isPointInRegion(80,71,156,15,x,y)) {
-            tip.add(tr("target")+" "+run().temperature+" K / "+run().pressure+" kPa");
+            if (kind.organicReactor()) conditions(tip);
+            else tip.add(tr("target")+" "+run().temperature+" K / "+run().pressure+" kPa");
             if (kind.stages>0) tip.add(tr("stages")+" "+kind.stages);
             tip.add(tr("service"));
         }

@@ -24,7 +24,15 @@ public enum Substance {
     WATER_GLASS(0xFF91c8ba, 295, 1260, 5200),
     DEIONIZED_WATER(0xFF99e2ff, 295, 998, 980),
     OLEFIN_FEED(0xFFd6b263, 305, 730, 780),
-    POLYMER_DISPERSION(0xFFeee2c9, 315, 1070, 3600);
+    POLYMER_DISPERSION(0xFFeee2c9, 315, 1070, 3600),
+    CRUDE_SEED_OIL(0xFF997130, 300, 930, 5400),
+    VEGETABLE_OIL(0xFFefc559, 298, 915, 4300),
+    FRUIT_EXTRACT(0xFFaac767, 300, 1030, 1150),
+    FATTY_ACIDS(0xFFe7be74, 330, 890, 3600),
+    GLYCEROL(0xFFb2d8e6, 305, 1260, 9800),
+    ESTER_BLEND(0xFFdc8d48, 342, 960, 4700),
+    POLYESTER_RESIN(0xFFc28c76, 350, 1150, 12000),
+    ALKYD_VARNISH(0xFFa86630, 325, 1030, 8300);
 
     public final String id = name().toLowerCase(Locale.ROOT);
     public final int color, kelvin, density, viscosity;

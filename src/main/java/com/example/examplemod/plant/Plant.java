@@ -49,7 +49,10 @@ public enum Plant {
     MEMBRANE_UNIT,
     POLYMER_REACTOR(2),
     LAMINATOR,
-    PRECISION_FAB;
+    PRECISION_FAB,
+    HYDROLYSIS_REACTOR,
+    STIRRED_REACTOR,
+    POLYCONDENSER;
 
     public final String id = name().toLowerCase(Locale.ROOT);
     public final int stages;
@@ -57,7 +60,15 @@ public enum Plant {
     Plant() { this(0); }
     Plant(int stages) { this.stages = stages; }
 
-    public boolean dualFeed() { return this==FLOW_REACTOR || this==POLYMER_REACTOR; }
+    public boolean organicReactor() {
+        return this==HYDROLYSIS_REACTOR || this==STIRRED_REACTOR || this==POLYCONDENSER;
+    }
+
+    public boolean windowed() { return this==STIRRED_REACTOR || this==POLYCONDENSER; }
+
+    public boolean dualFeed() {
+        return this==FLOW_REACTOR || this==POLYMER_REACTOR || this==HYDROLYSIS_REACTOR || this==STIRRED_REACTOR;
+    }
 
     public boolean acceptsProcessor() {
         switch (this) {

@@ -29,7 +29,8 @@ public final class GuiAssemblyPlan extends GuiContainer {
     private int chapter;
 
     private int pageIndex() { return reading ? chapter : page; }
-    private int pageCount() { return reading ? AssemblyPlan.MAX_TIER-2 : pages; }
+    // Chapters III through the last research level, followed by a production page.
+    private int pageCount() { return reading ? AssemblyPlan.MAX_TIER-2+1 : pages; }
 
     public GuiAssemblyPlan(PlanContainer data) {
         super(data);
@@ -122,13 +123,14 @@ public final class GuiAssemblyPlan extends GuiContainer {
         label((pageIndex()+1)+" / "+pageCount(),42,202,39,WHITE);
         if (reading) {
             int level=chapter+3;
-            label(tr("chapter"+level),15,10,256,WHITE);
+            boolean products=level>AssemblyPlan.MAX_TIER;
+            label(tr(products?"products":"chapter"+level),15,10,256,WHITE);
             label(tr("tier",data.tier()),12,24,252,GOLD);
             for (int n=0;n<9;n++) {
                 int top=TOP+50*(n/3)+5+13*(n%3);
-                label(tr("guide"+level+"."+n),15,top,257,n%3==0?GREEN:WHITE);
+                label(tr((products?"products":"guide"+level)+"."+n),15,top,257,n%3==0?GREEN:WHITE);
             }
-            label(tr("study"+(level-1)),10,185,265,GOLD);
+            label(tr(products?"reward":"study"+(level-1)),10,185,265,GOLD);
             return;
         }
         label(tr("title"),15,10,162,WHITE);

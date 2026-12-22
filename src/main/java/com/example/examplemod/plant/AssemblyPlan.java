@@ -13,7 +13,7 @@ import java.util.List;
 
 /** A transferable template stores research and selected stable keys, never recipe data. */
 public final class AssemblyPlan extends ItemBase {
-    public static final int MAX_TIER=5;
+    public static final int MAX_TIER=7;
     // Keep the original NBT key so existing magnetic research is preserved.
     private static final String TIER="MagnetResearch";
 

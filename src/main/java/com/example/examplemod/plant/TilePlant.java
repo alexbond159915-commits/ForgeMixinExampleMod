@@ -30,7 +30,8 @@ public final class TilePlant extends TileEntity implements ITickable {
     public static final int IDLE=0, RUN=1, STOP=2, INPUT=3, FULL=4, POWER=5, FLUID=6,
             HEAT=7, PRESSURE=8, TOWER=9, CARD=10, SAMPLE=11, COMPOSITION=12, WATER=13,
             VACUUM=14, TRIPPED=15, FRAME=16, LOGGED=17, SERVICE=18, REDSTONE=19, STUDY=20, RESEARCHED=21,
-            COFEED=22, MESH=23, SAMPLE_FLUID=24, FILTRATE=25;
+            COFEED=22, MESH=23, SAMPLE_FLUID=24, FILTRATE=25,
+            WINDOW=26, SHELL=27, AGITATOR=28, JACKET=29, REFLUX=30, PUMP=31, SHARED=32, CATALYST=33;
     public static final int CAPACITY=8000;
     private Plant kind;
     private int index, progress, state, temperature=293, pressure=101, wear, remainingOil;
@@ -38,6 +39,8 @@ public final class TilePlant extends TileEntity implements ITickable {
     private boolean enabled=true, active, tripped, measured, vacuum;
     private int time;
     private int driveTick;
+    private boolean reacting, charged;
+    private int lastVisualMode=-1;
     private AssemblyStructure visibleStructure;
     private EnumFacing visibleFacing;
     private int inletK=573;
@@ -143,6 +146,8 @@ public final class TilePlant extends TileEntity implements ITickable {
     public int powerFlow() { return lastLoad; }
     public boolean enabled() { return enabled; }
     public boolean active() { return active; }
+    public boolean reacting() { return reacting; }
+    public boolean charged() { return charged; }
     public boolean programmed() { return kind!=ASSEMBLY_LINE || AssemblyPlan.permits(slot(5),index); }
     private ItemStack slot(int i) { return inventory.getStackInSlot(i); }
     private boolean module(String name) { return kind!=ASSEMBLY_LINE && Programs.is(slot(4),name); }
@@ -155,7 +160,10 @@ public final class TilePlant extends TileEntity implements ITickable {
             return kind!=ASSEMBLY_LINE && s.getItem() instanceof LabNotebook;
         }
         if (i==4 && kind!=ASSEMBLY_LINE) {
-            if (kind.acceptsProcessor() && Programs.is(s,"process_controller")) return true;
+            if (kind.acceptsProcessor() && (Programs.is(s,"process_controller") || Programs.is(s,"sealed_drive"))) return true;
+            if (kind.organicReactor()) {
+                for (Run option:Programs.list(kind)) if (matches(s,option.requiredModule)) return true;
+            }
             if (kind==MAGNETIC_SEPARATOR && Programs.is(s,"neodymium_magnet")) return true;
             if (Programs.is(s,"controller") || Programs.is(s,"catalyst") || Programs.is(s,"lubricant")) return true;
             for (Lining lining:Lining.values()) if (Programs.is(s,lining.item)) return true;
@@ -233,6 +241,7 @@ public final class TilePlant extends TileEntity implements ITickable {
 
     // Only the controller owns the inventory. Frame blocks are ordinary recoverable blocks.
     public boolean formed() {
+        if (kind.organicReactor()) return ReactorStructure.problem(world,pos,facing(),kind)==0;
         if (kind==ASSEMBLY_LINE) return assemblyStructure()!=AssemblyStructure.NONE;
         for (int i=1;i<=kind.stages;i++) {
             BlockPos p=pos.up(i);
@@ -248,7 +257,7 @@ public final class TilePlant extends TileEntity implements ITickable {
         EnumFacing front=facing();
         if (face==front.rotateY()) return residue;
         if (kind.dualFeed() && face==front.rotateY().getOpposite()) return auxInput;
-        if (face==front) return null;
+        if (face==front || (kind==POLYCONDENSER && face!=front.getOpposite())) return null;
         return input;
     }
 
@@ -257,6 +266,7 @@ public final class TilePlant extends TileEntity implements ITickable {
     @Override public void update() {
         if (world==null) return;
         if (world.isRemote) {
+            if (kind.windowed() && reacting) progress=Math.min(progress+1,duration()-1);
             if (kind==ASSEMBLY_LINE) {
                 EnumFacing front=facing();
                 AssemblyStructure structure=AssemblyStructure.detect(world,pos,front);
@@ -281,7 +291,16 @@ public final class TilePlant extends TileEntity implements ITickable {
         boolean running=state==RUN || state==HEAT || state==PRESSURE;
         // Four 64-tick index moves make one revolution. Save the actual stopped pose.
         if (kind==ASSEMBLY_LINE && state==RUN) driveTick=(driveTick+1)&255;
-        if (running!=active) {
+        boolean sync=running!=active;
+        if (kind.windowed()) {
+            boolean moving=state==RUN;
+            boolean filled=progress>0 || (running && state!=RUN);
+            sync |= moving!=reacting || filled!=charged || index!=lastVisualMode || (moving && time%40==0);
+            reacting=moving;
+            charged=filled;
+            lastVisualMode=index;
+        }
+        if (sync) {
             active=running;
             IBlockState block=world.getBlockState(pos);
             world.notifyBlockUpdate(pos,block,block,2);
@@ -296,6 +315,9 @@ public final class TilePlant extends TileEntity implements ITickable {
         Lining lining=Lining.find(slot(4));
         int rate=(kind==RADIATOR || kind==COOLING_TOWER) ? 5 : 1;
         int loss=(temperature-ambient)*lining.leakage*rate/(lining.heatCapacity*1200);
+        // During the hold the jacket offsets ambient losses as part of the rated FE/t.
+        // External heat transfer can still push the charge outside the control band.
+        if (kind.organicReactor() && state==RUN && enabled && energy>=recipe().cost) loss=0;
         if (kind!=HEAT_STORE) temperature-=loss;
         else if (time%200==1) temperature+=Integer.signum(ambient-temperature);
         vacuum=false;
@@ -329,7 +351,10 @@ public final class TilePlant extends TileEntity implements ITickable {
             pressure=30;
             return RUN;
         }
-        if (!formed()) return kind==ASSEMBLY_LINE ? FRAME : TOWER;
+        if (kind.organicReactor()) {
+            int issue=ReactorStructure.problem(world,pos,facing(),kind);
+            if (issue!=0) return issue;
+        } else if (!formed()) return kind==ASSEMBLY_LINE ? FRAME : TOWER;
         if (!programmed()) return CARD;
         Run r=recipe();
         if (kind==LAB_BENCH) return studying()?study(r):analyse(r);
@@ -347,7 +372,8 @@ public final class TilePlant extends TileEntity implements ITickable {
             progress=0;
             return COFEED;
         }
-        if (r.pressure<101 && !vacuum) return VACUUM;
+        if (r.pressure<101 && !(kind==POLYCONDENSER ? ReactorStructure.pumping(world,pos,facing()) : vacuum))
+            return VACUUM;
         if (wear>=8000 || (wear>0 && module("lubricant"))) {
             if (!module("lubricant")) return SERVICE;
             inventory.extractItem(4,1,false);
@@ -355,11 +381,12 @@ public final class TilePlant extends TileEntity implements ITickable {
             remainingOil=16000;
         }
         // Allow a worn reactor to be serviced with the mesh removed.
-        if (!ready(4,r.requiredModule)) return MESH;
+        if (!ready(4,r.requiredModule)) return kind.organicReactor()?CATALYST:MESH;
         int generated=yieldFE();
         if (generated>capacity()-energy) return FULL;
         if (!fits(2,r.result) || !fits(3,r.byproduct)) return FULL;
         if (r.output!=null && out.getCapacity()-out.getFluidAmount()<r.output.amount) return FULL;
+        if (kind.organicReactor() && !room(out,r.output)) return FULL;
         // An osmosis batch computes the concentrate tag from its incoming salt content.
         if (r.secondary!=null && !"osmosis".equals(r.operation) && !room(side,r.secondary)) return FULL;
         if (pressure!=r.pressure) {
@@ -370,8 +397,9 @@ public final class TilePlant extends TileEntity implements ITickable {
         if (r.temperature>0) {
             int target=r.temperature;
             if (kind==DISTILLER) target=Math.max(target,PlantPhysics.boiling(pressure));
-            boolean chilling=target<290;
             int diff=target-temperature;
+            // A reactor jacket holds a two-sided temperature band, even after a hotter recipe.
+            boolean chilling=kind.organicReactor()?diff<0:target<290;
             if (chilling ? diff<-2 : diff>2) {
                 if (!spend(Math.max(8,r.cost))) return POWER;
                 int inertia = Lining.find(slot(4)).heatCapacity + PlantPhysics.coolant(fluid)/1000;
@@ -385,7 +413,7 @@ public final class TilePlant extends TileEntity implements ITickable {
         if (batch.water>aux.getFluidAmount()) return WATER;
         if (!room(out,batch.main) || !room(side,batch.side)) return FULL;
         int steps=Math.min(workRate(),Math.max(1,duration()-progress));
-        if (!spend(r.cost*steps)) return POWER;
+        if (!spend(workCost()*steps)) return POWER;
         progress+=steps;
         if (progress>=duration()) {
             consume(0,r.first); consume(1,r.second); consume(4,r.third);
@@ -455,6 +483,11 @@ public final class TilePlant extends TileEntity implements ITickable {
             progress=0;
         }
         return RUN;
+    }
+
+    public int workCost() {
+        int base=recipe().cost;
+        return kind.acceptsProcessor() && module("sealed_drive") ? (3*base+3)/4 : base;
     }
 
     public int workRate() {
@@ -596,12 +629,24 @@ public final class TilePlant extends TileEntity implements ITickable {
         tag.setString("Plant",kind.id);
         if (kind==ASSEMBLY_LINE) tag.setInteger("DriveTick",driveTick);
         tag.setBoolean("Active",active);
+        if (kind.windowed()) {
+            tag.setInteger("VisualMode",index);
+            tag.setInteger("VisualTick",progress);
+            tag.setBoolean("Reacting",reacting);
+            tag.setBoolean("Charged",charged);
+        }
         return tag;
     }
     @Override public void handleUpdateTag(NBTTagCompound tag) {
         for (Plant p:Plant.values()) if (p.id.equals(tag.getString("Plant"))) kind=p;
         if (kind==ASSEMBLY_LINE) driveTick=tag.getInteger("DriveTick")&255;
         active=tag.getBoolean("Active");
+        if (kind.windowed()) {
+            index=tag.getInteger("VisualMode");
+            progress=tag.getInteger("VisualTick");
+            reacting=tag.getBoolean("Reacting");
+            charged=tag.getBoolean("Charged");
+        }
     }
     @Override public SPacketUpdateTileEntity getUpdatePacket() { return new SPacketUpdateTileEntity(pos,0,getUpdateTag()); }
     @Override public void onDataPacket(NetworkManager m, SPacketUpdateTileEntity p) { handleUpdateTag(p.getNbtCompound()); }

@@ -66,7 +66,15 @@ public final class Parts {
                 "binder_resin",
                 "dielectric_panel",
                 "logic_chip",
-                "process_controller"
+                "process_controller",
+                "seed_cake",
+                "malic_acid",
+                "acid_beads",
+                "oxide_bed",
+                "calcium_soap",
+                "polyester_sheet",
+                "sealed_winding",
+                "sealed_drive"
         }) new ItemBase(name, ExampleMod.CREATIVE_TAB);
         new PipeInsulation();
         new LabNotebook();

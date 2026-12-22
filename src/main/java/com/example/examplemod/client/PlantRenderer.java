@@ -3,6 +3,7 @@ package com.example.examplemod.client;
 import com.example.examplemod.ExampleMod;
 import com.example.examplemod.client.model.SteamEngineModel;
 import com.example.examplemod.client.model.AssemblyLineModel;
+import com.example.examplemod.client.model.ReactionVesselModel;
 import com.example.examplemod.plant.AssemblyStructure;
 import com.example.examplemod.plant.Plant;
 import com.example.examplemod.plant.TilePlant;
@@ -37,6 +38,7 @@ public final class PlantRenderer extends TileEntitySpecialRenderer<TilePlant> {
             case FLOTATION_CELL: return 3;
             case HIGH_SPEED_CENTRIFUGE:
             case CENTRIFUGE: return 4;
+            case STIRRED_REACTOR:
             case POLYMER_REACTOR:
             case CHEMICAL_MIXER: return 5;
             case CRYSTALLIZER: return 6;
@@ -49,6 +51,8 @@ public final class PlantRenderer extends TileEntitySpecialRenderer<TilePlant> {
             case ALTERNATOR: return 11;
             case PRECISION_FAB:
             case CHIP_FAB: return 12;
+            case HYDROLYSIS_REACTOR:
+            case POLYCONDENSER:
             case FLOW_REACTOR:
             case CHEMICAL_REACTOR: return 13;
             case WASHER: return 14;
@@ -65,7 +69,8 @@ public final class PlantRenderer extends TileEntitySpecialRenderer<TilePlant> {
         AssemblyStructure line=te.assemblyStructure();
         boolean column=p.stages>0 && te.formed();
         boolean pulse=p==Plant.MAGNETIZER && te.active();
-        if (row<0 && !pulse && !column && line==AssemblyStructure.NONE) return;
+        boolean vessel=p.windowed() && te.formed();
+        if (row<0 && !pulse && !column && !vessel && line==AssemblyStructure.NONE) return;
         EnumFacing front=te.facing();
         boolean lit=GL11.glIsEnabled(GL11.GL_LIGHTING);
         boolean cull=GL11.glIsEnabled(GL11.GL_CULL_FACE);
@@ -88,11 +93,12 @@ public final class PlantRenderer extends TileEntitySpecialRenderer<TilePlant> {
             GlStateManager.disableCull();
             GlStateManager.color(1,1,1,1);
             long ticks=te.getWorld().getTotalWorldTime();
-            if (pulse) pulseMeter(ticks,partial);
+            if (vessel) ReactionVesselModel.render(te,partial);
+            if (pulse || (p.organicReactor() && te.active())) pulseMeter(ticks,partial);
             if (row>=0) {
                 GlStateManager.pushMatrix();
                 try {
-                    if (p==Plant.HIGH_SPEED_CENTRIFUGE || p==Plant.PM_TURBINE || p.dualFeed()
+                    if (p==Plant.HIGH_SPEED_CENTRIFUGE || p==Plant.PM_TURBINE || p.dualFeed() || p==Plant.POLYCONDENSER
                             || p==Plant.MEMBRANE_UNIT || p==Plant.PRECISION_FAB || p==Plant.LAMINATOR) {
                         GlStateManager.translate(0,.125,0);
                         GlStateManager.scale(.75F,.75F,1F);

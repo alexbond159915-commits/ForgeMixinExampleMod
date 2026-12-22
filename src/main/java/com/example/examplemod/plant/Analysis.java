@@ -53,6 +53,13 @@ final class Analysis {
             case "flask": return kpa + " kPa / " + PlantPhysics.boiling(kpa) + " K (H2O)";
             case "test_tube": return id + " / " + liquid.getFluid().getViscosity() + " mPa s (x0.001)";
             case "spectrometer":
+                if (liquid.getFluid()==Substance.CRUDE_SEED_OIL.fluid()) return "Oil / suspended solids";
+                if (liquid.getFluid()==Substance.VEGETABLE_OIL.fluid()) return "Triglycerides / ester C=O";
+                if (liquid.getFluid()==Substance.GLYCEROL.fluid()) return "Glycerol / O-H";
+                if (liquid.getFluid()==Substance.FATTY_ACIDS.fluid()) return "Fatty acids / COOH";
+                if (liquid.getFluid()==Substance.ESTER_BLEND.fluid()) return "Partial glycerides / OH + ester";
+                if (liquid.getFluid()==Substance.ALKYD_VARNISH.fluid()) return "Oil-modified polyester";
+                if (liquid.getFluid()==Substance.POLYESTER_RESIN.fluid()) return "Polyester / ester C=O";
                 if (liquid.getFluid() == Substance.PLANT_EXTRACT.fluid()) return "A(660 nm) ~ 0.80";
                 return "A(660 nm) ~ " + value(blend.c[4]*0.0012 + blend.c[5]*0.002);
             default:

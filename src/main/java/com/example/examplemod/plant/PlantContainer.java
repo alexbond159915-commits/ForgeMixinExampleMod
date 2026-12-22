@@ -14,7 +14,7 @@ import java.util.Arrays;
 public final class PlantContainer extends Container {
     public static final int INDEX=0, READY=1, PROGRESS=2, DURATION=3, STATE=4, ENABLED=5,
             ENERGY=6, TEMP=7, PRESSURE=8, WEAR=9, FEED=10, PRODUCT=12, SIDE=14, AUX=16,
-            LOAD=17, MIX=18, INLET_K=24, PRODUCTION=25, COFEED=26, RATE=28, FIELDS=29;
+            LOAD=17, MIX=18, INLET_K=24, PRODUCTION=25, COFEED=26, RATE=28, COST=29, FIELDS=30;
     public final TilePlant unit;
     private final int[] values = new int[FIELDS];
     private final int[] last = new int[2*FIELDS];
@@ -80,6 +80,7 @@ public final class PlantContainer extends Container {
         values[AUX]=unit.aux.getFluidAmount();
         fluid(COFEED,unit.aux.getFluid());
         values[RATE]=unit.workRate();
+        values[COST]=unit.workCost();
         values[LOAD]=unit.powerFlow();
         values[INLET_K]=unit.feedTemperature();
         values[PRODUCTION]=unit.yieldFE();

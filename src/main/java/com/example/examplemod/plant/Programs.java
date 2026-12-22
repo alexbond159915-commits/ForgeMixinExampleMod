@@ -21,6 +21,9 @@ public final class Programs {
     private static final Map<Plant, List<Run>> TABLE = new EnumMap<>(Plant.class);
     private Programs() {}
 
+    // One Minecraft day is 24,000 server ticks. Sleep does not advance a batch.
+    public static final int HOUR=24000/24;
+
     public static boolean is(ItemStack stack, String name) {
         return !stack.isEmpty() && stack.getItem() == Item.getByNameOrId(ExampleMod.MODID + ":" + name);
     }
@@ -245,6 +248,8 @@ public final class Programs {
         add(ASSEMBLY_LINE,"precision_fab",240,144,"chip_fab","dielectric_panel*4","precision_fab","").third("servo_motor*2").tier(5);
         add(ASSEMBLY_LINE,"processor",120,128,"logic_chip*2","controller","process_controller","").third("dielectric_panel").tier(5);
 
+        registerOrganics();
+
         for (String test : new String[]{"balance","ph_meter","conductometer","spectrometer","chromatograph",
                 "mass_spec","xrf","electron_scope","test_tube","flask","beaker"})
             add(LAB_BENCH,test,30,6,"",test,"","").action("analyse");
@@ -255,11 +260,64 @@ public final class Programs {
         add(LAB_BENCH,"study_membrane",160,56,"ceramic_membrane","conductometer","","")
                 .input(DEIONIZED_WATER.fluid(),250).tier(4);
         add(LAB_BENCH,"study_dielectric",200,80,"dielectric_panel","electron_scope","","").tier(5);
+        add(LAB_BENCH,"study_oil",300,48,"seed_cake","spectrometer","","")
+                .input(VEGETABLE_OIL.fluid(),250).tier(6);
+        add(LAB_BENCH,"study_glycerol",500,64,"calcium_soap","spectrometer","","")
+                .input(GLYCEROL.fluid(),250).tier(7);
         for (Plant kind : Plant.values()) if (list(kind).isEmpty())
             add(kind,kind.id,1,0,"","","","");
         for (int level=1;level<=AssemblyPlan.MAX_TIER;level++) {
             if (get(LAB_BENCH,manualCount(LAB_BENCH)+level-1).tier!=level)
                 throw new IllegalStateException("Lab sequence missing level "+level);
         }
+    }
+
+    private static void registerOrganics() {
+        Fluid distilled=DISTILLED_WATER.fluid();
+        Fluid oil=VEGETABLE_OIL.fluid(), acids=FATTY_ACIDS.fluid(), glycerol=GLYCEROL.fluid();
+        // Keep the original program order. Feedstocks are available before research VI.
+        add(FILTER_PRESS,"press_seed",400,18,"minecraft:pumpkin_seeds*8","","seed_cake*2","")
+                .product(CRUDE_SEED_OIL.fluid(),1000);
+        add(CENTRIFUGE,"clarify",600,24,"activated_carbon","","","tailings")
+                .input(CRUDE_SEED_OIL.fluid(),1000).product(oil,900);
+        add(CHEMICAL_MIXER,"compost",240,12,"seed_cake*2","gypsum","fertilizer*2","").input(FluidRegistry.WATER,250);
+        add(SOLVENT_EXTRACTOR,"fruit",400,16,"minecraft:apple*4","","","")
+                .input(distilled,500).product(FRUIT_EXTRACT.fluid(),500);
+        add(EVAPORATOR,"malate",600,28,"","","malic_acid*2","")
+                .input(FRUIT_EXTRACT.fluid(),500).product(distilled,400).at(376,101);
+
+        // Dedicated supported catalysts occupy the module socket and are reusable.
+        add(AUTOCLAVE,"acid_beads",600,42,"binder_resin","ceramic_membrane","acid_beads*2","")
+                .input(DEIONIZED_WATER.fluid(),250).at(370,230);
+        add(CHEMICAL_REACTOR,"oxide_bed",700,40,"zinc_ingot","alumina","oxide_bed*2","")
+                .input(OXYGEN.fluid(),500).at(510,101);
+        fluid(HYDROLYSIS_REACTOR,"hydrolysis",3*HOUR,48,oil,900,acids,900)
+                .cofeed(distilled,300).extra(glycerol,300).module("acid_beads").at(418,620);
+        add(STIRRED_REACTOR,"soap",HOUR,32,"lime","","calcium_soap*2","")
+                .input(acids,300).cofeed(distilled,100).product(FluidRegistry.WATER,100).at(350,101);
+        fluid(STIRRED_REACTOR,"esterify",2*HOUR,40,acids,300,ESTER_BLEND.fluid(),500)
+                .cofeed(glycerol,300).extra(distilled,100).module("acid_beads").at(385,150);
+        add(SOLVENT_EXTRACTOR,"grease",400,24,"calcium_soap","","lubricant*6","").input(oil,300);
+        add(POLYCONDENSER,"polyester",6*HOUR,64,"malic_acid*2","","","")
+                .input(glycerol,300).product(POLYESTER_RESIN.fluid(),600).extra(distilled,150)
+                .module("oxide_bed").at(405,45);
+        add(POLYCONDENSER,"alkyd",9*HOUR,72,"malic_acid*2","","","")
+                .input(ESTER_BLEND.fluid(),500).product(ALKYD_VARNISH.fluid(),800).extra(distilled,150)
+                .module("oxide_bed").at(430,30);
+        add(LAMINATOR,"composite",400,48,"silica_powder*2","minecraft:paper*4","dielectric_panel*8","")
+                .input(POLYESTER_RESIN.fluid(),600).at(395,400);
+        add(DRYING_CABINET,"insulate",500,24,"copper_wire*8","minecraft:iron_ingot*2","coil*4","")
+                .input(ALKYD_VARNISH.fluid(),400).at(360,101);
+
+        add(LAMINATOR,"sheet",360,48,"lab_glass*2","minecraft:paper*4","polyester_sheet*4","")
+                .input(POLYESTER_RESIN.fluid(),600).at(385,340);
+        add(DRYING_CABINET,"winding",320,32,"coil*2","","sealed_winding*2","")
+                .input(ALKYD_VARNISH.fluid(),400).at(355,101);
+        add(ASSEMBLY_LINE,"agitator_head",180,96,"servo_motor","impeller*2","agitator_head","").third("stainless_steel*2").tier(6);
+        add(ASSEMBLY_LINE,"hydrolysis_reactor",240,112,"autoclave","process_controller","hydrolysis_reactor","").third("titanium_ingot*4").tier(6);
+        add(ASSEMBLY_LINE,"stirred_reactor",200,96,"chemical_mixer","logic_chip*2","stirred_reactor","").third("stainless_steel*4").tier(6);
+        add(ASSEMBLY_LINE,"reflux_head",180,96,"heat_exchanger","lab_glass*2","reflux_head","").third("copper_plate*4").tier(7);
+        add(ASSEMBLY_LINE,"polycondenser",250,120,"polymer_reactor","process_controller","polycondenser","").third("titanium_ingot*4").tier(7);
+        add(ASSEMBLY_LINE,"sealed_drive",160,96,"servo_motor","sealed_winding*2","sealed_drive","").third("polyester_sheet*2").tier(7);
     }
 }
