@@ -35,8 +35,12 @@ final class ReactorStructure {
         BlockPos vessel=base.up(), jacket=vessel.offset(face.getOpposite());
         if (block(w,vessel)!=(kind.windowed()?Geology.window:Geology.shell))
             return kind.windowed()?TilePlant.WINDOW:TilePlant.SHELL;
-        if (block(w,vessel.up())!=Geology.agitator) return TilePlant.AGITATOR;
+        if (kind==Plant.CATALYTIC_REFORMER) {
+            if (block(w,vessel.up())!=Geology.reflux) return TilePlant.CAP;
+        } else if (block(w,vessel.up())!=Geology.agitator) return TilePlant.AGITATOR;
         if (block(w,jacket)!=Geology.jacket) return TilePlant.JACKET;
+        if (kind==Plant.AROMATIC_REACTOR && block(w,jacket.up())!=Geology.reflux) return TilePlant.REAR_CAP;
+        if (block(w,jacket.down())==Plant.DIESEL_GENSET.block) return TilePlant.SHARED;
         if (shared(w,base,jacket,false)) return TilePlant.SHARED;
         if (kind==Plant.POLYCONDENSER) {
             BlockPos head=vessel.offset(face.rotateY().getOpposite());
@@ -56,7 +60,17 @@ final class ReactorStructure {
     }
 
     static BlockPos controller(World w,BlockPos part) {
+        BlockPos refinery=RefineryStructure.controller(w,part);
+        if (refinery!=null) return refinery;
         Block b=block(w,part);
+        if (b==Geology.reflux) {
+            if (block(w,part.down(2))==Plant.CATALYTIC_REFORMER.block) return part.down(2);
+            if (block(w,part.down())==Geology.jacket) for (EnumFacing side:EnumFacing.Plane.HORIZONTAL) {
+                BlockPos base=part.down(2).offset(side);
+                if (block(w,base)==Plant.AROMATIC_REACTOR.block &&
+                        w.getBlockState(base).getValue(BlockPlant.FACING)==side) return base;
+            }
+        }
         if (b==Geology.agitator || b==Geology.window || b==Geology.shell) {
             BlockPos base=b==Geology.agitator?part.down(2):part.down();
             return organic(block(w,base))?base:null;

@@ -29,7 +29,7 @@ public final class GuiAssemblyPlan extends GuiContainer {
     private int chapter;
 
     private int pageIndex() { return reading ? chapter : page; }
-    // Chapters III through the last research level, followed by a production page.
+    // Keep the production walkthrough next to research VII.
     private int pageCount() { return reading ? AssemblyPlan.MAX_TIER-2+1 : pages; }
 
     public GuiAssemblyPlan(PlanContainer data) {
@@ -53,7 +53,7 @@ public final class GuiAssemblyPlan extends GuiContainer {
         if (b.id==2) mc.player.closeScreen();
         else if (b.id==3) {
             reading=!reading;
-            if (reading) chapter=Math.max(0,Math.min(pageCount()-1,data.tier()-2));
+            if (reading) chapter=Math.max(0,Math.min(pageCount()-1,data.tier()-2+(data.tier()>=7?1:0)));
         } else if (reading) chapter=Math.max(0,Math.min(pageCount()-1,chapter+(b.id==0?-1:1)));
         else page=Math.max(0,Math.min(pages-1,page+(b.id==0?-1:1)));
     }
@@ -122,8 +122,8 @@ public final class GuiAssemblyPlan extends GuiContainer {
     @Override protected void drawGuiContainerForegroundLayer(int x,int y) {
         label((pageIndex()+1)+" / "+pageCount(),42,202,39,WHITE);
         if (reading) {
-            int level=chapter+3;
-            boolean products=level>AssemblyPlan.MAX_TIER;
+            int level=chapter+3-(chapter>5?1:0);
+            boolean products=chapter==5;
             label(tr(products?"products":"chapter"+level),15,10,256,WHITE);
             label(tr("tier",data.tier()),12,24,252,GOLD);
             for (int n=0;n<9;n++) {
@@ -144,7 +144,8 @@ public final class GuiAssemblyPlan extends GuiContainer {
             int v=TOP+k*STEP+8;
             boolean locked=r.tier>data.tier();
             label(locked?"L"+r.tier:data.selected(i)?"[+]":"[ ]",13,v,20,locked?GOLD:data.selected(i)?GREEN:GREY);
-            label(r.result.getDisplayName(),55,v,146,locked?GREY:WHITE);
+            label(r.result.getDisplayName(),55,v,r.extraCount()>0?125:146,locked?GREY:WHITE);
+            if (r.extraCount()>0) label("+"+r.extraCount(),183,v,22,GOLD);
         }
         label(tr("hint"+data.tier()),10,185,265,GOLD);
     }
@@ -160,13 +161,15 @@ public final class GuiAssemblyPlan extends GuiContainer {
         Programs.Run r=recipes.get(hover);
         List<String> tip=new ArrayList<>();
         tip.add(r.result.getCount()+" x "+r.result.getDisplayName());
-        for (ItemStack s:new ItemStack[]{r.first,r.second,r.third})
+        for (int i=0;i<3+r.extraCount();i++) {
+            ItemStack s=r.ingredient(Programs.inputSlot(i));
             if (!s.isEmpty()) tip.add("  "+s.getCount()+" x "+s.getDisplayName());
+        }
         tip.add(tr("cost",r.ticks,r.cost,r.ticks*r.cost));
         if (r.tier>data.tier()) {
             tip.add(tr("locked",r.tier));
             tip.add(tr("lab"));
-            for (int i=data.tier();i<r.tier;i++) tip.add(tr("study"+i));
+            tip.add(tr("study"+data.tier()));
         } else tip.add(tr(data.selected(hover)?"remove":"add"));
         drawHoveringText(tip,x,y);
     }

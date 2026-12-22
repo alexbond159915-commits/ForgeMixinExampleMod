@@ -61,12 +61,17 @@ public final class GuiPlant extends GuiContainer {
         }
         if (r.temperature>0) tip.add(tr("target")+" "+r.temperature+" K / "+r.pressure+" kPa");
         if (!r.requiredModule.isEmpty()) tip.add(tr("fixed")+" "+r.requiredModule.getDisplayName());
-        if (kind.organicReactor()) {
+        if (kind.organicReactor() || kind.refineryStructure()) {
             tip.add(tr("layout."+kind.id));
             if (kind==Plant.POLYCONDENSER) tip.add(tr("pumpPos"));
         }
     }
 
+    private boolean lineClear() {
+        for (int i=0;i<Programs.LINE_INPUTS;i++)
+            if (inventorySlots.getSlot(Programs.inputSlot(i)).getHasStack()) return false;
+        return true;
+    }
     private boolean line() { return kind==Plant.ASSEMBLY_LINE; }
     private GuiButton button(int id,int x,int y,int w,String text) {
         GuiButton b=new GuiButton(id,guiLeft+x,guiTop+y,w,16,text);
@@ -78,7 +83,7 @@ public final class GuiPlant extends GuiContainer {
         super.initGui();
         buttonList.clear();
         power=button(0,181,5,57,"");
-        if (!line() && !kind.relay() && kind!=Plant.BATTERY_RACK && kind!=Plant.VACUUM_PUMP && kind!=Plant.HEAT_STORE)
+        if (!line() && kind!=Plant.PUMPJACK && !kind.relay() && kind!=Plant.BATTERY_RACK && kind!=Plant.VACUUM_PUMP && kind!=Plant.HEAT_STORE)
             drain=button(3,180,132,58,tr(kind.dualFeed()?"drainA":"drain"));
         if (kind.dualFeed()) drainAux=button(4,119,132,58,tr("drainAux"));
         if (Programs.list(kind).size()>1) {
@@ -107,7 +112,7 @@ public final class GuiPlant extends GuiContainer {
             case 2: return r.result;
             case 3: return r.byproduct;
             case 4: return r.requiredModule.isEmpty()?r.third:r.requiredModule;
-            default: return ItemStack.EMPTY;
+            default: return r.ingredient(i);
         }
     }
     @Override protected void drawGuiContainerBackgroundLayer(float partialTicks,int mx,int my) {
@@ -124,7 +129,7 @@ public final class GuiPlant extends GuiContainer {
             drawRect(sx,sy,sx+16,sy+16,0xFF475359);
         }
         RenderHelper.enableGUIStandardItemLighting();
-        for (int i=0;i<5;i++) {
+        for (int i=0;i<data.machineSlots;i++) {
             Slot s=inventorySlots.getSlot(i);
             ItemStack ghost=hint(i);
             if (s.getHasStack() || ghost.isEmpty()) continue;
@@ -160,29 +165,42 @@ public final class GuiPlant extends GuiContainer {
     @Override protected void drawGuiContainerForegroundLayer(int x,int y) {
         text(I18n.format("tile.examplemod."+kind.id+".name"),12,9,166,WHITE);
         text(title(),30,29,186,WHITE);
-        bar(82,51,51,7,v(PROGRESS),v(DURATION),BLUE);
-        text(v(READY)==0?"-":run().generation>0?"+"+v(PRODUCTION)+" FE":v(COST)*Math.max(1,v(RATE))+" FE/t",81,60,55,GREY);
-        text(tr(line() || study()?"card":"book"),184,52,29,GREY);
-        text(v(ENERGY)+" FE",11,73,71,GOLD);
-        bar(10,83,70,5,v(ENERGY),data.unit.capacity(),GOLD);
-        text(v(TEMP)+" K",84,73,46,WHITE);
-        text(v(PRESSURE)+" kPa",133,73,58,WHITE);
-        text(tr("wear")+" "+v(WEAR)/80+"%",190,73,49,GREY);
-        if (study()) {
-            boolean needsFluid=run().feed!=null;
-            text(v(STATE)==TilePlant.RESEARCHED ? tr("studyHint") : needsFluid ? tr("sample"+run().tier)
-                    : I18n.format("plan.study"+(run().tier-1)),11,needsFluid?91:97,225,BLUE);
-            if (needsFluid) text(v(FEED+1)+" / "+run().feed.amount+" mB   "+fluidName(run().feed),11,102,225,GREY);
-        } else if (line() || kind.relay() || kind==Plant.BATTERY_RACK || kind==Plant.HEAT_STORE || kind==Plant.VACUUM_PUMP) {
-            text(line()?tr("structure"):tr("flow")+" "+v(LOAD)+" FE/t  "+(kind==Plant.TRANSFORMER?240:48)+" V",11,97,225,BLUE);
+        if (line()) {
+            bar(133,55,34,9,v(PROGRESS),v(DURATION),BLUE);
+            text(tr("card"),217,43,23,GREY);
+            text(v(READY)==0?"-":v(COST)+" FE/t",134,73,71,GREY);
+            text(v(ENERGY)+" FE",11,87,67,GOLD);
+            bar(81,88,46,6,v(ENERGY),data.unit.capacity(),GOLD);
+            text(tr("lineSlots"),134,87,104,GREY);
+            text(tr("structure"),10,101,227,BLUE);
         } else {
-            int step=kind.dualFeed()?57:77;
-            for (int i=0;i<(kind.dualFeed()?4:3);i++) {
-                int field=i==3?COFEED:FEED+2*i,xx=10+step*i;
-                FluidStack f=stored(field);
-                String inlet=kind.dualFeed()?(i==0?"A ":i==3?"B ":""):"";
-                text(inlet+fluidName(f==null?expected(i):f),xx,92,step-5,f==null?GREY:BLUE);
-                bar(xx,102,step-5,5,v(field+1),TilePlant.CAPACITY,BLUE);
+            bar(82,51,51,7,v(PROGRESS),v(DURATION),BLUE);
+            text(v(READY)==0?"-":run().generation>0?"+"+v(PRODUCTION)+" FE":v(COST)*Math.max(1,v(RATE))+" FE/t",81,60,55,GREY);
+            text(tr(study()?"card":"book"),184,52,29,GREY);
+            text(v(ENERGY)+" FE",11,73,71,GOLD);
+            bar(10,83,70,5,v(ENERGY),data.unit.capacity(),GOLD);
+            text(v(TEMP)+" K",84,73,46,WHITE);
+            text(v(PRESSURE)+" kPa",133,73,58,WHITE);
+            text(tr("wear")+" "+v(WEAR)/80+"%",190,73,49,GREY);
+            if (study()) {
+                boolean needsFluid=run().feed!=null;
+                text(v(STATE)==TilePlant.RESEARCHED ? tr("studyHint") : needsFluid ? tr("sample"+run().tier)
+                        : I18n.format("plan.study"+(run().tier-1)),11,needsFluid?91:97,225,BLUE);
+                if (needsFluid) text(v(FEED+1)+" / "+run().feed.amount+" mB   "+fluidName(run().feed),11,102,225,GREY);
+            } else if (kind==Plant.PUMPJACK) {
+                text(I18n.format("plant.stock",v(RESERVE)),11,91,225,BLUE);
+                text(I18n.format("plant.delivery",v(PRODUCT+1)),11,102,225,GREY);
+            } else if (kind.relay() || kind==Plant.BATTERY_RACK || kind==Plant.HEAT_STORE || kind==Plant.VACUUM_PUMP) {
+                text(tr("flow")+" "+v(LOAD)+" FE/t  "+(kind==Plant.TRANSFORMER?240:48)+" V",11,97,225,BLUE);
+            } else {
+                int step=kind.dualFeed()?57:77;
+                for (int i=0;i<(kind.dualFeed()?4:3);i++) {
+                    int field=i==3?COFEED:FEED+2*i,xx=10+step*i;
+                    FluidStack f=stored(field);
+                    String inlet=kind.dualFeed()?(i==0?"A ":i==3?"B ":""):"";
+                    text(inlet+fluidName(f==null?expected(i):f),xx,92,step-5,f==null?GREY:BLUE);
+                    bar(xx,102,step-5,5,v(field+1),TilePlant.CAPACITY,BLUE);
+                }
             }
         }
         boolean firstDone=study() && run().tier==2 && v(STATE)==TilePlant.STUDY;
@@ -198,13 +216,13 @@ public final class GuiPlant extends GuiContainer {
         power.displayString=v(STATE)==TilePlant.TRIPPED?tr("reset"):I18n.format("gui.examplemod."+(v(ENABLED)==1?"stop":"start"));
         if (prev!=null) prev.enabled=next.enabled=!study() && v(READY)==1 && !inventorySlots.getSlot(1).getHasStack()
                 && (kind==Plant.LAB_BENCH || !inventorySlots.getSlot(0).getHasStack())
-                && (!line() || !inventorySlots.getSlot(4).getHasStack())
+                && (!line() || lineClear())
                 && (!kind.dualFeed() || (v(FEED+1)==0 && v(AUX)==0));
         drawDefaultBackground();
         super.drawScreen(x,y,p);
         renderHoveredToolTip(x,y);
         List<String> tip=new ArrayList<>();
-        for (int i=0;i<6;i++) {
+        for (int i=0;i<data.machineSlots;i++) {
             Slot s=inventorySlots.getSlot(i);
             if (s.getHasStack() || !isPointInRegion(s.xPos,s.yPos,16,16,x,y)) continue;
             ItemStack ghost=hint(i);
@@ -213,6 +231,8 @@ public final class GuiPlant extends GuiContainer {
                 if (i==4 && !run().requiredModule.isEmpty()) {
                     if (Programs.is(ghost,"acid_beads")) tip.add(I18n.format("chem.tip.acid_beads"));
                     if (Programs.is(ghost,"oxide_bed")) tip.add(I18n.format("chem.tip.oxide_bed"));
+                    if (Programs.is(ghost,"reforming_core")) tip.add(I18n.format("chem.tip.reforming_core"));
+                    if (Programs.is(ghost,"coupling_core")) tip.add(I18n.format("chem.tip.coupling_core"));
                 }
             }
             else if (i==5) {
@@ -245,11 +265,17 @@ public final class GuiPlant extends GuiContainer {
                     tip.add(Blend.SPECIES[q]+" "+v(MIX+q)+" mmol/L");
             }
         }
-        if (isPointInRegion(80,46,54,24,x,y) || isPointInRegion(9,112,230,17,x,y)) {
+        if (line() && isPointInRegion(9,98,228,13,x,y)) {
+            tip.add(tr("structure"));
+            tip.add(tr("corner"));
+            tip.add(tr("posts"));
+            tip.add(tr("clearance"));
+        }
+        if ((line()?isPointInRegion(131,48,38,21,x,y):isPointInRegion(80,46,54,24,x,y)) || isPointInRegion(9,112,230,17,x,y)) {
             tip.add(tr("state."+v(STATE)));
             conditions(tip);
         }
-        if (isPointInRegion(80,71,156,15,x,y)) {
+        if (!line() && isPointInRegion(80,71,156,15,x,y)) {
             if (kind.organicReactor()) conditions(tip);
             else tip.add(tr("target")+" "+run().temperature+" K / "+run().pressure+" kPa");
             if (kind.stages>0) tip.add(tr("stages")+" "+kind.stages);

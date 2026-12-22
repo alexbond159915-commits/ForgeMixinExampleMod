@@ -25,7 +25,7 @@ public final class PlantTips {
         String tipKey="chem.tip."+name;
         String tip=I18n.format(tipKey);
         if (!tipKey.equals(tip)) info.add(tip);
-        if ("hydrolysis_reactor".equals(name) || "stirred_reactor".equals(name) || "polycondenser".equals(name)) {
+        for (Plant kind:Plant.values()) if (kind.id.equals(name) && (kind.organicReactor() || kind.refineryStructure())) {
             info.add(I18n.format("plant.layout."+name));
             if ("polycondenser".equals(name)) info.add(I18n.format("plant.pumpPos"));
         }

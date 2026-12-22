@@ -52,7 +52,13 @@ public enum Plant {
     PRECISION_FAB,
     HYDROLYSIS_REACTOR,
     STIRRED_REACTOR,
-    POLYCONDENSER;
+    POLYCONDENSER,
+    PUMPJACK,
+    OIL_COLUMN,
+    CATALYTIC_REFORMER,
+    AROMATIC_REACTOR,
+    INDUSTRIAL_EXTRUDER,
+    DIESEL_GENSET;
 
     public final String id = name().toLowerCase(Locale.ROOT);
     public final int stages;
@@ -61,13 +67,23 @@ public enum Plant {
     Plant(int stages) { this.stages = stages; }
 
     public boolean organicReactor() {
-        return this==HYDROLYSIS_REACTOR || this==STIRRED_REACTOR || this==POLYCONDENSER;
+        return this==HYDROLYSIS_REACTOR || this==STIRRED_REACTOR || this==POLYCONDENSER
+                || this==CATALYTIC_REFORMER || this==AROMATIC_REACTOR;
     }
 
-    public boolean windowed() { return this==STIRRED_REACTOR || this==POLYCONDENSER; }
+    public boolean windowed() { return this==STIRRED_REACTOR || this==POLYCONDENSER || this==AROMATIC_REACTOR; }
 
     public boolean dualFeed() {
-        return this==FLOW_REACTOR || this==POLYMER_REACTOR || this==HYDROLYSIS_REACTOR || this==STIRRED_REACTOR;
+        return this==FLOW_REACTOR || this==POLYMER_REACTOR || this==HYDROLYSIS_REACTOR
+                || this==STIRRED_REACTOR || this==AROMATIC_REACTOR;
+    }
+
+    public boolean refineryStructure() {
+        return this==PUMPJACK || this==OIL_COLUMN || this==INDUSTRIAL_EXTRUDER || this==DIESEL_GENSET;
+    }
+
+    public boolean mechanicalDrive() {
+        return this==ASSEMBLY_LINE || this==PUMPJACK || this==INDUSTRIAL_EXTRUDER || this==DIESEL_GENSET;
     }
 
     public boolean acceptsProcessor() {
@@ -75,13 +91,13 @@ public enum Plant {
             case FLOW_REACTOR: case MEMBRANE_UNIT: case POLYMER_REACTOR: case LAMINATOR:
             case PRECISION_FAB: case CHIP_FAB: case CHEMICAL_MIXER: case CHEMICAL_REACTOR:
             case FILTER_PRESS: case DRYING_CABINET: case ELECTROLYZER: case CENTRIFUGE:
-            case HIGH_SPEED_CENTRIFUGE: case AUTOCLAVE: case SOLVENT_EXTRACTOR:
+            case HIGH_SPEED_CENTRIFUGE: case AUTOCLAVE: case SOLVENT_EXTRACTOR: case INDUSTRIAL_EXTRUDER:
                 return true;
             default: return false;
         }
     }
 
-    public boolean generator() { return this == STEAM_TURBINE || this == PM_TURBINE || this == ALTERNATOR; }
+    public boolean generator() { return this == STEAM_TURBINE || this == PM_TURBINE || this == ALTERNATOR || this == DIESEL_GENSET; }
     public boolean relay() { return this == TRANSFORMER || this == RECTIFIER || this == FUSE_BOX; }
     public boolean passive() { return this == RADIATOR || this == HEAT_STORE || this == HEAT_EXCHANGER; }
 }

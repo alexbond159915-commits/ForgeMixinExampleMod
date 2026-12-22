@@ -40,6 +40,11 @@ final class Analysis {
                 if (!liquid.getFluid().isGaseous()) return null;
                 return liquid.getFluid() == Substance.COMPRESSED_AIR.fluid() ? "N2 79% / O2 21%" : id + " 100%";
             case "mass_spec":
+                if (liquid.getFluid()==Substance.BENZENE.fluid()) return "C6H6 / m/z 78";
+                if (liquid.getFluid()==Substance.TOLUENE.fluid()) return "C7H8 / m/z 92";
+                if (liquid.getFluid()==Substance.XYLENES.fluid()) return "C8H10 / m/z 106";
+                if (liquid.getFluid()==Substance.STYRENE.fluid()) return "C8H8 / m/z 104";
+                if (liquid.getFluid()==Substance.ALKYD_VARNISH.fluid()) return "Alkyd / polymer mixture";
                 if (liquid.getFluid() == Substance.SOLUTION.fluid())
                     return "m/z " + (blend.c[0]+blend.c[2] > 0 ? "23 " : "") + (blend.c[1]>0?"39 ":"")
                             + (blend.c[3]>0?"40 ":"") + (blend.c[0]+blend.c[1]+blend.c[3]>0?"35/37":"");
@@ -53,6 +58,8 @@ final class Analysis {
             case "flask": return kpa + " kPa / " + PlantPhysics.boiling(kpa) + " K (H2O)";
             case "test_tube": return id + " / " + liquid.getFluid().getViscosity() + " mPa s (x0.001)";
             case "spectrometer":
+                if (liquid.getFluid()==Substance.NAPHTHA.fluid()) return "Naphtha / light cut";
+                if (liquid.getFluid()==Substance.CRUDE_OIL.fluid()) return "Crude oil / mixed hydrocarbons";
                 if (liquid.getFluid()==Substance.CRUDE_SEED_OIL.fluid()) return "Oil / suspended solids";
                 if (liquid.getFluid()==Substance.VEGETABLE_OIL.fluid()) return "Triglycerides / ester C=O";
                 if (liquid.getFluid()==Substance.GLYCEROL.fluid()) return "Glycerol / O-H";

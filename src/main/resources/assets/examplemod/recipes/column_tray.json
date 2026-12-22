@@ -1,0 +1,25 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "SPS",
+    "CTC",
+    "SPS"
+  ],
+  "key": {
+    "S": {
+      "item": "examplemod:stainless_steel"
+    },
+    "P": {
+      "item": "examplemod:fluid_pipe"
+    },
+    "C": {
+      "item": "examplemod:copper_plate"
+    },
+    "T": {
+      "item": "examplemod:tower_stage"
+    }
+  },
+  "result": {
+    "item": "examplemod:column_tray"
+  }
+}

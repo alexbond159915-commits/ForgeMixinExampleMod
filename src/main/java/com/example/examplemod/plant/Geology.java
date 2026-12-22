@@ -19,7 +19,7 @@ import java.util.Random;
 
 public final class Geology implements IWorldGenerator {
     public static Block stage, aluminiumCable, borax, frame;
-    public static Block window, shell, jacket, agitator, reflux;
+    public static Block window, shell, jacket, agitator, reflux, skid, trestle, tray;
 
     public static void registerBlocks() {
         for (Mineral mineral : Mineral.values()) {
@@ -44,6 +44,9 @@ public final class Geology implements IWorldGenerator {
         jacket=new BlockReactorPart("thermal_jacket");
         agitator=new BlockReactorPart("agitator_head");
         reflux=new BlockReactorPart("reflux_head");
+        skid=new BlockReactorPart("oil_skid");
+        trestle=new BlockReactorPart("pump_trestle");
+        tray=new BlockReactorPart("column_tray");
     }
 
     @Override public void generate(Random random, int x, int z, World world,

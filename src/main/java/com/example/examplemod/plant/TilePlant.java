@@ -31,7 +31,8 @@ public final class TilePlant extends TileEntity implements ITickable {
             HEAT=7, PRESSURE=8, TOWER=9, CARD=10, SAMPLE=11, COMPOSITION=12, WATER=13,
             VACUUM=14, TRIPPED=15, FRAME=16, LOGGED=17, SERVICE=18, REDSTONE=19, STUDY=20, RESEARCHED=21,
             COFEED=22, MESH=23, SAMPLE_FLUID=24, FILTRATE=25,
-            WINDOW=26, SHELL=27, AGITATOR=28, JACKET=29, REFLUX=30, PUMP=31, SHARED=32, CATALYST=33;
+            WINDOW=26, SHELL=27, AGITATOR=28, JACKET=29, REFLUX=30, PUMP=31, SHARED=32, CATALYST=33,
+            SKID=34, TRESTLE=35, SWING=36, TRAYS=37, CAP=38, DRY=39, HEAD=40, REAR_CAP=41, COVERED=42;
     public static final int CAPACITY=8000;
     private Plant kind;
     private int index, progress, state, temperature=293, pressure=101, wear, remainingOil;
@@ -110,11 +111,11 @@ public final class TilePlant extends TileEntity implements ITickable {
     };
 
     private final IItemHandler automation = new IItemHandler() {
-        public int getSlots() { return 6; }
+        public int getSlots() { return inventory.getSlots(); }
         public ItemStack getStackInSlot(int slot) { return inventory.getStackInSlot(slot); }
         public int getSlotLimit(int slot) { return inventory.getSlotLimit(slot); }
         public boolean isItemValid(int slot, ItemStack s) {
-            return (slot < 2 || (slot == 4 && kind == ASSEMBLY_LINE)) && accepts(slot,s);
+            return (slot<2 || (kind==ASSEMBLY_LINE && slot!=5)) && accepts(slot,s);
         }
         public ItemStack insertItem(int slot, ItemStack s, boolean simulate) {
             return isItemValid(slot,s) ? inventory.insertItem(slot,s,simulate) : s;
@@ -125,10 +126,19 @@ public final class TilePlant extends TileEntity implements ITickable {
     };
 
     public TilePlant() { this(JAW_CRUSHER); }
-    public TilePlant(Plant kind) { this.kind=kind; }
+    public TilePlant(Plant kind) { this.kind=kind; resizeInventory(); }
+
+    private int slotCount() { return kind==ASSEMBLY_LINE ? Programs.LINE_INPUTS+3 : 6; }
+    private void resizeInventory() {
+        if (inventory.getSlots()!=slotCount()) inventory.setSize(slotCount());
+    }
+    private boolean lineClear() {
+        for (int i=0;i<Programs.LINE_INPUTS;i++) if (!slot(Programs.inputSlot(i)).isEmpty()) return false;
+        return true;
+    }
     @net.minecraftforge.fml.relauncher.SideOnly(net.minecraftforge.fml.relauncher.Side.CLIENT)
     @Override public net.minecraft.util.math.AxisAlignedBB getRenderBoundingBox() {
-        return new net.minecraft.util.math.AxisAlignedBB(pos.add(-2,0,-2),pos.add(3,4,3));
+        return new net.minecraft.util.math.AxisAlignedBB(pos.add(-3,0,-3),pos.add(4,8,4));
     }
     public Plant kind() { return kind; }
     private boolean studying() { return kind==LAB_BENCH && slot(5).getItem() instanceof AssemblyPlan; }
@@ -154,7 +164,7 @@ public final class TilePlant extends TileEntity implements ITickable {
     public Run recipe() { return Programs.get(kind,program()); }
 
     public boolean accepts(int i, ItemStack s) {
-        if (s.isEmpty() || i<0 || i>=6 || i==2 || i==3) return false;
+        if (s.isEmpty() || i<0 || i>=inventory.getSlots() || i==2 || i==3) return false;
         if (i==5) {
             if (s.getItem() instanceof AssemblyPlan) return kind==ASSEMBLY_LINE || kind==LAB_BENCH;
             return kind!=ASSEMBLY_LINE && s.getItem() instanceof LabNotebook;
@@ -172,7 +182,7 @@ public final class TilePlant extends TileEntity implements ITickable {
         if (!programmed()) return false;
         if (kind==LAB_BENCH && i==0 && !studying()) return true;
         Run r=recipe();
-        return matches(s,i==0?r.first:i==1?r.second:r.third);
+        return matches(s,r.ingredient(i));
     }
 
     private boolean matches(ItemStack s, ItemStack requirement) {
@@ -205,7 +215,8 @@ public final class TilePlant extends TileEntity implements ITickable {
     public boolean change(int direction) {
         if (direction!=1 && direction!=-1) return false;
         if (kind.dualFeed() && (feed.getFluidAmount()>0 || aux.getFluidAmount()>0)) return false;
-        if (kind!=LAB_BENCH && (!slot(0).isEmpty() || !slot(1).isEmpty() || (kind==ASSEMBLY_LINE && !slot(4).isEmpty()))) return false;
+        if (kind==ASSEMBLY_LINE && !lineClear()) return false;
+        if (kind!=LAB_BENCH && (!slot(0).isEmpty() || !slot(1).isEmpty())) return false;
         if (kind==LAB_BENCH && (!slot(1).isEmpty() || studying())) return false;
         int target = kind==ASSEMBLY_LINE ? AssemblyPlan.next(slot(5),index,direction)
                 : Math.floorMod(index+direction,Programs.manualCount(kind));
@@ -241,6 +252,7 @@ public final class TilePlant extends TileEntity implements ITickable {
 
     // Only the controller owns the inventory. Frame blocks are ordinary recoverable blocks.
     public boolean formed() {
+        if (kind.refineryStructure()) return RefineryStructure.problem(world,pos,facing(),kind)==0;
         if (kind.organicReactor()) return ReactorStructure.problem(world,pos,facing(),kind)==0;
         if (kind==ASSEMBLY_LINE) return assemblyStructure()!=AssemblyStructure.NONE;
         for (int i=1;i<=kind.stages;i++) {
@@ -253,6 +265,7 @@ public final class TilePlant extends TileEntity implements ITickable {
     public IFluidHandler port(EnumFacing face) {
         if (face==null || kind.relay() || kind==ASSEMBLY_LINE || kind==BATTERY_RACK || kind==HEAT_STORE || kind==VACUUM_PUMP) return null;
         if (face==EnumFacing.DOWN) return product;
+        if (kind==PUMPJACK) return face==facing().getOpposite()?product:null;
         if (face==EnumFacing.UP) return kind==CHEMICAL_MIXER || kind==HEAT_EXCHANGER ? auxInput : null;
         EnumFacing front=facing();
         if (face==front.rotateY()) return residue;
@@ -275,8 +288,8 @@ public final class TilePlant extends TileEntity implements ITickable {
                     visibleFacing=front;
                     world.markBlockRangeForRenderUpdate(pos.add(-1,0,-1),pos.add(1,1,1));
                 }
-                if (active) driveTick=(driveTick+1)&255;
             }
+            if (kind.mechanicalDrive() && active) driveTick=(driveTick+1)&255;
             return;
         }
         time++;
@@ -290,7 +303,7 @@ public final class TilePlant extends TileEntity implements ITickable {
         state=tickProcess();
         boolean running=state==RUN || state==HEAT || state==PRESSURE;
         // Four 64-tick index moves make one revolution. Save the actual stopped pose.
-        if (kind==ASSEMBLY_LINE && state==RUN) driveTick=(driveTick+1)&255;
+        if (kind.mechanicalDrive() && running) driveTick=(driveTick+1)&255;
         boolean sync=running!=active;
         if (kind.windowed()) {
             boolean moving=state==RUN;
@@ -351,16 +364,23 @@ public final class TilePlant extends TileEntity implements ITickable {
             pressure=30;
             return RUN;
         }
-        if (kind.organicReactor()) {
+        if (kind.refineryStructure()) {
+            int issue=RefineryStructure.problem(world,pos,facing(),kind);
+            if (issue!=0) return issue;
+            if (kind==PUMPJACK && OilField.remaining(world,pos)<recipe().output.amount) return DRY;
+        } else if (kind.organicReactor()) {
             int issue=ReactorStructure.problem(world,pos,facing(),kind);
             if (issue!=0) return issue;
         } else if (!formed()) return kind==ASSEMBLY_LINE ? FRAME : TOWER;
         if (!programmed()) return CARD;
         Run r=recipe();
         if (kind==LAB_BENCH) return studying()?study(r):analyse(r);
-        if (!ready(0,r.first) || !ready(1,r.second) || !ready(4,r.third)) {
-            progress=0;
-            return INPUT;
+        for (int i=0;i<3+r.extraCount();i++) {
+            int input=Programs.inputSlot(i);
+            if (!ready(input,r.ingredient(input))) {
+                progress=0;
+                return INPUT;
+            }
         }
         FluidStack fluid=feed.getFluid();
         if (r.feed!=null && (fluid==null || fluid.getFluid()!=r.feed.getFluid() || fluid.amount<r.feed.amount)) {
@@ -416,7 +436,11 @@ public final class TilePlant extends TileEntity implements ITickable {
         if (!spend(workCost()*steps)) return POWER;
         progress+=steps;
         if (progress>=duration()) {
-            consume(0,r.first); consume(1,r.second); consume(4,r.third);
+            if (kind==PUMPJACK && !OilField.draw(world,pos,r.output.amount)) return DRY;
+            for (int i=0;i<3+r.extraCount();i++) {
+                int input=Programs.inputSlot(i);
+                consume(input,r.ingredient(input));
+            }
             if (r.feed!=null) feed.drain(r.feed.amount,true);
             if (r.cofeed!=null) aux.drain(r.cofeed.amount,true);
             if (batch.water>0) aux.drain(batch.water,true);
@@ -574,7 +598,7 @@ public final class TilePlant extends TileEntity implements ITickable {
     @Override public NBTTagCompound writeToNBT(NBTTagCompound tag) {
         super.writeToNBT(tag);
         tag.setString("Plant",kind.id);
-        if (kind==ASSEMBLY_LINE) tag.setInteger("DriveTick",driveTick);
+        if (kind.mechanicalDrive()) tag.setInteger("DriveTick",driveTick);
         tag.setString("Mode",recipe().key);
         tag.setInteger("Progress",progress);
         tag.setInteger("Energy",energy);
@@ -596,8 +620,14 @@ public final class TilePlant extends TileEntity implements ITickable {
     @Override public void readFromNBT(NBTTagCompound tag) {
         super.readFromNBT(tag);
         for (Plant p:Plant.values()) if (p.id.equals(tag.getString("Plant"))) kind=p;
-        if (kind==ASSEMBLY_LINE) driveTick=tag.getInteger("DriveTick")&255;
-        if (tag.hasKey("Inventory",10)) inventory.deserializeNBT(tag.getCompoundTag("Inventory"));
+        if (kind.mechanicalDrive()) driveTick=tag.getInteger("DriveTick")&255;
+        resizeInventory();
+        if (tag.hasKey("Inventory",10)) {
+            // Forge restores Size before reading slot numbers. Older lines saved only six slots.
+            NBTTagCompound saved=tag.getCompoundTag("Inventory").copy();
+            saved.setInteger("Size",slotCount());
+            inventory.deserializeNBT(saved);
+        }
         feed.readFromNBT(tag.getCompoundTag("Feed"));
         out.readFromNBT(tag.getCompoundTag("Output"));
         side.readFromNBT(tag.getCompoundTag("Side"));
@@ -627,7 +657,7 @@ public final class TilePlant extends TileEntity implements ITickable {
     @Override public NBTTagCompound getUpdateTag() {
         NBTTagCompound tag=super.getUpdateTag();
         tag.setString("Plant",kind.id);
-        if (kind==ASSEMBLY_LINE) tag.setInteger("DriveTick",driveTick);
+        if (kind.mechanicalDrive()) tag.setInteger("DriveTick",driveTick);
         tag.setBoolean("Active",active);
         if (kind.windowed()) {
             tag.setInteger("VisualMode",index);
@@ -639,7 +669,8 @@ public final class TilePlant extends TileEntity implements ITickable {
     }
     @Override public void handleUpdateTag(NBTTagCompound tag) {
         for (Plant p:Plant.values()) if (p.id.equals(tag.getString("Plant"))) kind=p;
-        if (kind==ASSEMBLY_LINE) driveTick=tag.getInteger("DriveTick")&255;
+        if (kind.mechanicalDrive()) driveTick=tag.getInteger("DriveTick")&255;
+        resizeInventory();
         active=tag.getBoolean("Active");
         if (kind.windowed()) {
             index=tag.getInteger("VisualMode");

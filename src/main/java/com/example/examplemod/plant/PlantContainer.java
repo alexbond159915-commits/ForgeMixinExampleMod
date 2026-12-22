@@ -14,18 +14,32 @@ import java.util.Arrays;
 public final class PlantContainer extends Container {
     public static final int INDEX=0, READY=1, PROGRESS=2, DURATION=3, STATE=4, ENABLED=5,
             ENERGY=6, TEMP=7, PRESSURE=8, WEAR=9, FEED=10, PRODUCT=12, SIDE=14, AUX=16,
-            LOAD=17, MIX=18, INLET_K=24, PRODUCTION=25, COFEED=26, RATE=28, COST=29, FIELDS=30;
+            LOAD=17, MIX=18, INLET_K=24, PRODUCTION=25, COFEED=26, RATE=28, COST=29, RESERVE=30, FIELDS=31;
     public final TilePlant unit;
+    public final int machineSlots;
     private final int[] values = new int[FIELDS];
     private final int[] last = new int[2*FIELDS];
 
     public PlantContainer(InventoryPlayer bag, TilePlant unit) {
         this.unit=unit;
         Arrays.fill(last,-1);
-        int[] x={13,36,140,163,59,213};
-        for (int i=0;i<6;i++) {
+        boolean line=unit.kind()==Plant.ASSEMBLY_LINE;
+        machineSlots=unit.inventory.getSlots();
+        int[] x=line?new int[machineSlots]:new int[]{13,36,140,163,59,213};
+        int[] y=new int[machineSlots];
+        Arrays.fill(y,48);
+        if (line) {
+            for (int n=0;n<Programs.LINE_INPUTS;n++) {
+                int slot=Programs.inputSlot(n);
+                x[slot]=11+20*(n%6);
+                y[slot]=45+20*(n/6);
+            }
+            x[2]=173; x[3]=194; x[5]=220;
+            y[2]=y[3]=y[5]=53;
+        }
+        for (int i=0;i<machineSlots;i++) {
             final int slot=i;
-            addSlotToContainer(new SlotItemHandler(unit.inventory,i,x[i],48) {
+            addSlotToContainer(new SlotItemHandler(unit.inventory,i,x[i],y[i]) {
                 @Override public boolean isItemValid(ItemStack stack) {
                     if (slot==2 || slot==3) return false;
                     if (!unit.getWorld().isRemote) return unit.accepts(slot,stack);
@@ -33,7 +47,8 @@ public final class PlantContainer extends Container {
                     if (slot==5 || (slot==4 && unit.kind()!=Plant.ASSEMBLY_LINE)) return unit.accepts(slot,stack);
                     if (slot==0 && unit.kind()==Plant.LAB_BENCH && values[INDEX]<Programs.manualCount(Plant.LAB_BENCH)) return true;
                     Programs.Run r=Programs.get(unit.kind(),values[INDEX]);
-                    return values[READY]==1 && ItemStack.areItemsEqual(stack,slot==0?r.first:slot==1?r.second:r.third);
+                    ItemStack expected=r.ingredient(slot);
+                    return values[READY]==1 && !expected.isEmpty() && ItemStack.areItemsEqual(stack,expected);
                 }
             });
         }
@@ -81,6 +96,7 @@ public final class PlantContainer extends Container {
         fluid(COFEED,unit.aux.getFluid());
         values[RATE]=unit.workRate();
         values[COST]=unit.workCost();
+        if (unit.kind()==Plant.PUMPJACK) values[RESERVE]=OilField.remaining(unit.getWorld(),unit.getPos());
         values[LOAD]=unit.powerFlow();
         values[INLET_K]=unit.feedTemperature();
         values[PRODUCTION]=unit.yieldFE();
@@ -106,13 +122,19 @@ public final class PlantContainer extends Container {
         if (!slot.getHasStack()) return ItemStack.EMPTY;
         ItemStack stack=slot.getStack(),copy=stack.copy();
         boolean moved=false;
-        if (index<6) moved=mergeItemStack(stack,6,42,true);
+        int hotbar=machineSlots+27, end=hotbar+9;
+        if (index<machineSlots) moved=mergeItemStack(stack,machineSlots,end,true);
         else {
-            for (int i:new int[]{5,1,0,4}) if (getSlot(i).isItemValid(stack) && mergeItemStack(stack,i,i+1,false)) {
-                moved=true;
-                break;
+            // Keep the instrument-before-sample order on the lab bench.
+            int[] first={5,1,0,4};
+            for (int n=0;n<machineSlots-2;n++) {
+                int i=n<first.length?first[n]:n+2;
+                if (getSlot(i).isItemValid(stack) && mergeItemStack(stack,i,i+1,false)) {
+                    moved=true;
+                    break;
+                }
             }
-            if (!moved) moved=index<33?mergeItemStack(stack,33,42,false):mergeItemStack(stack,6,33,false);
+            if (!moved) moved=index<hotbar?mergeItemStack(stack,hotbar,end,false):mergeItemStack(stack,machineSlots,hotbar,false);
         }
         if (!moved || stack.getCount()==copy.getCount()) return ItemStack.EMPTY;
         if (stack.isEmpty()) slot.putStack(ItemStack.EMPTY);

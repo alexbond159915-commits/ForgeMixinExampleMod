@@ -55,6 +55,9 @@ public final class ReactionVesselModel {
                 int start="polyester".equals(run.key)?0x9CCFDA:"alkyd".equals(run.key)?0xEA9C4B:0xE2B168;
                 int end="soap".equals(run.key)?0xE9E3BD:"esterify".equals(run.key)?0xDB8639:
                         "alkyd".equals(run.key)?0xAC5A22:0xC97D70;
+                if ("styrene".equals(run.key)) { start=0x8AB6CD; end=0xDAEDE7; }
+                if ("enamel".equals(run.key)) { start=0xDBAD54; end=0x9E3D22; }
+                if ("terephthalate".equals(run.key)) { start=0x638FAA; end=0xE2DFCE; }
                 liquid(b,tick,moving,blend(start,end,fraction));
             }
             glass(b);

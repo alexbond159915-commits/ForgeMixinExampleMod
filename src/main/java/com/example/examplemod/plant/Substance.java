@@ -32,7 +32,18 @@ public enum Substance {
     GLYCEROL(0xFFb2d8e6, 305, 1260, 9800),
     ESTER_BLEND(0xFFdc8d48, 342, 960, 4700),
     POLYESTER_RESIN(0xFFc28c76, 350, 1150, 12000),
-    ALKYD_VARNISH(0xFFa86630, 325, 1030, 8300);
+    ALKYD_VARNISH(0xFFa86630, 325, 1030, 8300),
+    CRUDE_OIL(0xFF382F27, 298, 875, 7200),
+    NAPHTHA(0xFFeec97c, 310, 740, 820),
+    OIL_BOTTOMS(0xFF594034, 370, 950, 8800),
+    DIESEL(0xFFc9a13f, 308, 835, 2300),
+    REFORMATE(0xFFb57e4a, 322, 810, 920),
+    BENZENE(0xFFe2ecd5, 298, 879, 650),
+    AROMATIC_CUT(0xFFccaab3, 312, 865, 840),
+    TOLUENE(0xFFb1d5bc, 298, 867, 700),
+    XYLENES(0xFFacabcf, 298, 860, 850),
+    STYRENE(0xFFddc9e6, 298, 909, 900),
+    INSULATING_VARNISH(0xFF974d39, 320, 980, 3800);
 
     public final String id = name().toLowerCase(Locale.ROOT);
     public final int color, kelvin, density, viscosity;

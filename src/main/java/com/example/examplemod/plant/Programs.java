@@ -21,6 +21,13 @@ public final class Programs {
     private static final Map<Plant, List<Run>> TABLE = new EnumMap<>(Plant.class);
     private Programs() {}
 
+    // Preserve the legacy positions of the outputs (2,3) and template (5).
+    public static final int LINE_INPUTS=12;
+    public static int inputSlot(int index) {
+        if (index<0 || index>=LINE_INPUTS) throw new IllegalArgumentException("Invalid input "+index);
+        return index<2?index:index==2?4:index+3;
+    }
+
     // One Minecraft day is 24,000 server ticks. Sleep does not advance a batch.
     public static final int HOUR=24000/24;
 
@@ -52,6 +59,23 @@ public final class Programs {
         public final int ticks, cost;
         public final ItemStack first, second, result, byproduct;
         public ItemStack third = ItemStack.EMPTY;
+        private ItemStack[] additional=new ItemStack[0];
+
+        Run more(String... parts) {
+            if (parts.length>LINE_INPUTS-3) throw new IllegalArgumentException(key);
+            additional=new ItemStack[parts.length];
+            for (int i=0;i<parts.length;i++) additional[i]=part(parts[i]);
+            return this;
+        }
+
+        public ItemStack ingredient(int slot) {
+            if (slot==0) return first;
+            if (slot==1) return second;
+            if (slot==4) return third;
+            return slot>=6 && slot-6<additional.length ? additional[slot-6] : ItemStack.EMPTY;
+        }
+
+        public int extraCount() { return additional.length; }
         public int temperature, pressure = 101, generation, enthalpy;
         public FluidStack feed, cofeed, output, secondary;
         public ItemStack requiredModule=ItemStack.EMPTY;
@@ -243,12 +267,13 @@ public final class Programs {
                 .input(DEIONIZED_WATER.fluid(),100);
         add(ASSEMBLY_LINE,"flow_reactor",160,96,"chemical_reactor","servo_motor","flow_reactor","").third("stainless_steel*4").tier(3);
         add(ASSEMBLY_LINE,"membrane_unit",135,96,"filter_press","ceramic_membrane","membrane_unit","").third("water_pump").tier(3);
-        add(ASSEMBLY_LINE,"polymer_reactor",210,128,"autoclave","servo_motor*2","polymer_reactor","").third("ceramic_membrane*2").tier(4);
-        add(ASSEMBLY_LINE,"laminator",155,112,"rolling_mill","servo_motor","laminator","").third("binder_resin*2").tier(4);
-        add(ASSEMBLY_LINE,"precision_fab",240,144,"chip_fab","dielectric_panel*4","precision_fab","").third("servo_motor*2").tier(5);
+        add(ASSEMBLY_LINE,"polymer_reactor",210,128,"autoclave","servo_motor*2","polymer_reactor","").third("ceramic_membrane*2").more("stainless_steel*8","fluid_pipe*6","machine_frame*2").tier(4);
+        add(ASSEMBLY_LINE,"laminator",155,112,"rolling_mill","servo_motor","laminator","").third("binder_resin*2").more("steel_ingot*8","bearing*4").tier(4);
+        add(ASSEMBLY_LINE,"precision_fab",240,144,"chip_fab","dielectric_panel*4","precision_fab","").third("servo_motor*2").more("lab_glass*8","stainless_steel*12","microchip*6","ceramic_membrane*2").tier(5);
         add(ASSEMBLY_LINE,"processor",120,128,"logic_chip*2","controller","process_controller","").third("dielectric_panel").tier(5);
 
         registerOrganics();
+        registerRefinery();
 
         for (String test : new String[]{"balance","ph_meter","conductometer","spectrometer","chromatograph",
                 "mass_spec","xrf","electron_scope","test_tube","flask","beaker"})
@@ -264,12 +289,86 @@ public final class Programs {
                 .input(VEGETABLE_OIL.fluid(),250).tier(6);
         add(LAB_BENCH,"study_glycerol",500,64,"calcium_soap","spectrometer","","")
                 .input(GLYCEROL.fluid(),250).tier(7);
+        add(LAB_BENCH,"study_drive",600,80,"sealed_drive","mass_spec","","")
+                .input(ALKYD_VARNISH.fluid(),250).tier(8);
+        add(LAB_BENCH,"study_oil_cuts",700,96,"bitumen","spectrometer","","")
+                .input(NAPHTHA.fluid(),250).tier(9);
+        add(LAB_BENCH,"study_aromatics",900,112,"polystyrene","mass_spec","","")
+                .input(BENZENE.fluid(),250).tier(10);
         for (Plant kind : Plant.values()) if (list(kind).isEmpty())
             add(kind,kind.id,1,0,"","","","");
         for (int level=1;level<=AssemblyPlan.MAX_TIER;level++) {
             if (get(LAB_BENCH,manualCount(LAB_BENCH)+level-1).tier!=level)
                 throw new IllegalStateException("Lab sequence missing level "+level);
         }
+    }
+
+    private static void registerRefinery() {
+        // Append to keep all old template keys and numeric recipe positions stable.
+        add(ASSEMBLY_LINE,"steam_turbine",180,88,"steel_ingot*8","impeller*2","steam_turbine","")
+                .third("electric_motor*2").more("machine_frame","coil*4","bearing*4").tier(1);
+        add(ASSEMBLY_LINE,"fractionator",240,96,"distiller","stainless_steel*8","fractionator","")
+                .third("machine_frame*2").more("electric_motor*2","steel_ingot*6","fluid_pipe*6","lab_glass*2").tier(3);
+        add(ASSEMBLY_LINE,"air_separator",220,96,"compressor","filter_press","air_separator","")
+                .third("steel_ingot*8").more("electric_motor*2","machine_frame*2","fluid_pipe*4","bearing*4").tier(3);
+        add(ASSEMBLY_LINE,"autoclave",280,112,"fluid_tank*2","stainless_steel*8","autoclave","")
+                .third("machine_frame*2").more("electric_motor*2","steel_ingot*6","copper_plate*8","fluid_pipe*4").tier(3);
+        add(ASSEMBLY_LINE,"chip_fab",320,128,"silicon*4","lab_glass*6","chip_fab","")
+                .third("stainless_steel*8").more("servo_motor*2","machine_frame*2","copper_wire*16","ceramic_membrane*2").tier(4);
+        add(ASSEMBLY_LINE,"cryocooler",320,128,"air_separator","heat_exchanger*2","cryocooler","")
+                .third("stainless_steel*10").more("servo_motor*2","machine_frame*2","copper_plate*16","fluid_pipe*8").tier(4);
+
+        add(ASSEMBLY_LINE,"pumpjack",1200,192,"steel_ingot*48","stainless_steel*32","pumpjack","")
+                .third("titanium_ingot*12").more("machine_frame*8","sealed_drive*2","process_controller*2",
+                        "bearing*16","iron_gear*12","fluid_pipe*24","capacitor_bank*4","lubricant*8","power_cable*16").tier(8);
+        add(ASSEMBLY_LINE,"oil_column",1000,176,"fractionator","heat_exchanger*3","oil_column","")
+                .third("stainless_steel*24").more("copper_plate*32","fluid_tank*4","fluid_pipe*24","process_controller*2",
+                        "ceramic_membrane*4","titanium_ingot*8","machine_frame*6").tier(8);
+        add(ASSEMBLY_LINE,"reformer",1200,192,"flow_reactor","autoclave","catalytic_reformer","")
+                .third("titanium_ingot*18").more("stainless_steel*24","heat_exchanger*2","sealed_drive*2",
+                        "process_controller*3","lab_glass*12","fluid_pipe*16","capacitor_bank*4").tier(9);
+        add(ASSEMBLY_LINE,"aromatics",1400,192,"stirred_reactor","chemical_reactor*2","aromatic_reactor","")
+                .third("titanium_ingot*20").more("stainless_steel*28","sealed_drive*2","ceramic_membrane*6",
+                        "process_controller*4","polyester_sheet*8","fluid_pipe*16","heat_exchanger*2").tier(9);
+        add(ASSEMBLY_LINE,"extruder",1600,208,"rolling_mill*2","laminator","industrial_extruder","")
+                .third("sealed_drive*4").more("stainless_steel*40","titanium_ingot*24","process_controller*4",
+                        "bearing*24","iron_gear*16","polystyrene*8","synthetic_rubber*4","power_cable*24").tier(10);
+        add(ASSEMBLY_LINE,"genset",1800,224,"pm_turbine","sealed_drive*4","diesel_genset","")
+                .third("titanium_ingot*24").more("stainless_steel*48","capacitor_bank*8","bearing*24","fluid_pipe*20",
+                        "polymer_seal*8","insulated_board*4","process_controller*4","sealed_winding*12","power_cable*32").tier(10);
+
+        // These are abstract game batches. Each branch has a separate route for its bottom cut.
+        add(PUMPJACK,"extract_crude",200,96,"","","","").product(CRUDE_OIL.fluid(),1000);
+        fluid(OIL_COLUMN,"crude_cut",400,96,CRUDE_OIL.fluid(),1000,NAPHTHA.fluid(),400)
+                .extra(OIL_BOTTOMS.fluid(),600).at(480,101);
+        add(OIL_COLUMN,"bottoms",300,80,"","","bitumen*2","")
+                .input(OIL_BOTTOMS.fluid(),600).product(DIESEL.fluid(),350).extra(HEAVY_OIL.fluid(),250).at(535,101);
+        add(LAMINATOR,"tar_wrap",120,28,"bitumen","copper_wire*4","power_cable*8","").at(360,180);
+        add(AUTOCLAVE,"reforming_core",500,56,"catalyst*2","ceramic_membrane","reforming_core","")
+                .input(DEIONIZED_WATER.fluid(),250);
+        add(CHEMICAL_REACTOR,"coupling_core",500,64,"oxide_bed","silica_powder*2","coupling_core","")
+                .input(DEIONIZED_WATER.fluid(),250);
+        fluid(CATALYTIC_REFORMER,"reforming",2*HOUR,96,NAPHTHA.fluid(),400,REFORMATE.fluid(),350)
+                .extra(LIGHT_OIL.fluid(),50).module("reforming_core").at(510,400);
+        fluid(OIL_COLUMN,"benzene_cut",HOUR,84,REFORMATE.fluid(),350,BENZENE.fluid(),150)
+                .extra(AROMATIC_CUT.fluid(),200).at(395,101);
+        fluid(OIL_COLUMN,"split_cut",HOUR,84,AROMATIC_CUT.fluid(),200,TOLUENE.fluid(),100)
+                .extra(XYLENES.fluid(),100).at(415,101);
+        fluid(AROMATIC_REACTOR,"styrene",3*HOUR,108,BENZENE.fluid(),150,STYRENE.fluid(),250)
+                .cofeed(OLEFIN_FEED.fluid(),100).module("coupling_core").at(405,210);
+        fluid(AROMATIC_REACTOR,"enamel",HOUR,72,TOLUENE.fluid(),100,INSULATING_VARNISH.fluid(),200)
+                .cofeed(ALKYD_VARNISH.fluid(),100).at(328,101);
+        add(AROMATIC_REACTOR,"terephthalate",2*HOUR,96,"","","terephthalate*2","")
+                .input(XYLENES.fluid(),100).cofeed(OXYGEN.fluid(),100).module("coupling_core").at(420,250);
+        add(POLYMER_REACTOR,"polystyrene",2*HOUR,72,"","","polystyrene*4","")
+                .input(STYRENE.fluid(),250).cofeed(DEIONIZED_WATER.fluid(),250).product(DISTILLED_WATER.fluid(),200).at(360,190);
+        add(POLYMER_REACTOR,"rubber",3*HOUR,88,"","","synthetic_rubber*4","")
+                .input(STYRENE.fluid(),250).cofeed(OLEFIN_FEED.fluid(),200).at(365,240);
+        add(INDUSTRIAL_EXTRUDER,"seals",600,112,"synthetic_rubber*2","activated_carbon","polymer_seal*8","").at(398,580);
+        add(INDUSTRIAL_EXTRUDER,"boards",800,128,"terephthalate*2","polyester_sheet*4","insulated_board*4","")
+                .input(INSULATING_VARNISH.fluid(),200).at(405,450);
+        add(INDUSTRIAL_EXTRUDER,"cables",300,80,"polystyrene*2","copper_wire*8","power_cable*24","").at(390,330);
+        add(DIESEL_GENSET,"diesel",20,0,"","","","").input(DIESEL.fluid(),10).generate(3840);
     }
 
     private static void registerOrganics() {
@@ -314,10 +413,10 @@ public final class Programs {
         add(DRYING_CABINET,"winding",320,32,"coil*2","","sealed_winding*2","")
                 .input(ALKYD_VARNISH.fluid(),400).at(355,101);
         add(ASSEMBLY_LINE,"agitator_head",180,96,"servo_motor","impeller*2","agitator_head","").third("stainless_steel*2").tier(6);
-        add(ASSEMBLY_LINE,"hydrolysis_reactor",240,112,"autoclave","process_controller","hydrolysis_reactor","").third("titanium_ingot*4").tier(6);
-        add(ASSEMBLY_LINE,"stirred_reactor",200,96,"chemical_mixer","logic_chip*2","stirred_reactor","").third("stainless_steel*4").tier(6);
+        add(ASSEMBLY_LINE,"hydrolysis_reactor",240,112,"autoclave","process_controller","hydrolysis_reactor","").third("titanium_ingot*4").more("stainless_steel*14","fluid_pipe*8","heat_exchanger","machine_frame*3").tier(6);
+        add(ASSEMBLY_LINE,"stirred_reactor",200,96,"chemical_mixer","logic_chip*2","stirred_reactor","").third("stainless_steel*4").more("bearing*8","fluid_pipe*8","machine_frame*3").tier(6);
         add(ASSEMBLY_LINE,"reflux_head",180,96,"heat_exchanger","lab_glass*2","reflux_head","").third("copper_plate*4").tier(7);
-        add(ASSEMBLY_LINE,"polycondenser",250,120,"polymer_reactor","process_controller","polycondenser","").third("titanium_ingot*4").tier(7);
+        add(ASSEMBLY_LINE,"polycondenser",250,120,"polymer_reactor","process_controller","polycondenser","").third("titanium_ingot*4").more("stainless_steel*16","heat_exchanger*2","logic_chip*6","fluid_pipe*12","machine_frame*4").tier(7);
         add(ASSEMBLY_LINE,"sealed_drive",160,96,"servo_motor","sealed_winding*2","sealed_drive","").third("polyester_sheet*2").tier(7);
     }
 }

@@ -74,10 +74,19 @@ public final class Parts {
                 "calcium_soap",
                 "polyester_sheet",
                 "sealed_winding",
-                "sealed_drive"
+                "sealed_drive",
+                "bitumen",
+                "reforming_core",
+                "coupling_core",
+                "polystyrene",
+                "synthetic_rubber",
+                "terephthalate",
+                "polymer_seal",
+                "insulated_board"
         }) new ItemBase(name, ExampleMod.CREATIVE_TAB);
         new PipeInsulation();
         new LabNotebook();
         new AssemblyPlan();
+        new OilProbe();
     }
 }

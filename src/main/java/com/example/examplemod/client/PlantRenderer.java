@@ -2,6 +2,7 @@ package com.example.examplemod.client;
 
 import com.example.examplemod.ExampleMod;
 import com.example.examplemod.client.model.SteamEngineModel;
+import com.example.examplemod.client.model.RefineryModel;
 import com.example.examplemod.client.model.AssemblyLineModel;
 import com.example.examplemod.client.model.ReactionVesselModel;
 import com.example.examplemod.plant.AssemblyStructure;
@@ -38,6 +39,7 @@ public final class PlantRenderer extends TileEntitySpecialRenderer<TilePlant> {
             case FLOTATION_CELL: return 3;
             case HIGH_SPEED_CENTRIFUGE:
             case CENTRIFUGE: return 4;
+            case AROMATIC_REACTOR:
             case STIRRED_REACTOR:
             case POLYMER_REACTOR:
             case CHEMICAL_MIXER: return 5;
@@ -48,14 +50,18 @@ public final class PlantRenderer extends TileEntitySpecialRenderer<TilePlant> {
             case COOLING_TOWER: return 9;
             case PM_TURBINE:
             case STEAM_TURBINE: return 10;
+            case DIESEL_GENSET:
             case ALTERNATOR: return 11;
             case PRECISION_FAB:
             case CHIP_FAB: return 12;
+            case CATALYTIC_REFORMER:
+            case OIL_COLUMN:
             case HYDROLYSIS_REACTOR:
             case POLYCONDENSER:
             case FLOW_REACTOR:
             case CHEMICAL_REACTOR: return 13;
             case WASHER: return 14;
+            case INDUSTRIAL_EXTRUDER:
             case LAMINATOR:
             case SUPERHEATER: return 15;
             default: return -1;
@@ -70,7 +76,8 @@ public final class PlantRenderer extends TileEntitySpecialRenderer<TilePlant> {
         boolean column=p.stages>0 && te.formed();
         boolean pulse=p==Plant.MAGNETIZER && te.active();
         boolean vessel=p.windowed() && te.formed();
-        if (row<0 && !pulse && !column && !vessel && line==AssemblyStructure.NONE) return;
+        boolean drive=p.refineryStructure() && p.mechanicalDrive() && te.formed();
+        if (!drive && row<0 && !pulse && !column && !vessel && line==AssemblyStructure.NONE) return;
         EnumFacing front=te.facing();
         boolean lit=GL11.glIsEnabled(GL11.GL_LIGHTING);
         boolean cull=GL11.glIsEnabled(GL11.GL_CULL_FACE);
@@ -108,7 +115,10 @@ public final class PlantRenderer extends TileEntitySpecialRenderer<TilePlant> {
                     GlStateManager.popMatrix();
                 }
             }
-            if (line!=AssemblyStructure.NONE) {
+            if (drive) {
+                bindTexture(METAL);
+                RefineryModel.render(p,te.drivePosition(partial));
+            } else if (line!=AssemblyStructure.NONE) {
                 boolean compact=line==AssemblyStructure.COMPACT;
                 GlStateManager.translate(compact?.5:0,0,.5);
                 GlStateManager.rotate(180,0,1,0);
