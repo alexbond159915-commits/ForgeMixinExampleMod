@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "item": "examplemod:powder_cassiterite"
+    },
+    {
+      "item": "examplemod:powder_cassiterite"
+    },
+    {
+      "item": "minecraft:water_bucket"
+    }
+  ],
+  "result": {
+    "item": "examplemod:grade_cassiterite",
+    "count": 1
+  }
+}

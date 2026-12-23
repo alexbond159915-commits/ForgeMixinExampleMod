@@ -2,17 +2,11 @@
   "type": "minecraft:crafting_shapeless",
   "ingredients": [
     {
-      "item": "minecraft:iron_nugget"
-    },
-    {
-      "item": "examplemod:copper_ingot"
-    },
-    {
-      "item": "minecraft:redstone"
+      "item": "examplemod:tin_ingot"
     }
   ],
   "result": {
     "item": "examplemod:solder",
-    "count": 16
+    "count": 12
   }
 }

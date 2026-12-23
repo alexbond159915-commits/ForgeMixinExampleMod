@@ -97,7 +97,7 @@ public final class GuiPlant extends GuiContainer {
         buttonList.clear();
         power=button(0,181,5,57,"");
         if (laboratory()) {
-            pageButton=button(90,110,5,31,"1/2");
+            pageButton=button(90,110,5,31,"1/3");
             return;
         }
         if (quarry()) {
@@ -118,7 +118,7 @@ public final class GuiPlant extends GuiContainer {
         }
     }
     @Override protected void actionPerformed(GuiButton b) {
-        if (b==pageButton) { page=1-page; return; }
+        if (b==pageButton) { page=(page+1)%3; return; }
         if (b.enabled) mc.playerController.sendEnchantPacket(inventorySlots.windowId,b.id);
     }
     private void text(String s,int x,int y,int w,int color) {
@@ -270,8 +270,11 @@ public final class GuiPlant extends GuiContainer {
     }
 
     private String studyName(Technology t) { return tr("tech."+t.id); }
-    private boolean shown(Technology t) { return page==0?t.column<=4:t.column>=4; }
-    private int studyX(Technology t) { return 9+(page==0?47*t.column:62*(t.column-4)); }
+    private boolean shown(Technology t) {
+        if (page==2) return t.column>=8;
+        return page==0 ? t.column<=4 : t.column>=4 && t.column<8;
+    }
+    private int studyX(Technology t) { return 9+(page==0?47*t.column:62*(t.column-4*page)); }
     private int studyY(Technology t) { return 26+13*t.row; }
     private int count(Technology t) { return v(STUDIES+t.ordinal()); }
 
@@ -301,6 +304,7 @@ public final class GuiPlant extends GuiContainer {
 
     private static final int[] PACK_COLOR={0xED6E5B,0x70DFA3,0x69B6F4,0xF5C174};
     private void drawStudies() {
+        if (page==2) text(tr("metals"),10,25,220,GOLD);
         int finished=completedMask();
         Technology selected=Technology.TREE[v(INDEX)];
         for (Technology t:Technology.TREE) for (Technology parent:t.parents) {
@@ -423,7 +427,7 @@ public final class GuiPlant extends GuiContainer {
     }
 
     @Override public void drawScreen(int x,int y,float p) {
-        if (laboratory()) pageButton.displayString=(page+1)+"/2";
+        if (laboratory()) pageButton.displayString=(page+1)+"/3";
         if (quarry()) for (GuiButton b:buttonList) {
             b.enabled=b.id==0 || b.id==5 || v(ENABLED)==0;
             if (b.id==5) b.displayString="x"+(1<<v(SPEED));

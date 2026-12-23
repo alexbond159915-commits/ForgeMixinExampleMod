@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "item": "examplemod:tin_ingot"
+    },
+    {
+      "item": "examplemod:tin_ingot"
+    },
+    {
+      "item": "examplemod:silver_ingot"
+    }
+  ],
+  "result": {
+    "item": "examplemod:solder",
+    "count": 48
+  }
+}

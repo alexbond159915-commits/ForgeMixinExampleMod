@@ -1,6 +1,7 @@
 package com.example.examplemod.plant;
 
 import com.example.examplemod.ExampleMod;
+import com.example.examplemod.pcb.Circuit;
 import com.example.examplemod.fluid.ModFluids;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
@@ -35,7 +36,7 @@ public final class Programs {
         return !stack.isEmpty() && stack.getItem() == Item.getByNameOrId(ExampleMod.MODID + ":" + name);
     }
 
-    private static ItemStack part(String text) {
+    public static ItemStack part(String text) {
         if (text.isEmpty()) return ItemStack.EMPTY;
         String[] bits = text.split("\\*");
         String id = bits[0].contains(":") ? bits[0] : ExampleMod.MODID + ":" + bits[0];
@@ -137,26 +138,26 @@ public final class Programs {
         add(ARC_FURNACE,"stainless",120,45,"steel_ingot*3","ferrochrome","stainless_steel*4","").at(1500,101);
         add(ARC_FURNACE,"magnet_blank",80,24,"raw_iron","witherite","ferrite_magnet_blank","").at(850,101);
         add(ARC_FURNACE,"magnet",45,36,"ferrite_magnet_blank","copper_wire","ferrite_magnet","");
-        add(ARC_FURNACE,"malachite",90,25,"grade_malachite","minecraft:coal","copper_ingot","").at(800,101).extra(CARBON_DIOXIDE.fluid(),100);
-        add(ARC_FURNACE,"chalcopyrite",110,30,"grade_chalcopyrite*2","minecraft:coal","copper_ingot*2","raw_iron").at(1150,101);
+        add(ARC_FURNACE,"malachite",180,32,"grade_malachite*2","","copper_oxide*2","").at(820,101).extra(CARBON_DIOXIDE.fluid(),200);
+        add(ARC_FURNACE,"chalcopyrite",280,56,"grade_chalcopyrite*2","grade_rock_quartz","copper_matte*2","tailings").at(1450,101).needs(Technology.SMELTING);
         for (String id : new String[]{"magnetite","hematite"})
-            add(ARC_FURNACE,id,90,28,"grade_"+id,"minecraft:coal","minecraft:iron_ingot","").at(1200,101);
-        add(ARC_FURNACE,"tin",75,23,"grade_cassiterite","minecraft:coal","tin_ingot","").at(930,101);
-        add(ARC_FURNACE,"chrome",110,40,"grade_chromite","minecraft:coal","ferrochrome","").at(1450,101);
+            add(ARC_FURNACE,id,280,48,"grade_"+id+"*2","coke","cast_iron*3","tailings").at(1540,101).needs(Technology.DRESSING);
+        add(ARC_FURNACE,"tin",260,48,"clean_cassiterite*2","coke","crude_tin*3","tailings").at(1480,101).needs(Technology.DRESSING);
+        add(ARC_FURNACE,"chrome",320,72,"chromite_charge*2","coke*2","ferrochrome*2","tailings").at(1880,101).needs(Technology.SMELTING);
         add(ARC_FURNACE,"lime",70,22,"grade_calcite","","lime","").at(1080,101).extra(CARBON_DIOXIDE.fluid(),250);
         add(ARC_FURNACE,"glass",85,25,"grade_rock_quartz*2","borax","lab_glass*3","").at(1280,101);
         add(ARC_FURNACE,"ceramic",70,18,"minecraft:clay_ball*3","tailings","ceramic*3","").at(990,101);
-        add(ARC_FURNACE,"silicon",135,55,"grade_rock_quartz","minecraft:coal*2","silicon","").at(1620,101);
+        add(ARC_FURNACE,"silicon",360,88,"grade_rock_quartz*3","coke*2","technical_silicon*2","tailings").at(1940,101).needs(Technology.SMELTING);
         add(ARC_FURNACE,"shale",90,28,"grade_oil_shale*2","","activated_carbon","").product(SHALE_OIL.fluid(),1000).at(710,101);
         add(DRYING_CABINET,"carbon",70,12,"minecraft:coal","","activated_carbon","").at(520,101);
-        add(DRYING_CABINET,"bauxite",80,17,"grade_bauxite","","alumina","tailings").at(480,101);
+        add(DRYING_CABINET,"bauxite",160,22,"grade_bauxite*2","","dry_bauxite*2","").at(470,101);
         add(DRYING_CABINET,"gypsum",60,14,"gypsum","","minecraft:brick*2","").at(450,101);
-        add(CENTRIFUGE,"pyrite",100,28,"grade_pyrite*2","","sulfur","raw_iron");
+        add(CENTRIFUGE,"pyrite",140,28,"grade_pyrite*2","","clean_pyrite*2","tailings");
         add(CENTRIFUGE,"salt",80,18,"grade_halite*2","","salt*3","potash_salt");
         add(WASHER,"brine",80,15,"grade_halite*2","","salt*2","calcium_salt").input(water,200);
-        add(ELECTROLYZER,"aluminium",170,48,"alumina","grade_fluorite","aluminium_ingot*2","").at(1050,101);
-        add(ELECTROLYZER,"zinc",110,26,"grade_sphalerite","","zinc_ingot","sulfur");
-        add(ELECTROLYZER,"titanium",180,64,"grade_rutile*2","aluminium_ingot","titanium_ingot","alumina");
+        add(ELECTROLYZER,"aluminium",440,96,"alumina*2","bath_charge","aluminium_ingot*3","").at(1230,101).needs(Technology.SMELTING);
+        add(ELECTROLYZER,"zinc",250,48,"zinc_sulfate*2","","zinc_ingot*2","leach_electrolyte").input(DISTILLED_WATER.fluid(),250).needs(Technology.SMELTING);
+        add(ELECTROLYZER,"magnesium",360,80,"magnesium_salt*2","","magnesium_ingot*2","").at(1000,101).needs(Technology.REFINING);
         fluid(ELECTROLYZER,"water",180,40,DISTILLED_WATER.fluid(),100,HYDROGEN.fluid(),2000).extra(OXYGEN.fluid(),1000);
         add(CHEMICAL_REACTOR,"phosphate",65,17,"grade_apatite","sulfur","fertilizer*3","gypsum").input(water,100);
         add(CHEMICAL_REACTOR,"polymer",110,30,"activated_carbon","","polymer*4","").input(LIGHT_OIL.fluid(),300).at(390,300).heat(10);
@@ -199,7 +200,7 @@ public final class Programs {
         fluid(STEAM_TURBINE,"hot",10,0,HOT_STEAM.fluid(),500,condensate,5).generate(1350);
         fluid(ALTERNATOR,"steam",10,0,steam,500,condensate,5).generate(940);
         add(CHIP_FAB,"wafer",90,42,"silicon","activated_carbon","silicon_wafer*4","").input(DISTILLED_WATER.fluid(),200);
-        add(CHIP_FAB,"chip",100,48,"silicon_wafer","copper_wire*2","microchip*2","").input(LIQUID_NITROGEN.fluid(),50);
+        add(CHIP_FAB,"chip",160,52,"silicon_wafer","lead_frame*2","microchip*2","").input(LIQUID_NITROGEN.fluid(),50);
         add(CHIP_FAB,"control",120,40,"microchip*2","polymer","controller","");
 
         add(ASSEMBLY_LINE,"pump",140,64,"impeller","electric_motor","water_pump","").third("machine_frame").more("power_board");
@@ -208,7 +209,7 @@ public final class Programs {
         add(ASSEMBLY_LINE,"tank",85,64,"iron_plate*4","copper_plate","fluid_tank","").third("machine_frame");
         add(ASSEMBLY_LINE,"motor",90,72,"coil*3","bearing*3","electric_motor*2","").third("steel_ingot*2");
         add(ASSEMBLY_LINE,"controller",70,96,"microchip*3","polymer","controller*2","").third("tin_ingot");
-        add(ASSEMBLY_LINE,"board",90,96,"silicon_wafer*2","copper_wire*3","microchip*4","").third("tin_ingot");
+        add(ASSEMBLY_LINE,"board",160,96,"silicon_wafer*2","copper_wire*3","microchip*4","").third("lead_frame*4");
         add(ASSEMBLY_LINE,"coil",55,64,"copper_wire*6","minecraft:iron_ingot*2","coil*2","").third("polymer");
 
         // The eight original keys remain available on unresearched and legacy cards.
@@ -219,8 +220,8 @@ public final class Programs {
 
         // A simplified rare-earth stream from the existing apatite deposits.
         add(CENTRIFUGE,"rare_earth",160,32,"grade_apatite*6","","rare_earth_concentrate","tailings*5");
-        add(SOLVENT_EXTRACTOR,"nd_extract",120,36,"rare_earth_concentrate*2","","neodymium_oxide","tailings")
-                .input(DISTILLED_WATER.fluid(),250);
+        add(SOLVENT_EXTRACTOR,"nd_extract",220,44,"rare_earth_concentrate*2","","nd_precipitate","tailings")
+                .input(DISTILLED_WATER.fluid(),250).needs(Technology.SMELTING);
         add(ELECTROLYZER,"nd_metal",180,64,"neodymium_oxide","grade_fluorite","neodymium_ingot","")
                 .at(1280,101).extra(OXYGEN.fluid(),100);
         add(ARC_FURNACE,"ferroboron",110,48,"cast_iron*2","borax","ferroboron*2","tailings").at(1550,101);
@@ -231,7 +232,7 @@ public final class Programs {
         // Match the standard rotor's output at twice the throughput. The higher
         // speed also recovers the same concentrate from a smaller apatite batch.
         add(HIGH_SPEED_CENTRIFUGE,"rutile",40,44,"powder_rutile*2","","grade_rutile*2","tailings");
-        add(HIGH_SPEED_CENTRIFUGE,"pyrite",50,56,"grade_pyrite*2","","sulfur","raw_iron");
+        add(HIGH_SPEED_CENTRIFUGE,"pyrite",70,56,"grade_pyrite*2","","clean_pyrite*2","tailings");
         add(HIGH_SPEED_CENTRIFUGE,"salt",40,36,"grade_halite*2","","salt*3","potash_salt");
         add(HIGH_SPEED_CENTRIFUGE,"rare_earth",80,64,"grade_apatite*4","","rare_earth_concentrate","tailings*3");
         fluid(PM_TURBINE,"steam",10,0,steam,500,condensate,5).generate(1160);
@@ -265,7 +266,7 @@ public final class Programs {
         add(LAMINATOR,"jacket",55,40,"binder_resin","copper_wire*4","power_cable*8","").at(380,270);
 
         // Chemistry V: precision electronics and a removable production upgrade.
-        add(PRECISION_FAB,"logic",140,96,"silicon_wafer*2","copper_wire*3","logic_chip*4","")
+        add(PRECISION_FAB,"logic",280,96,"silicon_wafer*2","lead_frame*4","logic_chip*4","")
                 .input(DEIONIZED_WATER.fluid(),250);
         add(PRECISION_FAB,"wafers",75,64,"silicon","activated_carbon","silicon_wafer*6","")
                 .input(DEIONIZED_WATER.fluid(),100);
@@ -281,6 +282,7 @@ public final class Programs {
         registerFeedstocks();
         registerResearch();
         registerMining();
+        registerMetallurgy();
 
         for (String test : new String[]{"balance","ph_meter","conductometer","spectrometer","chromatograph",
                 "mass_spec","xrf","electron_scope","test_tube","flask","beaker"})
@@ -308,6 +310,78 @@ public final class Programs {
             if (get(LAB_BENCH,manualCount(LAB_BENCH)+level-1).tier!=level)
                 throw new IllegalStateException("Lab sequence missing level "+level);
         }
+    }
+
+    // Solid lots stand for a batch between operations. Quantities are game units.
+    private static void registerMetallurgy() {
+        Fluid distilled=DISTILLED_WATER.fluid();
+        Fluid water=FluidRegistry.WATER;
+
+        // Gravity concentrate -> magnetic cleaning -> reduction -> electrorefining.
+        add(MAGNETIC_SEPARATOR,"tin_clean",160,28,"grade_cassiterite*2","","clean_cassiterite*2","tailings")
+                .needs(Technology.DRESSING);
+        add(ARC_FURNACE,"coking",240,32,"minecraft:coal*4","","coke*3","").at(1220,101);
+        add(ELECTROLYZER,"tin_refine",260,48,"crude_tin*3","","tin_ingot*4","")
+                .input(distilled,250).needs(Technology.REFINING);
+
+        // Separate oxide and sulphide copper flows meet at anode casting.
+        add(ARC_FURNACE,"copper_reduce",220,44,"copper_oxide*2","coke","anode_copper*2","")
+                .at(1420,101).needs(Technology.DRESSING);
+        add(ARC_FURNACE,"copper_convert",360,64,"copper_matte*2","","anode_copper*3","sulfur_cake")
+                .input(OXYGEN.fluid(),250).at(1510,101).needs(Technology.SMELTING);
+        add(ELECTROLYZER,"copper_refine",280,56,"anode_copper*2","","copper_ingot*3","anode_slime")
+                .input(distilled,250).needs(Technology.DRESSING);
+        add(SOLVENT_EXTRACTOR,"silver_recovery",420,72,"anode_slime*3","sorbent_cartridge","silver_ingot","tailings")
+                .input(distilled,500).needs(Technology.SEMICONDUCTORS);
+
+        // Pelletizing and refining. Dust from captured sulphur streams is processed separately.
+        add(CHEMICAL_MIXER,"chrome_blend",160,24,"grade_chromite*2","lime","chromite_charge*2","")
+                .input(water,100).needs(Technology.DRESSING);
+        add(ARC_FURNACE,"iron_refine",280,52,"cast_iron*3","lime","minecraft:iron_ingot*3","tailings")
+                .input(OXYGEN.fluid(),200).at(1830,101).needs(Technology.SMELTING);
+        add(ARC_FURNACE,"pyrite_roast",240,36,"clean_pyrite*2","","grade_hematite","sulfur_cake*2").at(960,101);
+        add(ABSORBER,"sulfur_recovery",200,28,"sulfur_cake*2","activated_carbon","sulfur*2","")
+                .input(water,100).needs(Technology.DRESSING);
+        add(ARC_FURNACE,"zinc_roast",260,44,"grade_sphalerite*2","","zinc_oxide*2","sulfur_cake")
+                .at(1180,101).needs(Technology.DRESSING);
+        add(ABSORBER,"sulfate_cycle",220,36,"sulfur_cake","","leach_electrolyte","")
+                .input(water,250).needs(Technology.SMELTING);
+        add(CHEMICAL_REACTOR,"zinc_leach",300,40,"zinc_oxide*2","leach_electrolyte*2","zinc_leachate*2","")
+                .input(water,500).at(350,101).needs(Technology.SMELTING);
+        add(FILTER_PRESS,"zinc_filter",180,24,"zinc_leachate*2","","zinc_sulfate*2","tailings");
+
+        // Bayer-type digestion, separation, precipitation and calcination.
+        add(CHEMICAL_REACTOR,"digest",360,56,"dry_bauxite*2","soda","aluminate_pulp*2","")
+                .input(water,500).at(450,360).needs(Technology.SMELTING);
+        add(FILTER_PRESS,"red_mud",180,28,"aluminate_pulp*2","","aluminate*2","red_mud");
+        add(MAGNETIC_SEPARATOR,"iron_recovery",200,32,"red_mud*4","","grade_hematite","tailings*2")
+                .needs(Technology.REFINING);
+        add(CRYSTALLIZER,"hydrate",300,32,"aluminate*2","","al_hydroxide*2","")
+                .input(distilled,250).at(330,101);
+        add(ARC_FURNACE,"calcine",240,48,"al_hydroxide*2","","alumina*2","").at(1300,101);
+        add(CHEMICAL_MIXER,"bath",180,32,"grade_fluorite*2","coke","bath_charge*2","").input(water,100);
+        add(ARC_FURNACE,"nd_calcine",260,52,"nd_precipitate","","neodymium_oxide","").at(1100,101);
+
+        // Brine by-products supply magnesium. Return the spent salt to the electrolyzer.
+        add(EVAPORATOR,"bittern",340,36,"grade_halite*4","","salt*3","bittern*2")
+                .input(water,1000).product(distilled,600).at(385,101).needs(Technology.REFINING);
+        add(DRYING_CABINET,"dehydrate",220,28,"bittern*2","","magnesium_salt*2","").at(460,101);
+        add(CHEMICAL_REACTOR,"rutile_purify",460,72,"grade_rutile*3","coke","titanium_feed*2","tailings")
+                .at(890,101).needs(Technology.REFINING);
+        add(CHEMICAL_REACTOR,"sponge",600,96,"titanium_feed*2","magnesium_ingot*2","titanium_sponge*2","magnesium_salt*2")
+                .at(1120,101).needs(Technology.REFINING);
+        add(ARC_FURNACE,"vacuum_melt",440,112,"titanium_sponge*2","","titanium_ingot*2","")
+                .at(1960,30).needs(Technology.REFINING);
+
+        add(CRYSTALLIZER,"si_purify",480,64,"technical_silicon*2","","silicon","tailings")
+                .at(1690,101).needs(Technology.REFINING);
+        add(PRECISION_FAB,"si_zone",640,96,"technical_silicon*2","sorbent_cartridge","silicon*2","")
+                .input(DEIONIZED_WATER.fluid(),250).needs(Technology.SEMICONDUCTORS);
+        add(DRYING_CABINET,"film_resistors",160,24,"activated_carbon","ceramic","resistor*24","").at(480,101);
+        add(CHIP_FAB,"junctions",240,64,"silicon_wafer","copper_wire*4","transistor*16","")
+                .input(distilled,150).needs(Technology.REFINING);
+        add(PRECISION_FAB,"contacts",280,72,"silver_ingot","silicon_wafer*2","transistor*48","")
+                .input(DEIONIZED_WATER.fluid(),200).needs(Technology.SEMICONDUCTORS);
     }
 
     // Append modes to preserve existing saves and the assembly plan catalogue.
@@ -611,13 +685,15 @@ public final class Programs {
         add(ASSEMBLY_LINE,"sealed_drive",160,96,"servo_motor","sealed_winding*2","sealed_drive","").third("polyester_sheet*2").tier(7);
 
         // Append modes to preserve existing program indices and template keys.
-        add(ASSEMBLY_LINE,"pcb_chip",240,64,"copper_clad*4","chip_die*4","microchip*4","")
-                .stencil("chip_mask").more("etching_gel*4","solder*8");
-        add(ASSEMBLY_LINE,"pcb_power",320,72,"copper_clad*4","microchip*4","power_board*4","")
-                .stencil("power_mask").more("etching_gel*4","solder*16");
-        add(ASSEMBLY_LINE,"pcb_control",400,80,"copper_clad*4","microchip*4","control_board*4","")
-                .stencil("control_mask").more("etching_gel*4","solder*24");
-        add(ASSEMBLY_LINE,"pcb_precision",560,128,"copper_clad*4","logic_chip*4","precision_board*4","")
-                .stencil("precision_mask").more("etching_gel*4","solder*32").tier(6);
+        pcb("pcb_chip",Circuit.CHIP,240,64);
+        pcb("pcb_power",Circuit.POWER,320,72);
+        pcb("pcb_control",Circuit.CONTROL,400,80);
+        pcb("pcb_precision",Circuit.PRECISION,560,128).tier(6);
+    }
+
+    private static Run pcb(String key,Circuit c,int ticks,int fe) {
+        return add(ASSEMBLY_LINE,key,ticks,fe,"copper_clad*4",c.component+"*4",c.result+"*4","")
+                .stencil(c.mask).more("etching_gel*4","solder*"+(4*c.contacts),
+                        "resistor*"+(4*c.missing(0,false)),"transistor*"+(4*c.missing(0,true)));
     }
 }

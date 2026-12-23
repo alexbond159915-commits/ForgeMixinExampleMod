@@ -44,7 +44,12 @@ public final class PlantTips {
                 info.add(I18n.format("pcb.makes",TileSolderBench.part(c.result).getDisplayName()));
                 int done=Integer.bitCount(TileSolderBench.joints(stack,c));
                 info.add(I18n.format("pcb.cost",TileSolderBench.part(c.component).getDisplayName(),c.contacts-done));
-                if (name.equals(c.etched)) info.add(I18n.format("pcb.pads",done,c.contacts));
+                int mounted=TileSolderBench.mounted(stack,c);
+                info.add(I18n.format("pcb.parts",c.missing(mounted,false),c.missing(mounted,true)));
+                if (name.equals(c.etched)) {
+                    info.add(I18n.format("pcb.pads",done,c.contacts));
+                    info.add(I18n.format("pcb.damage",TileSolderBench.strikes(stack,c),c.tolerance));
+                }
             }
         }
         String tipKey="chem.tip."+name;

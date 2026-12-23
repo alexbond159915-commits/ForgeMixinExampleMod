@@ -50,8 +50,21 @@ public final class CircuitCheck {
             }
             check(Circuit.draw(draft,Circuit.CLEAR)==0,"Clear draft");
             check(Circuit.draw(draft,-1)==draft && Circuit.draw(draft,Circuit.PRESS)==draft,"Unexpected draw");
-            check(!c.hotEnough(c.minHeat-1) && c.hotEnough(c.minHeat),"Cold boundary");
-            check(c.hotEnough(c.maxHeat) && !c.hotEnough(c.maxHeat+1),"Hot boundary");
+            check(!c.fits(-1,0,0) && !c.fits(c.contacts,0,0),"Invalid footprint");
+            int installed=0;
+            check(c.contacts*Circuit.CHOICES<=Circuit.CELLS,"Mount action overflow");
+            check(c.missing(0,true)>0 && c.missing(0,false)>0,"Missing component type");
+            for (int pad=0;pad<c.contacts;pad++) {
+                int choice=c.footprint(pad);
+                for (int type=-1;type<=Circuit.CHOICES;type++)
+                    check(c.fits(pad,type,installed)==(type==choice),"Wrong part or orientation");
+                installed|=1<<pad;
+                check(!c.fits(pad,choice,installed),"Duplicate part");
+                check(c.missing(installed,true)+c.missing(installed,false)==c.contacts-pad-1,"Parts count");
+                check(!c.hotEnough(pad,c.start(pad)-1) && c.hotEnough(pad,c.start(pad)),"Cold boundary");
+                check(c.hotEnough(pad,c.limit(pad)) && !c.hotEnough(pad,c.limit(pad)+1),"Hot boundary");
+            }
+            check(!c.hotEnough(-1,c.minHeat),"Invalid contact");
             System.out.println(c.name()+" OK, "+c.contacts+" contacts");
         }
     }

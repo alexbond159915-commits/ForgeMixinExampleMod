@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "item": "examplemod:chip_die"
+    },
+    {
+      "item": "minecraft:redstone"
+    },
+    {
+      "item": "examplemod:copper_ingot"
+    },
+    {
+      "item": "examplemod:copper_ingot"
+    }
+  ],
+  "result": {
+    "item": "examplemod:transistor",
+    "count": 4
+  }
+}

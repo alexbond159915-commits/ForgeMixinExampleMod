@@ -16,7 +16,12 @@ public enum Technology {
     DRIVES(14,400,80,4,5,0,COMPOSITES),
     RESONANCE(14,400,80,4,5,2,COMPOSITES),
     SURVEY(16,480,96,4,6,1,DRIVES,RESONANCE),
-    MINING(20,600,128,4,7,1,SURVEY);
+    MINING(20,600,128,4,7,1,SURVEY),
+    // Columns 8-11 are the metallurgy page. Append only, preserving old world IDs.
+    DRESSING(4,160,20,1,8,1),
+    SMELTING(8,240,32,1,9,1,DRESSING),
+    REFINING(10,360,48,2,10,1,SMELTING),
+    SEMICONDUCTORS(12,420,72,3,11,1,REFINING);
 
     public static final String[] PACKS={"basic_pack","process_pack","organic_pack","precision_pack"};
     public static final Technology[] TREE=values();

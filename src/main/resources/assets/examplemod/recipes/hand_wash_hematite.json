@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "item": "examplemod:powder_hematite"
+    },
+    {
+      "item": "examplemod:powder_hematite"
+    },
+    {
+      "item": "minecraft:water_bucket"
+    }
+  ],
+  "result": {
+    "item": "examplemod:grade_hematite",
+    "count": 1
+  }
+}
