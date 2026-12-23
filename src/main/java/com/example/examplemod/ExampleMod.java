@@ -50,6 +50,7 @@ public class ExampleMod
     public static final int GUI_WORKSHOP = 3;
     public static final int GUI_PLANT = 4;
     public static final int GUI_PLAN = 5;
+    public static final int GUI_SOLDER = 6;
 
     public static final SimpleNetworkWrapper NETWORK =
             NetworkRegistry.INSTANCE.newSimpleChannel(MODID);
@@ -112,6 +113,7 @@ public class ExampleMod
         com.example.examplemod.plant.Substance.register();
         GameRegistry.registerTileEntity(com.example.examplemod.plant.TilePlant.class, new ResourceLocation(MODID, "process_unit"));
         GameRegistry.registerTileEntity(com.example.examplemod.plant.TileRegulator.class, new ResourceLocation(MODID, "air_regulator"));
+        GameRegistry.registerTileEntity(com.example.examplemod.pcb.TileSolderBench.class, new ResourceLocation(MODID, "solder_bench"));
         GameRegistry.registerTileEntity(com.example.examplemod.logistics.TileBelt.class, new ResourceLocation(MODID, "belt"));
         GameRegistry.registerWorldGenerator(new com.example.examplemod.plant.Geology(), 1);
 

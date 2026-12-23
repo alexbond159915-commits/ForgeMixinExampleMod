@@ -2,6 +2,8 @@ package com.example.examplemod.client;
 
 import com.example.examplemod.ExampleMod;
 import com.example.examplemod.plant.*;
+import com.example.examplemod.pcb.Circuit;
+import com.example.examplemod.pcb.TileSolderBench;
 import net.minecraft.client.resources.I18n;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.ResourceLocation;
@@ -36,6 +38,15 @@ public final class PlantTips {
         if ("steam_engine".equals(name)) info.add(I18n.format("plant.build","II",2,3,2));
         for (int i=0;i<Technology.PACKS.length;i++) if (Technology.PACKS[i].equals(name))
             info.add(I18n.format("plant.study.pack"+i));
+        if ("solder_bench".equals(name)) info.add(I18n.format("plant.build","I",1,1,1));
+        for (Circuit c:Circuit.values()) {
+            if (name.equals(c.mask) || name.equals(c.etched)) {
+                info.add(I18n.format("pcb.makes",TileSolderBench.part(c.result).getDisplayName()));
+                int done=Integer.bitCount(TileSolderBench.joints(stack,c));
+                info.add(I18n.format("pcb.cost",TileSolderBench.part(c.component).getDisplayName(),c.contacts-done));
+                if (name.equals(c.etched)) info.add(I18n.format("pcb.pads",done,c.contacts));
+            }
+        }
         String tipKey="chem.tip."+name;
         String tip=I18n.format(tipKey);
         if (!tipKey.equals(tip)) info.add(tip);

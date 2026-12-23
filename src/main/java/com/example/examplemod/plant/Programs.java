@@ -98,6 +98,8 @@ public final class Programs {
         }
 
         Run third(String name) { third = part(name); return this; }
+        public boolean reusableStencil;
+        Run stencil(String name) { reusableStencil=true; return third(name); }
         Run at(int t, int p) { temperature = t; pressure = p; return this; }
         Run input(Fluid f, int n) { feed = new FluidStack(f,n); return this; }
         Run product(Fluid f, int n) { output = new FluidStack(f,n); return this; }
@@ -200,8 +202,8 @@ public final class Programs {
         add(CHIP_FAB,"chip",100,48,"silicon_wafer","copper_wire*2","microchip*2","").input(LIQUID_NITROGEN.fluid(),50);
         add(CHIP_FAB,"control",120,40,"microchip*2","polymer","controller","");
 
-        add(ASSEMBLY_LINE,"pump",140,64,"impeller","electric_motor","water_pump","").third("machine_frame");
-        add(ASSEMBLY_LINE,"bank",160,80,"copper_plate*8","minecraft:paper*8","capacitor_bank","").third("machine_frame");
+        add(ASSEMBLY_LINE,"pump",140,64,"impeller","electric_motor","water_pump","").third("machine_frame").more("power_board");
+        add(ASSEMBLY_LINE,"bank",160,80,"copper_plate*8","minecraft:paper*8","capacitor_bank","").third("machine_frame").more("power_board");
         add(ASSEMBLY_LINE,"cable",55,64,"copper_wire*4","minecraft:paper*2","power_cable*8","").third("minecraft:slime_ball");
         add(ASSEMBLY_LINE,"tank",85,64,"iron_plate*4","copper_plate","fluid_tank","").third("machine_frame");
         add(ASSEMBLY_LINE,"motor",90,72,"coil*3","bearing*3","electric_motor*2","").third("steel_ingot*2");
@@ -210,10 +212,10 @@ public final class Programs {
         add(ASSEMBLY_LINE,"coil",55,64,"copper_wire*6","minecraft:iron_ingot*2","coil*2","").third("polymer");
 
         // The eight original keys remain available on unresearched and legacy cards.
-        add(ASSEMBLY_LINE,"magnetizer",160,96,"capacitor_bank","coil*4","magnetizer","").third("steel_ingot*4").tier(1);
-        add(ASSEMBLY_LINE,"servo",110,96,"neodymium_magnet*2","coil*2","servo_motor","").third("bearing*2").tier(2);
-        add(ASSEMBLY_LINE,"high_speed",220,128,"centrifuge","servo_motor*2","high_speed_centrifuge","").third("stainless_steel*4").tier(2);
-        add(ASSEMBLY_LINE,"pm_turbine",240,128,"steam_turbine","neodymium_magnet*4","pm_turbine","").third("coil*4").tier(2);
+        add(ASSEMBLY_LINE,"magnetizer",160,96,"capacitor_bank","coil*4","magnetizer","").third("steel_ingot*4").more("power_board").tier(1);
+        add(ASSEMBLY_LINE,"servo",110,96,"neodymium_magnet*2","coil*2","servo_motor","").third("bearing*2").more("control_board").tier(2);
+        add(ASSEMBLY_LINE,"high_speed",220,128,"centrifuge","servo_motor*2","high_speed_centrifuge","").third("stainless_steel*4").more("power_board").tier(2);
+        add(ASSEMBLY_LINE,"pm_turbine",240,128,"steam_turbine","neodymium_magnet*4","pm_turbine","").third("coil*4").more("power_board").tier(2);
 
         // A simplified rare-earth stream from the existing apatite deposits.
         add(CENTRIFUGE,"rare_earth",160,32,"grade_apatite*6","","rare_earth_concentrate","tailings*5");
@@ -267,12 +269,12 @@ public final class Programs {
                 .input(DEIONIZED_WATER.fluid(),250);
         add(PRECISION_FAB,"wafers",75,64,"silicon","activated_carbon","silicon_wafer*6","")
                 .input(DEIONIZED_WATER.fluid(),100);
-        add(ASSEMBLY_LINE,"flow_reactor",160,96,"chemical_reactor","servo_motor","flow_reactor","").third("stainless_steel*4").tier(3);
-        add(ASSEMBLY_LINE,"membrane_unit",135,96,"filter_press","ceramic_membrane","membrane_unit","").third("water_pump").tier(3);
-        add(ASSEMBLY_LINE,"polymer_reactor",210,128,"autoclave","servo_motor*2","polymer_reactor","").third("ceramic_membrane*2").more("stainless_steel*8","fluid_pipe*6","machine_frame*2").tier(4);
-        add(ASSEMBLY_LINE,"laminator",155,112,"rolling_mill","servo_motor","laminator","").third("binder_resin*2").more("steel_ingot*8","bearing*4").tier(4);
-        add(ASSEMBLY_LINE,"precision_fab",240,144,"chip_fab","dielectric_panel*4","precision_fab","").third("servo_motor*2").more("lab_glass*8","stainless_steel*12","microchip*6","ceramic_membrane*2").tier(5);
-        add(ASSEMBLY_LINE,"processor",120,128,"logic_chip*2","controller","process_controller","").third("dielectric_panel").tier(5);
+        add(ASSEMBLY_LINE,"flow_reactor",160,96,"chemical_reactor","servo_motor","flow_reactor","").third("stainless_steel*4").more("control_board").tier(3);
+        add(ASSEMBLY_LINE,"membrane_unit",135,96,"filter_press","ceramic_membrane","membrane_unit","").third("water_pump").more("control_board").tier(3);
+        add(ASSEMBLY_LINE,"polymer_reactor",210,128,"autoclave","servo_motor*2","polymer_reactor","").third("ceramic_membrane*2").more("stainless_steel*8","fluid_pipe*6","machine_frame*2","control_board").tier(4);
+        add(ASSEMBLY_LINE,"laminator",155,112,"rolling_mill","servo_motor","laminator","").third("binder_resin*2").more("steel_ingot*8","bearing*4","control_board").tier(4);
+        add(ASSEMBLY_LINE,"precision_fab",240,144,"chip_fab","dielectric_panel*4","precision_fab","").third("servo_motor*2").more("lab_glass*8","stainless_steel*12","microchip*6","ceramic_membrane*2","control_board").tier(5);
+        add(ASSEMBLY_LINE,"processor",120,128,"logic_chip*2","controller","process_controller","").third("dielectric_panel").more("precision_board").tier(5);
 
         registerOrganics();
         registerRefinery();
@@ -434,7 +436,7 @@ public final class Programs {
                 .input(LAPPING_SLURRY.fluid(),250).product(DISTILLED_WATER.fluid(),150).needs(Technology.SURVEY);
         add(ASSEMBLY_LINE,"spectral",1000,176,"survey_prism*4","encoder_disc*4","ore_scanner","")
                 .third("spectrometer").more("process_controller*2","echo_shard*4","neodymium_magnet*8",
-                        "insulated_board*4","sealed_winding*4","circuit_substrate*2").tier(10).needs(Technology.SURVEY);
+                        "insulated_board*4","sealed_winding*4","circuit_substrate*2","precision_board").tier(10).needs(Technology.SURVEY);
         add(ASSEMBLY_LINE,"drill",1600,208,"tool_billet*16","minecraft:diamond*8","drill_head","")
                 .third("titanium_ingot*12").more("gearbox*2","sealed_drive*2","polymer_seal*6",
                         "lubricant*4","stainless_steel*12","traction_belt*4").tier(10).needs(Technology.MINING);
@@ -494,17 +496,17 @@ public final class Programs {
     private static void registerRefinery() {
         // Append to keep all old template keys and numeric recipe positions stable.
         add(ASSEMBLY_LINE,"steam_turbine",180,88,"steel_ingot*8","impeller*2","steam_turbine","")
-                .third("electric_motor*2").more("machine_frame","coil*4","bearing*4").tier(1);
+                .third("electric_motor*2").more("machine_frame","coil*4","bearing*4","power_board").tier(1);
         add(ASSEMBLY_LINE,"fractionator",240,96,"distiller","stainless_steel*8","fractionator","")
-                .third("machine_frame*2").more("electric_motor*2","steel_ingot*6","fluid_pipe*6","lab_glass*2").tier(3);
+                .third("machine_frame*2").more("electric_motor*2","steel_ingot*6","fluid_pipe*6","lab_glass*2","control_board").tier(3);
         add(ASSEMBLY_LINE,"air_separator",220,96,"compressor","filter_press","air_separator","")
-                .third("steel_ingot*8").more("electric_motor*2","machine_frame*2","fluid_pipe*4","bearing*4").tier(3);
+                .third("steel_ingot*8").more("electric_motor*2","machine_frame*2","fluid_pipe*4","bearing*4","power_board").tier(3);
         add(ASSEMBLY_LINE,"autoclave",280,112,"fluid_tank*2","stainless_steel*8","autoclave","")
-                .third("machine_frame*2").more("electric_motor*2","steel_ingot*6","copper_plate*8","fluid_pipe*4").tier(3);
+                .third("machine_frame*2").more("electric_motor*2","steel_ingot*6","copper_plate*8","fluid_pipe*4","control_board").tier(3);
         add(ASSEMBLY_LINE,"chip_fab",320,128,"silicon*4","lab_glass*6","chip_fab","")
-                .third("stainless_steel*8").more("servo_motor*2","machine_frame*2","copper_wire*16","ceramic_membrane*2").tier(4);
+                .third("stainless_steel*8").more("servo_motor*2","machine_frame*2","copper_wire*16","ceramic_membrane*2","control_board").tier(4);
         add(ASSEMBLY_LINE,"cryocooler",320,128,"air_separator","heat_exchanger*2","cryocooler","")
-                .third("stainless_steel*10").more("servo_motor*2","machine_frame*2","copper_plate*16","fluid_pipe*8").tier(4);
+                .third("stainless_steel*10").more("servo_motor*2","machine_frame*2","copper_plate*16","fluid_pipe*8","power_board").tier(4);
 
         add(ASSEMBLY_LINE,"pumpjack",1200,192,"steel_ingot*48","stainless_steel*32","pumpjack","")
                 .third("titanium_ingot*12").more("machine_frame*8","sealed_drive*2","process_controller*2",
@@ -603,9 +605,19 @@ public final class Programs {
                 .input(ALKYD_VARNISH.fluid(),400).at(355,101);
         add(ASSEMBLY_LINE,"agitator_head",180,96,"servo_motor","impeller*2","agitator_head","").third("stainless_steel*2").tier(6);
         add(ASSEMBLY_LINE,"hydrolysis_reactor",240,112,"autoclave","process_controller","hydrolysis_reactor","").third("titanium_ingot*4").more("stainless_steel*14","fluid_pipe*8","heat_exchanger","machine_frame*3").tier(6);
-        add(ASSEMBLY_LINE,"stirred_reactor",200,96,"chemical_mixer","logic_chip*2","stirred_reactor","").third("stainless_steel*4").more("bearing*8","fluid_pipe*8","machine_frame*3").tier(6);
+        add(ASSEMBLY_LINE,"stirred_reactor",200,96,"chemical_mixer","logic_chip*2","stirred_reactor","").third("stainless_steel*4").more("bearing*8","fluid_pipe*8","machine_frame*3","precision_board").tier(6);
         add(ASSEMBLY_LINE,"reflux_head",180,96,"heat_exchanger","lab_glass*2","reflux_head","").third("copper_plate*4").tier(7);
         add(ASSEMBLY_LINE,"polycondenser",250,120,"polymer_reactor","process_controller","polycondenser","").third("titanium_ingot*4").more("stainless_steel*16","heat_exchanger*2","logic_chip*6","fluid_pipe*12","machine_frame*4").tier(7);
         add(ASSEMBLY_LINE,"sealed_drive",160,96,"servo_motor","sealed_winding*2","sealed_drive","").third("polyester_sheet*2").tier(7);
+
+        // Append modes to preserve existing program indices and template keys.
+        add(ASSEMBLY_LINE,"pcb_chip",240,64,"copper_clad*4","chip_die*4","microchip*4","")
+                .stencil("chip_mask").more("etching_gel*4","solder*8");
+        add(ASSEMBLY_LINE,"pcb_power",320,72,"copper_clad*4","microchip*4","power_board*4","")
+                .stencil("power_mask").more("etching_gel*4","solder*16");
+        add(ASSEMBLY_LINE,"pcb_control",400,80,"copper_clad*4","microchip*4","control_board*4","")
+                .stencil("control_mask").more("etching_gel*4","solder*24");
+        add(ASSEMBLY_LINE,"pcb_precision",560,128,"copper_clad*4","logic_chip*4","precision_board*4","")
+                .stencil("precision_mask").more("etching_gel*4","solder*32").tier(6);
     }
 }

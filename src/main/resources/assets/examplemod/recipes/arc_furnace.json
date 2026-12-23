@@ -1,7 +1,7 @@
 {
   "type": "minecraft:crafting_shaped",
   "pattern": [
-    "ABA",
+    "ABX",
     "MFM",
     "APA"
   ],
@@ -20,6 +20,9 @@
     },
     "P": {
       "item": "minecraft:brick"
+    },
+    "X": {
+      "item": "examplemod:power_board"
     }
   },
   "result": {

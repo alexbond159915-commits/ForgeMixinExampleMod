@@ -1,6 +1,8 @@
 package com.example.examplemod.client;
 
 import com.example.examplemod.ExampleMod;
+import com.example.examplemod.pcb.SolderContainer;
+import com.example.examplemod.pcb.TileSolderBench;
 import com.example.examplemod.plant.PlantContainer;
 import com.example.examplemod.plant.PlanContainer;
 import net.minecraft.util.EnumHand;
@@ -28,6 +30,8 @@ public class GuiHandler implements IGuiHandler {
             return plan.canInteractWith(player)?plan:null;
         }
         TileEntity tile = world.getTileEntity(new BlockPos(x, y, z));
+        if (id == ExampleMod.GUI_SOLDER && tile instanceof TileSolderBench)
+            return new SolderContainer(player.inventory, (TileSolderBench) tile);
         if (id == ExampleMod.GUI_MUFFLE_FURNACE && tile instanceof TileEntityMuffleFurnace)
             return new ContainerMuffleFurnace(player.inventory, (TileEntityMuffleFurnace) tile);
         if (id == ExampleMod.GUI_PLANT && tile instanceof TilePlant)
@@ -40,6 +44,8 @@ public class GuiHandler implements IGuiHandler {
         if (id==ExampleMod.GUI_PLAN)
             return new GuiAssemblyPlan(new PlanContainer(player,x==0?EnumHand.MAIN_HAND:EnumHand.OFF_HAND));
         TileEntity tile = world.getTileEntity(new BlockPos(x, y, z));
+        if (id == ExampleMod.GUI_SOLDER && tile instanceof TileSolderBench)
+            return new GuiSolderBench(new SolderContainer(player.inventory, (TileSolderBench) tile));
         if (id == ExampleMod.GUI_MUFFLE_FURNACE && tile instanceof TileEntityMuffleFurnace)
             return new GuiMuffleFurnace(player.inventory, (TileEntityMuffleFurnace) tile);
         if (id == ExampleMod.GUI_PLANT && tile instanceof TilePlant)

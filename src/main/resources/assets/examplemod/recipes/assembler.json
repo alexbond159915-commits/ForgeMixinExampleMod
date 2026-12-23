@@ -2,7 +2,7 @@
   "type": "minecraft:crafting_shaped",
   "pattern": [
     "PWP",
-    "MRM",
+    "MXM",
     " F "
   ],
   "key": {
@@ -15,11 +15,11 @@
     "M": {
       "item": "examplemod:electric_motor"
     },
-    "R": {
-      "item": "minecraft:redstone"
-    },
     "F": {
       "item": "examplemod:machine_frame"
+    },
+    "X": {
+      "item": "examplemod:microchip"
     }
   },
   "result": {

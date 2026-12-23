@@ -3,7 +3,7 @@
   "pattern": [
     "PBP",
     "GMG",
-    " F "
+    "XF "
   ],
   "key": {
     "P": {
@@ -20,6 +20,9 @@
     },
     "F": {
       "item": "examplemod:machine_frame"
+    },
+    "X": {
+      "item": "examplemod:microchip"
     }
   },
   "result": {

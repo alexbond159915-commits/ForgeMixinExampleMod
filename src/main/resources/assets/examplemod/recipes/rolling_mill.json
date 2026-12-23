@@ -2,7 +2,7 @@
   "type": "minecraft:crafting_shaped",
   "pattern": [
     "IGI",
-    "IMI",
+    "XMI",
     "IGI"
   ],
   "key": {
@@ -14,6 +14,9 @@
     },
     "M": {
       "item": "examplemod:electric_motor"
+    },
+    "X": {
+      "item": "examplemod:microchip"
     }
   },
   "result": {

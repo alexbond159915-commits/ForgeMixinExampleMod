@@ -2,7 +2,7 @@
   "type": "minecraft:crafting_shaped",
   "pattern": [
     "SMS",
-    "ACA",
+    "AXA",
     "SFS"
   ],
   "key": {
@@ -15,11 +15,11 @@
     "A": {
       "item": "examplemod:assembler"
     },
-    "C": {
-      "item": "examplemod:coil"
-    },
     "F": {
       "item": "examplemod:assembly_frame"
+    },
+    "X": {
+      "item": "examplemod:control_board"
     }
   },
   "result": {

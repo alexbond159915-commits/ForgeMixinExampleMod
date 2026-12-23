@@ -168,6 +168,7 @@ public final class GuiAssemblyPlan extends GuiContainer {
             ItemStack s=r.ingredient(Programs.inputSlot(i));
             if (!s.isEmpty()) tip.add("  "+s.getCount()+" x "+s.getDisplayName());
         }
+        if (r.reusableStencil) tip.add(I18n.format("pcb.keep"));
         tip.add(tr("cost",r.ticks,r.cost,r.ticks*r.cost));
         if (r.requires!=null) tip.add(I18n.format("plant.mine.topic")+" "+I18n.format("plant.tech."+r.requires.id));
         if (r.tier>data.tier()) {

@@ -1,7 +1,7 @@
 {
   "type": "minecraft:crafting_shaped",
   "pattern": [
-    "ABA",
+    "ABX",
     "MFM",
     "APA"
   ],
@@ -20,6 +20,9 @@
     },
     "P": {
       "item": "examplemod:fluid_tank"
+    },
+    "X": {
+      "item": "examplemod:control_board"
     }
   },
   "result": {

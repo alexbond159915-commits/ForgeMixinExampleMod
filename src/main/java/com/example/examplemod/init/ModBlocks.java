@@ -30,6 +30,8 @@ public final class ModBlocks
     public static final List<Block> ALL_BLOCKS =
             new ArrayList<Block>();
 
+    public static final Block SOLDER_BENCH = new com.example.examplemod.pcb.BlockSolderBench();
+
     public static final Block MUFFLE_FURNACE =
             new BlockMuffleFurnace();
 

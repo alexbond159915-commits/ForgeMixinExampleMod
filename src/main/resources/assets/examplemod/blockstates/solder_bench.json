@@ -1,0 +1,20 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "examplemod:solder_bench",
+      "y": 0
+    },
+    "facing=east": {
+      "model": "examplemod:solder_bench",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "examplemod:solder_bench",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "examplemod:solder_bench",
+      "y": 270
+    }
+  }
+}

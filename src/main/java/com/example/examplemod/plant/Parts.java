@@ -2,11 +2,18 @@ package com.example.examplemod.plant;
 
 import com.example.examplemod.ExampleMod;
 import com.example.examplemod.item.ItemBase;
+import com.example.examplemod.pcb.Circuit;
+import com.example.examplemod.pcb.SolderingIron;
 
 public final class Parts {
     private Parts() {}
 
     public static void register() {
+        new SolderingIron();
+        for (Circuit circuit : Circuit.values()) {
+            new ItemBase(circuit.mask, ExampleMod.MACHINES_TAB).setMaxStackSize(1);
+            new ItemBase(circuit.etched, ExampleMod.MACHINES_TAB).setMaxStackSize(1);
+        }
         for (Mineral mineral : Mineral.values()) {
             for (String prefix : new String[]{"", "crushed_", "powder_", "grade_"})
                 new ItemBase(prefix + mineral.id, ExampleMod.CREATIVE_TAB);
@@ -45,6 +52,8 @@ public final class Parts {
                 "lubricant",
                 "silicon",
                 "silicon_wafer",
+                "copper_clad", "etching_gel", "solder", "chip_die",
+                "power_board", "control_board", "precision_board",
                 "microchip",
                 "controller",
                 "catalyst",

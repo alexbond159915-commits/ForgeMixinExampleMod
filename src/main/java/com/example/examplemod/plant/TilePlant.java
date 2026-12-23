@@ -547,7 +547,8 @@ public final class TilePlant extends TileEntity implements ITickable {
             if (kind==PUMPJACK && !OilField.draw(world,pos,r.output.amount)) return DRY;
             for (int i=0;i<3+r.extraCount();i++) {
                 int input=Programs.inputSlot(i);
-                consume(input,r.ingredient(input));
+                // The stencil is checked like any other input, but stays in the third feed slot.
+                if (i!=2 || !r.reusableStencil) consume(input,r.ingredient(input));
             }
             if (r.feed!=null) feed.drain(r.feed.amount,true);
             if (r.cofeed!=null) aux.drain(r.cofeed.amount,true);
