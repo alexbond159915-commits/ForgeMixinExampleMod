@@ -1,7 +1,8 @@
 package com.example.examplemod.client;
 
 import com.example.examplemod.ExampleMod;
-import com.example.examplemod.client.model.SteamEngineModel;
+import com.example.examplemod.client.model.PlantHousing;
+import com.example.examplemod.client.model.MachinePorts;
 import com.example.examplemod.client.model.RefineryModel;
 import com.example.examplemod.client.model.AssemblyLineModel;
 import com.example.examplemod.client.model.ReactionVesselModel;
@@ -20,16 +21,11 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 import org.lwjgl.opengl.GL11;
-import java.io.IOException;
-import java.util.List;
-import java.util.Map;
 
 @SideOnly(Side.CLIENT)
 public final class PlantRenderer extends TileEntitySpecialRenderer<TilePlant> {
     private static final ResourceLocation ATLAS=new ResourceLocation(ExampleMod.MODID,"textures/plant/running.png");
-    private static final ResourceLocation MODEL=new ResourceLocation(ExampleMod.MODID,"models/machines/plant.obj");
     private static final ResourceLocation METAL=new ResourceLocation(ExampleMod.MODID,"textures/blocks/steam_engine_materials.png");
-    private Map<String,List<float[]>> mesh;
 
     private static int row(Plant p) {
         switch (p) {
@@ -75,11 +71,10 @@ public final class PlantRenderer extends TileEntitySpecialRenderer<TilePlant> {
         Plant p=te.kind();
         int row=te.active()?row(p):-1;
         AssemblyStructure line=te.assemblyStructure();
-        boolean column=p.stages>0 && te.formed();
+        boolean shell=te.hasShell();
         boolean pulse=p==Plant.MAGNETIZER && te.active();
-        boolean vessel=p.windowed() && te.formed();
-        boolean drive=p!=Plant.ASSEMBLY_LINE && p.mechanicalDrive() && te.formed();
-        if (!drive && row<0 && !pulse && !column && !vessel && line==AssemblyStructure.NONE) return;
+        boolean vessel=p.windowed() && shell;
+        boolean drive=p.mechanicalDrive() && shell;
         EnumFacing front=te.facing();
         boolean lit=GL11.glIsEnabled(GL11.GL_LIGHTING);
         boolean cull=GL11.glIsEnabled(GL11.GL_CULL_FACE);
@@ -94,14 +89,24 @@ public final class PlantRenderer extends TileEntitySpecialRenderer<TilePlant> {
                 default: break;
             }
             BlockPos air=te.getPos().offset(front);
-            if (te.getWorld().isBlockLoaded(air)) {
-                int light=te.getWorld().getCombinedLight(air,0);
-                OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit,light&65535,light>>>16);
+            int light=te.getWorld().isBlockLoaded(air)?te.getWorld().getCombinedLight(air,0):0;
+            int local=light&65535,sky=light>>>16;
+            if (shell || line!=AssemblyStructure.NONE) {
+                BlockPos roof=te.getPos().up(p.layout.height);
+                if (te.getWorld().isBlockLoaded(roof)) {
+                    int above=te.getWorld().getCombinedLight(roof,0);
+                    local=Math.max(local,above&65535);
+                    sky=Math.max(sky,above>>>16);
+                }
             }
+            OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit,local,sky);
             GlStateManager.disableLighting();
             GlStateManager.disableCull();
             GlStateManager.color(1,1,1,1);
             long ticks=te.getWorld().getTotalWorldTime();
+            bindTexture(METAL);
+            if (shell) PlantHousing.render(p,te.drivePosition(partial));
+            MachinePorts.of(p).draw(shell);
             if (vessel) ReactionVesselModel.render(te,partial);
             if (pulse || (p.organicReactor() && te.active())) pulseMeter(ticks,partial);
             if (row>=0) {
@@ -126,14 +131,6 @@ public final class PlantRenderer extends TileEntitySpecialRenderer<TilePlant> {
                 GlStateManager.rotate(180,0,1,0);
                 if (compact) GlStateManager.scale(2F/3F,1F,1F);
                 AssemblyLineModel.render(te.drivePosition(partial));
-            } else if (column) {
-                bindTexture(METAL);
-                GlStateManager.translate(.5,0,-.5);
-                GlStateManager.rotate(180,0,1,0);
-                for (int i=0;i<p.stages;i++) {
-                    part("Column");
-                    GlStateManager.translate(0,1,0);
-                }
             }
         } finally {
             OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit,oldX,oldY);
@@ -173,20 +170,5 @@ public final class PlantRenderer extends TileEntitySpecialRenderer<TilePlant> {
 
     private static void vertex(BufferBuilder b,double x,double y,double u,double v) {
         b.pos(x,y,-.502).tex(u,v).color(.84F,.84F,.84F,1F).endVertex();
-    }
-
-    private void part(String name) {
-        if (mesh==null) {
-            try { mesh=SteamEngineModel.parseModel(MODEL); }
-            catch (IOException e) { throw new IllegalStateException("Cannot load "+MODEL,e); }
-        }
-        Tessellator t=Tessellator.getInstance();
-        BufferBuilder b=t.getBuffer();
-        b.begin(GL11.GL_TRIANGLES,DefaultVertexFormats.POSITION_TEX_COLOR);
-        for (float[] v:mesh.get(name)) {
-            float l=.76F+.16F*v[6]+.09F*v[7];
-            b.pos(v[0],v[1],v[2]).tex(v[3],v[4]).color(l,l,l,1F).endVertex();
-        }
-        t.draw();
     }
 }

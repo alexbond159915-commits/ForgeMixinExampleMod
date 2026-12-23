@@ -4,7 +4,11 @@ import com.example.examplemod.fluid.DirectionalFluidHandler;
 import com.example.examplemod.fluid.ModFluidTank;
 import com.example.examplemod.plant.PlantPhysics.Lining;
 import com.example.examplemod.plant.Programs.Run;
+import net.minecraft.block.Block;
 import net.minecraft.block.state.IBlockState;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.Map;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.network.NetworkManager;
@@ -45,6 +49,7 @@ public final class TilePlant extends TileEntity implements ITickable {
     private int lastVisualMode=-1;
     private AssemblyStructure visibleStructure;
     private EnumFacing visibleFacing;
+    private volatile Map<BlockPos,Block> covered=Collections.emptyMap();
     private int inletK=573;
 
     // Equivalent exposed surface of the hot-steam component. Ceramic
@@ -139,7 +144,7 @@ public final class TilePlant extends TileEntity implements ITickable {
     }
     @net.minecraftforge.fml.relauncher.SideOnly(net.minecraftforge.fml.relauncher.Side.CLIENT)
     @Override public net.minecraft.util.math.AxisAlignedBB getRenderBoundingBox() {
-        return new net.minecraft.util.math.AxisAlignedBB(pos.add(-3,0,-3),pos.add(4,8,4));
+        return new net.minecraft.util.math.AxisAlignedBB(pos.add(-3,-1,-3),pos.add(4,8,4));
     }
     public Plant kind() { return kind; }
     private boolean studying() { return kind==LAB_BENCH && slot(5).getItem() instanceof AssemblyPlan; }
@@ -265,6 +270,39 @@ public final class TilePlant extends TileEntity implements ITickable {
 
     public boolean formed() { return structureProblem()==0; }
 
+    public boolean hasShell() { return !covered.isEmpty(); }
+    boolean covers(BlockPos at,Block block) { return covered.get(at)==block; }
+
+    private void updateShell(EnumFacing front) {
+        if (visibleFacing==front) return;
+        visibleFacing=front;
+        Map<BlockPos,Block> parts=new HashMap<>();
+        if (front!=null) {
+            for (MachineLayout.Cell cell:kind.layout.cells) {
+                if (cell.symbol=='C' || cell.symbol=='!') continue;
+                Block block=MachineLayout.part(cell.symbol);
+                if (block instanceof BlockReactorPart) parts.put(cell.at(pos,front),block);
+            }
+        }
+        covered=parts;
+        int r=Math.max(kind.layout.width/2,kind.layout.depth-1);
+        world.markBlockRangeForRenderUpdate(pos.add(-r,0,-r),pos.add(r,kind.layout.height-1,r));
+    }
+
+    private void releaseShell() {
+        if (world!=null && world.isRemote && hasShell()) updateShell(null);
+    }
+
+    @Override public void invalidate() {
+        releaseShell();
+        super.invalidate();
+    }
+
+    @Override public void onChunkUnload() {
+        releaseShell();
+        super.onChunkUnload();
+    }
+
     private TileRegulator regulator() { return kind.layout.inlet(world,pos,facing()); }
     public int airStored() {
         TileRegulator inlet=regulator();
@@ -297,8 +335,10 @@ public final class TilePlant extends TileEntity implements ITickable {
                     visibleFacing=front;
                     world.markBlockRangeForRenderUpdate(pos.add(-1,0,-1),pos.add(1,1,1));
                 }
+            } else if (kind.layout.tier>1) {
+                updateShell(formed()?facing():null);
             }
-            if (kind.mechanicalDrive() && active) driveTick=(driveTick+1)&255;
+            if (active && (kind.mechanicalDrive() || hasShell())) driveTick=(driveTick+1)&255;
             return;
         }
         time++;

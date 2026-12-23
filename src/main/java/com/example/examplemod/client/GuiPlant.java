@@ -1,6 +1,7 @@
 package com.example.examplemod.client;
 
 import com.example.examplemod.plant.*;
+import com.example.examplemod.client.model.MachinePorts;
 import com.example.examplemod.plant.Programs.Run;
 import net.minecraft.client.gui.GuiButton;
 import net.minecraft.client.gui.inventory.GuiContainer;
@@ -219,8 +220,31 @@ public final class GuiPlant extends GuiContainer {
         text(firstDone?tr("studyReady"):tr("state."+v(STATE)),10,115,timed?181:227,
                 v(STATE)==TilePlant.RUN || firstDone ? 0x8DE4A8 : GOLD);
         if (timed) text(clock(remaining(false)),199,115,39,v(STATE)==TilePlant.RUN?BLUE:GREY);
+        drawRect(8,134,37,147,0xFF123C43);
+        text("I/O",13,136,23,BLUE);
         text(I18n.format("container.inventory"),43,136,kind.dualFeed()?74:132,GREY);
     }
+    private void ports(List<String> tip) {
+        MachinePorts ports=MachinePorts.of(kind);
+        tip.add(tr("io.title"));
+        if (ports.feed) tip.add("\u00a7b"+tr(ports.alternate?"io.both":"io.a"));
+        if (ports.second) tip.add("\u00a79"+tr("io.b"));
+        if (ports.water) tip.add("\u00a7b"+tr("io.water"));
+        if (kind.layout.pneumatic()) tip.add("\u00a7d"+tr("io.air"));
+        if (ports.bottom) tip.add("\u00a76"+tr(kind==Plant.PUMPJACK?"io.oil":"io.out"));
+        if (ports.residue) tip.add("\u00a76"+tr("io.side"));
+        if (!kind.passive()) {
+            String id=kind.generator()?"send":kind.relay()?"relay":kind==Plant.BATTERY_RACK?"storage":"power";
+            tip.add("\u00a7e"+tr("io."+id));
+        }
+        if (ports.itemsIn || ports.itemsOut) {
+            String id=!ports.itemsIn?"take":!ports.itemsOut?"give":"items";
+            tip.add("\u00a7a"+tr("io."+id));
+        }
+        if (kind==Plant.POLYCONDENSER) tip.add(tr("io.pump"));
+        if (tip.size()==1) tip.add(tr("io.none"));
+    }
+
     // A read-only hover panel uses the same relative coordinates as the server checks.
     private void drawPlan() {
         MachineLayout layout=kind==Plant.ASSEMBLY_LINE && data.unit.assemblyStructure()==AssemblyStructure.COMPACT
@@ -287,8 +311,13 @@ public final class GuiPlant extends GuiContainer {
             drawPlan();
             return;
         }
-        renderHoveredToolTip(x,y);
         List<String> tip=new ArrayList<>();
+        if (isPointInRegion(8,134,29,13,x,y)) {
+            ports(tip);
+            drawHoveringText(tip,x,y);
+            return;
+        }
+        renderHoveredToolTip(x,y);
         for (int i=0;i<data.machineSlots;i++) {
             Slot s=inventorySlots.getSlot(i);
             if (s.getHasStack() || !isPointInRegion(s.xPos,s.yPos,16,16,x,y)) continue;

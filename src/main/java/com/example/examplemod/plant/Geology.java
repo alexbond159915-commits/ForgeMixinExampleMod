@@ -1,7 +1,6 @@
 package com.example.examplemod.plant;
 
 import com.example.examplemod.ExampleMod;
-import com.example.examplemod.block.BlockBase;
 import com.example.examplemod.block.BlockOreBase;
 import com.example.examplemod.block.BlockPowerCable;
 import com.example.examplemod.init.ModBlocks;
@@ -33,25 +32,25 @@ public final class Geology implements IWorldGenerator {
                 () -> Item.getByNameOrId(ExampleMod.MODID + ":borax")).setSoundType(SoundType.STONE).setHardness(3F);
         borax.setHarvestLevel("pickaxe", 1);
         for (Plant kind : Plant.values()) kind.block = kind==Plant.ASSEMBLY_LINE ? new BlockAssemblyLine() : new BlockPlant(kind);
-        stage = new BlockBase(Material.IRON, "tower_stage", ExampleMod.MACHINES_TAB)
+        stage=new BlockReactorPart("tower_stage", 'T')
                 .setSoundType(SoundType.METAL).setHardness(3F).setResistance(6F);
         stage.setHarvestLevel("pickaxe", 1);
         frame = new BlockAssemblyFrame()
                 .setSoundType(SoundType.METAL).setHardness(4F).setResistance(6F);
         frame.setHarvestLevel("pickaxe", 1);
         aluminiumCable = new BlockPowerCable("aluminium_cable");
-        window=new BlockReactorPart("sight_vessel");
-        shell=new BlockReactorPart("pressure_shell");
-        jacket=new BlockReactorPart("thermal_jacket");
-        agitator=new BlockReactorPart("agitator_head");
-        reflux=new BlockReactorPart("reflux_head");
-        skid=new BlockReactorPart("oil_skid");
-        trestle=new BlockReactorPart("pump_trestle");
-        tray=new BlockReactorPart("column_tray");
-        bed=new BlockReactorPart("plant_bed");
-        fins=new BlockReactorPart("cooling_bank");
-        piston=new BlockReactorPart("compressor_head");
-        receiver=new BlockReactorPart("air_receiver");
+        window=new BlockReactorPart("sight_vessel", 'G');
+        shell=new BlockReactorPart("pressure_shell", 'O');
+        jacket=new BlockReactorPart("thermal_jacket", 'J');
+        agitator=new BlockReactorPart("agitator_head", 'A');
+        reflux=new BlockReactorPart("reflux_head", 'R');
+        skid=new BlockReactorPart("oil_skid", 'S');
+        trestle=new BlockReactorPart("pump_trestle", 'U');
+        tray=new BlockReactorPart("column_tray", 'L');
+        bed=new BlockReactorPart("plant_bed", 'B');
+        fins=new BlockReactorPart("cooling_bank", 'H');
+        piston=new BlockReactorPart("compressor_head", 'K');
+        receiver=new BlockReactorPart("air_receiver", 'V');
         joint=new BlockWeldJoint();
         regulator=new BlockRegulator();
     }

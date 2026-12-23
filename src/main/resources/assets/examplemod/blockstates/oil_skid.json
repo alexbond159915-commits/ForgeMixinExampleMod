@@ -1,7 +1,10 @@
 {
   "variants": {
-    "normal": {
+    "assembled=false": {
       "model": "examplemod:oil_skid"
+    },
+    "assembled=true": {
+      "model": "examplemod:assembly_empty"
     }
   }
 }

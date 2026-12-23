@@ -1,6 +1,9 @@
 package com.example.examplemod.client;
 
+import com.example.examplemod.ExampleMod;
+import com.example.examplemod.client.model.MachinePorts;
 import com.example.examplemod.client.model.SteamEngineModel;
+import net.minecraft.util.ResourceLocation;
 import com.example.examplemod.tileentity.TileEntitySteamEngine;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.OpenGlHelper;
@@ -14,6 +17,8 @@ import net.minecraftforge.fml.relauncher.SideOnly;
 public final class SteamEngineTileRenderer
         extends TileEntitySpecialRenderer<TileEntitySteamEngine>
 {
+    private static final ResourceLocation METAL=new ResourceLocation(ExampleMod.MODID,"textures/blocks/steam_engine_materials.png");
+
     @Override
     public void render(TileEntitySteamEngine engine,
                        double x, double y, double z,
@@ -39,6 +44,9 @@ public final class SteamEngineTileRenderer
         }
         float angle = engine.lastRotor + delta * partialTicks;
 
+        float oldX=OpenGlHelper.lastBrightnessX,oldY=OpenGlHelper.lastBrightnessY;
+        boolean lit=GL11.glIsEnabled(GL11.GL_LIGHTING);
+        boolean cull=GL11.glIsEnabled(GL11.GL_CULL_FACE);
         GlStateManager.pushMatrix();
         try
         {
@@ -105,14 +113,18 @@ public final class SteamEngineTileRenderer
             GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
             // OBJ (length, height, axle) -> (axle - 1.5, height - 0.5,
             // 0.5 - length). The rear panel therefore lands at depth 2.
-            GlStateManager.translate(-1.5D, -0.5D, 0.5D);
+            GlStateManager.translate(0, -0.5D, 0);
+            bindTexture(METAL);
+            MachinePorts.steamEngine();
+            GlStateManager.translate(-1.5D, 0, 0.5D);
             GlStateManager.rotate(90F, 0F, 1F, 0F);
             SteamEngineModel.INSTANCE.render(angle);
         }
         finally
         {
-            GlStateManager.enableCull();
-            GlStateManager.enableLighting();
+            OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit,oldX,oldY);
+            if (cull) GlStateManager.enableCull();
+            if (lit) GlStateManager.enableLighting();
             GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
             GlStateManager.popMatrix();
         }

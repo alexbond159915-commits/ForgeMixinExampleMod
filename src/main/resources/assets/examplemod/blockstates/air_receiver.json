@@ -1,7 +1,10 @@
 {
   "variants": {
-    "normal": {
+    "assembled=false": {
       "model": "examplemod:air_receiver"
+    },
+    "assembled=true": {
+      "model": "examplemod:assembly_empty"
     }
   }
 }

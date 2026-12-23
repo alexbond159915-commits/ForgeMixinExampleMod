@@ -1,7 +1,10 @@
 {
   "variants": {
-    "normal": {
+    "assembled=false": {
       "model": "examplemod:compressor_head"
+    },
+    "assembled=true": {
+      "model": "examplemod:assembly_empty"
     }
   }
 }
