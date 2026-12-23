@@ -57,7 +57,10 @@ public enum Substance {
     TRIACETIN(0xFFE4DBAF, 298, 1160, 1700),
     PVA_SOLUTION(0xFF9ACED8, 320, 1030, 2800),
     SILICA_SOL(0xFFACBDEB, 305, 1140, 1250),
-    HYBRID_COATING(0xFF819EA8, 315, 1190, 4200);
+    HYBRID_COATING(0xFF819EA8, 315, 1190, 4200),
+    ECHO_FLUX(0xFF46CDCC, 293, 1100, 1550),
+    PHASE_GEL(0xFFAA69DB, 293, 1190, 4500),
+    LAPPING_SLURRY(0xFFCCDBD9, 300, 1370, 2700);
 
     public final String id = name().toLowerCase(Locale.ROOT);
     public final int color, kelvin, density, viscosity;

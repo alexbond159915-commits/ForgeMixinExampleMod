@@ -14,6 +14,8 @@ public enum MachineLayout {
     SINGLE(1, "C"),
     RACK(2, "C", "B"),
     BENCH(2, "BCB"),
+    GANTRY(5,"B.C.B W!!!W B!!!B BBBBB","B...B .!!!. .!!!. B...B",
+            "B...B .!!!. .!!!. B...B","BBBBB B!!!B B!!!B BBBBB"),
     LAB(2, "BCB", "BBB"),
     COLUMN(2, "C", "T"),
     COOLED(2, "C", "H"),
@@ -145,6 +147,8 @@ public enum MachineLayout {
                 return cell.symbol=='T'?TilePlant.TOWER:TilePlant.MISSING;
             if (cell.symbol=='W' && !state.getValue(BlockWeldJoint.WELDED)) return TilePlant.WELD;
         }
+        if (this==GANTRY) for (Cell cell:cells)
+            if (cell.symbol=='!' && !matches(world,cell.at(pos,front),'!')) return Quarry.CLEARANCE;
         return 0;
     }
 

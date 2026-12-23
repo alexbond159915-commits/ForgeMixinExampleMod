@@ -47,6 +47,13 @@ public final class TilePlant extends TileEntity implements ITickable {
     private int driveTick;
     // Unfinished work belongs to this lab. The shared ledger tracks paid sets only.
     private int[] labWork;
+    Quarry quarry;
+
+    boolean configureQuarry(int id) {
+        if (kind!=QUARRY || (enabled && id!=5) || !quarry.configure(id)) return false;
+        markDirty();
+        return true;
+    }
     private boolean reacting, charged;
     private int lastVisualMode=-1;
     private AssemblyStructure visibleStructure;
@@ -123,6 +130,7 @@ public final class TilePlant extends TileEntity implements ITickable {
         public ItemStack getStackInSlot(int slot) { return inventory.getStackInSlot(slot); }
         public int getSlotLimit(int slot) { return inventory.getSlotLimit(slot); }
         public boolean isItemValid(int slot, ItemStack s) {
+            if (kind==QUARRY) return accepts(slot,s);
             if (kind==RESEARCH_LAB) return Technology.accepts(slot,s);
             return (slot<2 || (kind==ASSEMBLY_LINE && slot!=5)) && accepts(slot,s);
         }
@@ -130,16 +138,18 @@ public final class TilePlant extends TileEntity implements ITickable {
             return isItemValid(slot,s) ? inventory.insertItem(slot,s,simulate) : s;
         }
         public ItemStack extractItem(int slot, int n, boolean simulate) {
+            if (kind==QUARRY) return slot>0 ? inventory.extractItem(slot,n,simulate) : ItemStack.EMPTY;
             if (kind==RESEARCH_LAB) return ItemStack.EMPTY;
             return slot==2 || slot==3 ? inventory.extractItem(slot,n,simulate) : ItemStack.EMPTY;
         }
     };
 
     public TilePlant() { this(JAW_CRUSHER); }
-    public TilePlant(Plant kind) { this.kind=kind; resizeInventory(); }
+    public TilePlant(Plant kind) { this.kind=kind; enabled=kind!=QUARRY; resizeInventory(); }
 
-    private int slotCount() { return kind==RESEARCH_LAB?Technology.PACKS.length:kind==ASSEMBLY_LINE ? Programs.LINE_INPUTS+3 : 6; }
+    private int slotCount() { return kind==QUARRY?Quarry.SLOTS:kind==RESEARCH_LAB?Technology.PACKS.length:kind==ASSEMBLY_LINE ? Programs.LINE_INPUTS+3 : 6; }
     private void resizeInventory() {
+        if (kind==QUARRY && quarry==null) quarry=new Quarry();
         if (kind==RESEARCH_LAB && labWork==null) labWork=new int[Technology.TREE.length];
         if (inventory.getSlots()!=slotCount()) inventory.setSize(slotCount());
     }
@@ -162,7 +172,7 @@ public final class TilePlant extends TileEntity implements ITickable {
     public int temperature() { return temperature; }
     public int pressure() { return pressure; }
     public int energy() { return energy; }
-    public int capacity() { return kind==BATTERY_RACK ? 500000 : 32000; }
+    public int capacity() { return kind==QUARRY ? Quarry.BUFFER : kind==BATTERY_RACK ? 500000 : 32000; }
     public int wear() { return wear; }
     public int powerFlow() { return lastLoad; }
     public boolean enabled() { return enabled; }
@@ -171,7 +181,7 @@ public final class TilePlant extends TileEntity implements ITickable {
     public boolean charged() { return charged; }
     public boolean programmed() { return kind!=ASSEMBLY_LINE || AssemblyPlan.permits(slot(5),index); }
     private ItemStack slot(int i) { return inventory.getStackInSlot(i); }
-    private boolean module(String name) { return kind!=RESEARCH_LAB && kind!=ASSEMBLY_LINE && Programs.is(slot(4),name); }
+    private boolean module(String name) { return kind!=QUARRY && kind!=RESEARCH_LAB && kind!=ASSEMBLY_LINE && Programs.is(slot(4),name); }
     public Run recipe() { return Programs.get(kind,program()); }
 
     private boolean unlocked() {
@@ -181,6 +191,7 @@ public final class TilePlant extends TileEntity implements ITickable {
     }
 
     public boolean accepts(int i, ItemStack s) {
+        if (kind==QUARRY) return i==0 && Programs.is(s,"pulse_charge");
         if (kind==RESEARCH_LAB) return Technology.accepts(i,s);
         if (i!=5 && !unlocked()) return false;
         if (s.isEmpty() || i<0 || i>=inventory.getSlots() || i==2 || i==3) return false;
@@ -242,7 +253,7 @@ public final class TilePlant extends TileEntity implements ITickable {
     }
 
     public boolean change(int direction) {
-        if (kind==RESEARCH_LAB) return false;
+        if (kind==QUARRY || kind==RESEARCH_LAB) return false;
         if (direction!=1 && direction!=-1) return false;
         if (kind.dualFeed() && (feed.getFluidAmount()>0 || aux.getFluidAmount()>0)) return false;
         if (kind==ASSEMBLY_LINE && !lineClear()) return false;
@@ -334,7 +345,7 @@ public final class TilePlant extends TileEntity implements ITickable {
     }
 
     public IFluidHandler port(EnumFacing face) {
-        if (face==null || kind==RESEARCH_LAB || kind.relay() || kind==ASSEMBLY_LINE || kind==BATTERY_RACK || kind==HEAT_STORE || kind==VACUUM_PUMP) return null;
+        if (face==null || kind==QUARRY || kind==RESEARCH_LAB || kind.relay() || kind==ASSEMBLY_LINE || kind==BATTERY_RACK || kind==HEAT_STORE || kind==VACUUM_PUMP) return null;
         if (face==EnumFacing.DOWN) return product;
         if (kind==PUMPJACK) return face==facing().getOpposite()?product:null;
         if (face==EnumFacing.UP) return kind==CHEMICAL_MIXER || kind==HEAT_EXCHANGER ? auxInput : null;
@@ -402,7 +413,7 @@ public final class TilePlant extends TileEntity implements ITickable {
     }
 
     private void exchangeHeat() {
-        Lining lining=Lining.find(kind==RESEARCH_LAB?ItemStack.EMPTY:slot(4));
+        Lining lining=Lining.find(kind==QUARRY || kind==RESEARCH_LAB?ItemStack.EMPTY:slot(4));
         int rate=(kind==RADIATOR || kind==COOLING_TOWER) ? 5 : 1;
         int loss=(temperature-ambient)*lining.leakage*rate/(lining.heatCapacity*1200);
         // During the hold the jacket offsets ambient losses as part of the rated FE/t.
@@ -443,6 +454,10 @@ public final class TilePlant extends TileEntity implements ITickable {
         }
         int issue=structureProblem();
         if (issue!=0) return issue;
+        if (kind==QUARRY) {
+            if (world.isBlockPowered(pos)) return REDSTONE;
+            return quarry.tick(this);
+        }
         if (kind==RESEARCH_LAB) return research();
         if (!unlocked()) return LOCKED;
         if (kind==PUMPJACK && OilField.remaining(world,pos)<recipe().output.amount) return DRY;
@@ -639,7 +654,7 @@ public final class TilePlant extends TileEntity implements ITickable {
         boolean catalyst=module("catalyst") && (kind==CHEMICAL_REACTOR || kind==AUTOCLAVE);
         return catalyst ? Math.max(1,r.ticks*2/3) : r.ticks;
     }
-    private boolean spend(int fe) {
+    boolean spend(int fe) {
         if (energy<fe) return false;
         energy-=fe;
         return true;
@@ -670,8 +685,8 @@ public final class TilePlant extends TileEntity implements ITickable {
         public boolean ac() { return kind==ALTERNATOR || kind==TRANSFORMER; }
         public boolean acceptsAC() { return kind==RECTIFIER || kind==TRANSFORMER; }
         @Override public int receiveEnergy(int n,boolean test) {
-            if (!enabled || !in || tripped || n<=0) return 0;
-            int take=Math.min(256,Math.min(n,capacity()-energy));
+            if ((!enabled && kind!=QUARRY) || !in || tripped || n<=0) return 0;
+            int take=Math.min(kind==QUARRY?Quarry.cost(9,2):256,Math.min(n,capacity()-energy));
             if (take>0 && !test) {
                 energy+=take;
                 load+=take;
@@ -714,6 +729,7 @@ public final class TilePlant extends TileEntity implements ITickable {
         super.writeToNBT(tag);
         tag.setString("Plant",kind.id);
         if (kind.mechanicalDrive()) tag.setInteger("DriveTick",driveTick);
+        if (kind==QUARRY) quarry.save(tag);
         tag.setString("Mode",recipe().key);
         tag.setInteger("Progress",progress);
         if (kind==RESEARCH_LAB) {
@@ -741,6 +757,7 @@ public final class TilePlant extends TileEntity implements ITickable {
         for (Plant p:Plant.values()) if (p.id.equals(tag.getString("Plant"))) kind=p;
         if (kind.mechanicalDrive()) driveTick=tag.getInteger("DriveTick")&255;
         resizeInventory();
+        if (kind==QUARRY) quarry.load(tag);
         if (tag.hasKey("Inventory",10)) {
             // Forge restores Size before reading slot numbers. Older lines saved only six slots.
             NBTTagCompound saved=tag.getCompoundTag("Inventory").copy();

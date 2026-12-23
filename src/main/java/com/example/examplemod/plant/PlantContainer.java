@@ -15,7 +15,8 @@ public final class PlantContainer extends Container {
     public static final int INDEX=0, READY=1, PROGRESS=2, DURATION=3, STATE=4, ENABLED=5,
             ENERGY=6, TEMP=7, PRESSURE=8, WEAR=9, FEED=10, PRODUCT=12, SIDE=14, AUX=16,
             LOAD=17, MIX=18, INLET_K=24, PRODUCTION=25, COFEED=26, RATE=28, COST=29, RESERVE=30, AIR=31,
-            BLOCKED=32, STUDIES=33, FIELDS=STUDIES+Technology.TREE.length;
+            BLOCKED=32, STUDIES=33, AREA=STUDIES+Technology.TREE.length, SPEED=AREA+1, ORE=AREA+2,
+            CURSOR=AREA+3, MINED=AREA+4, SKIPPED=AREA+5, PULSE=AREA+6, FIELDS=AREA+7;
     public static final int SELECT_STUDY=10;
     public final TilePlant unit;
     public final int machineSlots;
@@ -27,10 +28,14 @@ public final class PlantContainer extends Container {
         Arrays.fill(last,-1);
         boolean line=unit.kind()==Plant.ASSEMBLY_LINE;
         machineSlots=unit.inventory.getSlots();
-        int[] x=line?new int[machineSlots]:new int[]{13,36,140,163,59,213};
+        int[] x=line || unit.kind()==Plant.QUARRY?new int[machineSlots]:new int[]{13,36,140,163,59,213};
         int[] y=new int[machineSlots];
         Arrays.fill(y,48);
-        if (unit.kind()==Plant.RESEARCH_LAB) {
+        if (unit.kind()==Plant.QUARRY) {
+            x[0]=11;
+            for (int n=1;n<machineSlots;n++) x[n]=41+20*(n-1);
+            Arrays.fill(y,111);
+        } else if (unit.kind()==Plant.RESEARCH_LAB) {
             for (int n=0;n<machineSlots;n++) {
                 x[n]=12+23*n;
                 y[n]=94;
@@ -48,6 +53,7 @@ public final class PlantContainer extends Container {
             final int slot=i;
             addSlotToContainer(new SlotItemHandler(unit.inventory,i,x[i],y[i]) {
                 @Override public boolean isItemValid(ItemStack stack) {
+                    if (unit.kind()==Plant.QUARRY) return unit.accepts(slot,stack);
                     if (unit.kind()==Plant.RESEARCH_LAB) return Technology.accepts(slot,stack);
                     if (slot==2 || slot==3 || (values[BLOCKED]!=0 && slot!=5)) return false;
                     if (!unit.getWorld().isRemote) return unit.accepts(slot,stack);
@@ -73,6 +79,7 @@ public final class PlantContainer extends Container {
     @Override public boolean enchantItem(EntityPlayer player,int id) {
         if (!canInteractWith(player) || player.world.isRemote || player.isSpectator()) return false;
         if (id==0) { unit.toggle(); return true; }
+        if (unit.kind()==Plant.QUARRY) return unit.configureQuarry(id);
         if (unit.kind()==Plant.RESEARCH_LAB) return unit.selectStudy(id-SELECT_STUDY);
         if (id==3) return unit.unloadFeed();
         if (id==4) return unit.unloadAux();
@@ -88,6 +95,16 @@ public final class PlantContainer extends Container {
     @Override public void detectAndSendChanges() {
         super.detectAndSendChanges();
         if (unit.getWorld().isRemote || listeners.isEmpty()) return;
+        if (unit.kind()==Plant.QUARRY) {
+            Quarry q=unit.quarry;
+            values[AREA]=q.chunks;
+            values[SPEED]=q.speed;
+            values[ORE]=q.filter;
+            values[CURSOR]=q.cursor;
+            values[MINED]=q.drilled;
+            values[SKIPPED]=q.skipped;
+            values[PULSE]=q.boost;
+        }
         values[INDEX]=unit.program();
         values[READY]=unit.programmed()?1:0;
         values[PROGRESS]=unit.progress();
@@ -140,7 +157,10 @@ public final class PlantContainer extends Container {
         boolean moved=false;
         int hotbar=machineSlots+27, end=hotbar+9;
         if (index<machineSlots) moved=mergeItemStack(stack,machineSlots,end,true);
-        else if (unit.kind()==Plant.RESEARCH_LAB) {
+        else if (unit.kind()==Plant.QUARRY) {
+            if (getSlot(0).isItemValid(stack)) moved=mergeItemStack(stack,0,1,false);
+            if (!moved) moved=index<hotbar?mergeItemStack(stack,hotbar,end,false):mergeItemStack(stack,machineSlots,hotbar,false);
+        } else if (unit.kind()==Plant.RESEARCH_LAB) {
             moved=mergeItemStack(stack,0,machineSlots,false);
             if (!moved) moved=index<hotbar?mergeItemStack(stack,hotbar,end,false):mergeItemStack(stack,machineSlots,hotbar,false);
         } else {

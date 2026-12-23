@@ -12,7 +12,11 @@ public enum Technology {
     PURIFICATION(8,240,32,2,2,2,FIBRES,SORBENTS),
     ESTERS(10,300,48,3,3,0,BINDERS,PURIFICATION),
     FILMS(10,300,48,3,3,2,BINDERS,PURIFICATION),
-    COMPOSITES(12,400,64,4,4,1,ESTERS,FILMS);
+    COMPOSITES(12,400,64,4,4,1,ESTERS,FILMS),
+    DRIVES(14,400,80,4,5,0,COMPOSITES),
+    RESONANCE(14,400,80,4,5,2,COMPOSITES),
+    SURVEY(16,480,96,4,6,1,DRIVES,RESONANCE),
+    MINING(20,600,128,4,7,1,SURVEY);
 
     public static final String[] PACKS={"basic_pack","process_pack","organic_pack","precision_pack"};
     public static final Technology[] TREE=values();

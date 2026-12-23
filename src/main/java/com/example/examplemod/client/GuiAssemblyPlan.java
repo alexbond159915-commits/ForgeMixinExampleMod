@@ -31,7 +31,7 @@ public final class GuiAssemblyPlan extends GuiContainer {
     private int pageIndex() { return reading ? chapter : page; }
     // Place construction notes before the first recipes that need them.
     private static final String[] CHAPTERS={"air","guide3","guide4","welding","guide5","guide6",
-            "organics","guide7","products","guide8","guide9","guide10"};
+            "organics","guide7","products","guide8","guide9","guide10","transport","mining"};
     private static final int[] START={0,0,0,2,3,5,6,9,10,11,11};
     private int pageCount() { return reading ? CHAPTERS.length : pages; }
 
@@ -169,6 +169,7 @@ public final class GuiAssemblyPlan extends GuiContainer {
             if (!s.isEmpty()) tip.add("  "+s.getCount()+" x "+s.getDisplayName());
         }
         tip.add(tr("cost",r.ticks,r.cost,r.ticks*r.cost));
+        if (r.requires!=null) tip.add(I18n.format("plant.mine.topic")+" "+I18n.format("plant.tech."+r.requires.id));
         if (r.tier>data.tier()) {
             tip.add(tr("locked",r.tier));
             tip.add(tr("lab"));

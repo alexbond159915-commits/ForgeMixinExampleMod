@@ -1,0 +1,20 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "examplemod:conveyor",
+      "y": 0
+    },
+    "facing=east": {
+      "model": "examplemod:conveyor",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "examplemod:conveyor",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "examplemod:conveyor",
+      "y": 270
+    }
+  }
+}

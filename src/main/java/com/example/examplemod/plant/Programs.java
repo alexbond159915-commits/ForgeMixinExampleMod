@@ -278,6 +278,7 @@ public final class Programs {
         registerRefinery();
         registerFeedstocks();
         registerResearch();
+        registerMining();
 
         for (String test : new String[]{"balance","ph_meter","conductometer","spectrometer","chromatograph",
                 "mass_spec","xrf","electron_scope","test_tube","flask","beaker"})
@@ -383,6 +384,72 @@ public final class Programs {
                 .input(pure,250).needs(Technology.COMPOSITES);
     }
 
+    // Keep old indices in both the template catalogue and machine mode lists.
+    private static void registerMining() {
+        Fluid pure=DEIONIZED_WATER.fluid();
+        add(FILTER_PRESS,"webbing",240,24,"minecraft:wool*2","minecraft:string*4","belt_web*8","")
+                .input(FluidRegistry.WATER,250).product(FluidRegistry.WATER,200);
+        add(ASSEMBLY_LINE,"conveyor",120,48,"belt_web*3","bearing*2","conveyor*16","")
+                .third("iron_plate*3").more("electric_motor");
+        add(ASSEMBLY_LINE,"extractor",160,64,"conveyor*2","electric_motor","extractor*2","")
+                .third("minecraft:hopper").more("iron_gear*2","minecraft:redstone*4");
+        add(ASSEMBLY_LINE,"inserter",160,64,"conveyor*2","electric_motor","inserter*2","")
+                .third("minecraft:piston").more("iron_gear*2","minecraft:redstone*4");
+        add(ASSEMBLY_LINE,"splitter",200,80,"conveyor*3","electric_motor*2","splitter*2","")
+                .third("bearing*4").more("minecraft:comparator","copper_wire*4");
+
+        // Precision transmission: alloy, blank, finished gears and a sealed gear train.
+        add(ARC_FURNACE,"tool_billet",800,112,"steel_ingot*8","ferrochrome*2","tool_billet*8","tailings*2")
+                .at(1570,101).needs(Technology.DRIVES);
+        add(ASSEMBLY_LINE,"lapped",400,80,"tool_billet*4","grade_rock_quartz","gear_blank*4","tailings")
+                .third("lubricant").tier(7).needs(Technology.DRIVES);
+        add(PRECISION_FAB,"index_disc",400,92,"circuit_substrate","lab_glass*2","encoder_disc*4","")
+                .input(pure,250).needs(Technology.DRIVES);
+        add(ASSEMBLY_LINE,"gearbox",720,160,"gear_blank*6","iron_gear*4","gearbox","")
+                .third("bearing*6").more("lubricant*2","stainless_steel*4","encoder_disc","sealed_winding*2")
+                .tier(7).needs(Technology.DRIVES);
+        add(LAMINATOR,"cord",440,88,"filter_cloth*2","copper_wire*12","reinforced_cord*4","")
+                .input(HYBRID_COATING.fluid(),250).at(345,230).needs(Technology.DRIVES);
+        add(INDUSTRIAL_EXTRUDER,"traction",720,144,"reinforced_cord*4","synthetic_rubber*4","traction_belt*4","")
+                .at(375,480).needs(Technology.DRIVES);
+        add(ASSEMBLY_LINE,"bulk_transport",400,96,"traction_belt*2","gearbox","conveyor*64","")
+                .third("bearing*8").more("steel_ingot*6","sealed_drive").tier(10).needs(Technology.DRIVES);
+
+        // Fictional redstone resonance. The pulse is only a consumable for the drill.
+        add(CHEMICAL_MIXER,"echo",600,72,"minecraft:ender_pearl","minecraft:redstone*8","","")
+                .input(pure,500).product(ECHO_FLUX.fluid(),500).needs(Technology.RESONANCE);
+        add(CRYSTALLIZER,"shards",HOUR,80,"minecraft:glowstone_dust*4","","echo_shard*8","")
+                .input(ECHO_FLUX.fluid(),500).product(pure,400).needs(Technology.RESONANCE);
+        add(STIRRED_REACTOR,"phase",2*HOUR,112,"echo_shard*2","","","")
+                .input(ECHO_FLUX.fluid(),250).cofeed(HYBRID_COATING.fluid(),250)
+                .product(PHASE_GEL.fluid(),500).needs(Technology.RESONANCE);
+        add(LAMINATOR,"pulse_cell",540,96,"barrier_film*4","echo_shard*2","pulse_cell*8","")
+                .input(PHASE_GEL.fluid(),250).needs(Technology.RESONANCE);
+        add(ASSEMBLY_LINE,"pulse_charge",600,128,"pulse_cell*4","minecraft:redstone_block","pulse_charge*8","")
+                .third("logic_chip").more("polyester_sheet*2","minecraft:quartz*4").tier(7).needs(Technology.RESONANCE);
+
+        add(CHEMICAL_MIXER,"optics",440,96,"silica_powder*4","alumina*2","","")
+                .input(SILICA_SOL.fluid(),500).product(LAPPING_SLURRY.fluid(),500).needs(Technology.SURVEY);
+        add(PRECISION_FAB,"prism",800,120,"lab_glass*4","minecraft:diamond","survey_prism*4","")
+                .input(LAPPING_SLURRY.fluid(),250).product(DISTILLED_WATER.fluid(),150).needs(Technology.SURVEY);
+        add(ASSEMBLY_LINE,"spectral",1000,176,"survey_prism*4","encoder_disc*4","ore_scanner","")
+                .third("spectrometer").more("process_controller*2","echo_shard*4","neodymium_magnet*8",
+                        "insulated_board*4","sealed_winding*4","circuit_substrate*2").tier(10).needs(Technology.SURVEY);
+        add(ASSEMBLY_LINE,"drill",1600,208,"tool_billet*16","minecraft:diamond*8","drill_head","")
+                .third("titanium_ingot*12").more("gearbox*2","sealed_drive*2","polymer_seal*6",
+                        "lubricant*4","stainless_steel*12","traction_belt*4").tier(10).needs(Technology.MINING);
+        add(ASSEMBLY_LINE,"bridge",1400,192,"steel_ingot*48","machine_frame*8","gantry","")
+                .third("gearbox*2").more("sealed_drive*2","traction_belt*4","bearing*16","power_cable*24",
+                        "process_controller*2","titanium_ingot*8").tier(10).needs(Technology.MINING);
+        add(ASSEMBLY_LINE,"busbar",800,160,"copper_plate*32","aluminium_ingot*16","busbar*16","")
+                .third("insulated_board*4").more("polymer_seal*4","ceramic*8","stainless_steel*8")
+                .tier(10).needs(Technology.SURVEY);
+        add(ASSEMBLY_LINE,"quarry",6000,240,"gantry*2","drill_head","quarry","")
+                .third("ore_scanner*2").more("battery_rack*4","process_controller*8","sealed_drive*6",
+                        "titanium_ingot*32","stainless_steel*64","power_cable*64","conveyor*32","extractor*4",
+                        "insulated_board*16").tier(10).needs(Technology.MINING);
+    }
+
     private static void registerFeedstocks() {
         // The first gas cartridges must be obtainable before any welded machine.
         add(CHEMICAL_REACTOR,"torch_supply",360,48,"iron_plate*2","ceramic","acetylene_charge*8","")
@@ -453,9 +520,10 @@ public final class Programs {
                         "process_controller*4","polyester_sheet*8","fluid_pipe*16","heat_exchanger*2").tier(9);
         add(ASSEMBLY_LINE,"extruder",1600,208,"rolling_mill*2","laminator","industrial_extruder","")
                 .third("sealed_drive*4").more("stainless_steel*40","titanium_ingot*24","process_controller*4",
-                        "bearing*24","iron_gear*16","polystyrene*8","synthetic_rubber*4","power_cable*24").tier(10);
+                        "bearing*24","iron_gear*16","polystyrene*8","synthetic_rubber*4","power_cable*24",
+                        "gearbox*2").tier(10);
         add(ASSEMBLY_LINE,"genset",1800,224,"pm_turbine","sealed_drive*4","diesel_genset","")
-                .third("titanium_ingot*24").more("stainless_steel*48","capacitor_bank*8","bearing*24","fluid_pipe*20",
+                .third("titanium_ingot*24").more("stainless_steel*48","battery_rack*2","gearbox*4","fluid_pipe*32",
                         "polymer_seal*8","insulated_board*4","process_controller*4","sealed_winding*12","power_cable*32").tier(10);
 
         // These are abstract game batches. Each branch has a separate route for its bottom cut.

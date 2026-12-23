@@ -30,6 +30,9 @@ public final class GuiPlant extends GuiContainer {
     private final PlantContainer data;
     private final Plant kind;
     private GuiButton power, prev, next, drain, drainAux;
+    private int page;
+    private GuiButton pageButton;
+    private boolean quarry() { return kind==Plant.QUARRY; }
 
     public GuiPlant(PlantContainer container) {
         super(container);
@@ -93,7 +96,19 @@ public final class GuiPlant extends GuiContainer {
         super.initGui();
         buttonList.clear();
         power=button(0,181,5,57,"");
-        if (laboratory()) return;
+        if (laboratory()) {
+            pageButton=button(90,110,5,31,"1/2");
+            return;
+        }
+        if (quarry()) {
+            button(1,8,25,17,"<");
+            button(2,221,25,17,">");
+            button(3,8,44,17,"-");
+            button(4,102,44,17,"+");
+            button(5,124,44,43,"");
+            button(6,172,44,66,tr("mine.reset"));
+            return;
+        }
         if (!line() && kind!=Plant.PUMPJACK && !kind.relay() && kind!=Plant.BATTERY_RACK && kind!=Plant.VACUUM_PUMP && kind!=Plant.HEAT_STORE)
             drain=button(3,180,132,58,tr(kind.dualFeed()?"drainA":"drain"));
         if (kind.dualFeed()) drainAux=button(4,119,132,58,tr("drainAux"));
@@ -103,6 +118,7 @@ public final class GuiPlant extends GuiContainer {
         }
     }
     @Override protected void actionPerformed(GuiButton b) {
+        if (b==pageButton) { page=1-page; return; }
         if (b.enabled) mc.playerController.sendEnchantPacket(inventorySlots.windowId,b.id);
     }
     private void text(String s,int x,int y,int w,int color) {
@@ -115,6 +131,7 @@ public final class GuiPlant extends GuiContainer {
         if (fill>0) drawRect(x+1,y+1,x+1+fill,y+h-1,0xFF000000|c);
     }
     private ItemStack hint(int i) {
+        if (quarry()) return i==0?new ItemStack(Item.getByNameOrId(ExampleMod.MODID+":pulse_charge")):ItemStack.EMPTY;
         if (laboratory()) return new ItemStack(Item.getByNameOrId(ExampleMod.MODID+":"+Technology.PACKS[i]));
         if (v(READY)==0 || (study() && v(STATE)==TilePlant.RESEARCHED)) return ItemStack.EMPTY;
         Run r=run();
@@ -175,7 +192,7 @@ public final class GuiPlant extends GuiContainer {
     private FluidStack expected(int i) { return i==0?run().feed:i==1?run().output:i==2?run().secondary:run().cofeed; }
 
     @Override protected void drawGuiContainerForegroundLayer(int x,int y) {
-        text(I18n.format("tile.examplemod."+kind.id+".name"),12,9,129,WHITE);
+        text(I18n.format("tile.examplemod."+kind.id+".name"),12,9,laboratory()?94:129,WHITE);
         text(MachineLayout.rank(kind.layout.tier),142,9,17,BLUE);
         if (kind.layout.tier>1) {
             drawRect(161,5,179,21,0xFF226466);
@@ -186,6 +203,20 @@ public final class GuiPlant extends GuiContainer {
         text(I18n.format("container.inventory"),43,136,kind.dualFeed()?74:132,GREY);
         if (laboratory()) {
             drawStudies();
+            return;
+        }
+        if (quarry()) {
+            int area=Math.max(1,v(AREA)), speed=v(SPEED);
+            int total=Quarry.total(data.unit.getPos(),area);
+            String ore=v(ORE)==0?tr("mine.all"):new ItemStack(Quarry.ore(v(ORE))).getDisplayName();
+            text(ore,31,29,185,WHITE);
+            text(tr("mine.area")+" "+area,30,48,70,BLUE);
+            text(v(ENERGY)+" FE",10,65,112,GOLD);
+            text("-"+Quarry.cost(area,speed)+" FE/t",128,65,108,GOLD);
+            bar(9,76,228,5,v(CURSOR),total,BLUE);
+            text(v(STATE)==TilePlant.POWER?tr("mine.wait")+" "+Quarry.cost(area,speed)*20+" FE":
+                    tr("state."+v(STATE)),10,85,224,v(STATE)==TilePlant.RUN?BLUE:GOLD);
+            text(tr("mine.count")+" "+v(MINED)+"   "+tr("mine.skip")+" "+v(SKIPPED),10,98,227,WHITE);
             return;
         }
         text(title(),30,29,186,v(BLOCKED)!=0?GOLD:WHITE);
@@ -239,7 +270,8 @@ public final class GuiPlant extends GuiContainer {
     }
 
     private String studyName(Technology t) { return tr("tech."+t.id); }
-    private int studyX(Technology t) { return 9+47*t.column; }
+    private boolean shown(Technology t) { return page==0?t.column<=4:t.column>=4; }
+    private int studyX(Technology t) { return 9+(page==0?47*t.column:62*(t.column-4)); }
     private int studyY(Technology t) { return 26+13*t.row; }
     private int count(Technology t) { return v(STUDIES+t.ordinal()); }
 
@@ -251,7 +283,7 @@ public final class GuiPlant extends GuiContainer {
 
     private Technology hovered(int x,int y) {
         for (Technology t:Technology.TREE)
-            if (isPointInRegion(studyX(t),studyY(t),40,20,x,y)) return t;
+            if (shown(t) && isPointInRegion(studyX(t),studyY(t),40,20,x,y)) return t;
         return null;
     }
 
@@ -272,6 +304,7 @@ public final class GuiPlant extends GuiContainer {
         int finished=completedMask();
         Technology selected=Technology.TREE[v(INDEX)];
         for (Technology t:Technology.TREE) for (Technology parent:t.parents) {
+            if (!shown(t) || !shown(parent)) continue;
             int y=studyY(t)+10,py=studyY(parent)+10,left=studyX(parent)+40;
             int color=t.available(finished)?0xFF68C6B9:0xFF596669;
             drawRect(left,py,left+4,py+1,color);
@@ -279,6 +312,7 @@ public final class GuiPlant extends GuiContainer {
             drawRect(left+3,y,studyX(t),y+1,color);
         }
         for (Technology t:Technology.TREE) {
+            if (!shown(t)) continue;
             int x=studyX(t),y=studyY(t);
             boolean done=count(t)>=t.sets,open=t.available(finished);
             int edge=selected==t?GOLD:done?0x63D599:open?BLUE:0x54636A;
@@ -389,6 +423,11 @@ public final class GuiPlant extends GuiContainer {
     }
 
     @Override public void drawScreen(int x,int y,float p) {
+        if (laboratory()) pageButton.displayString=(page+1)+"/2";
+        if (quarry()) for (GuiButton b:buttonList) {
+            b.enabled=b.id==0 || b.id==5 || v(ENABLED)==0;
+            if (b.id==5) b.displayString="x"+(1<<v(SPEED));
+        }
         if (drain!=null) drain.enabled=v(FEED+1)>0;
         if (drainAux!=null) drainAux.enabled=v(AUX)>0;
         power.displayString=v(STATE)==TilePlant.TRIPPED?tr("reset"):I18n.format("gui.examplemod."+(v(ENABLED)==1?"stop":"start"));
@@ -409,6 +448,25 @@ public final class GuiPlant extends GuiContainer {
             return;
         }
         renderHoveredToolTip(x,y);
+        if (quarry()) {
+            if (isPointInRegion(8,24,230,58,x,y)) {
+                tip.add(tr("mine.help"));
+                tip.add(tr("mine.order"));
+                BlockPos core=data.unit.getPos();
+                int total=Quarry.total(core,Math.max(1,v(AREA)));
+                if (v(CURSOR)<total) {
+                    BlockPos target=Quarry.target(core,v(CURSOR));
+                    tip.add(tr("mine.next")+" "+target.getX()+" / "+target.getY()+" / "+target.getZ());
+                }
+                tip.add(v(CURSOR)+" / "+total+"   "+v(ENERGY)+" / "+Quarry.BUFFER+" FE");
+            } else if ((isPointInRegion(8,109,23,20,x,y) && !inventorySlots.getSlot(0).getHasStack())
+                    || isPointInRegion(8,84,230,23,x,y)) {
+                tip.add(tr("mine.boost")+" "+v(PULSE));
+                tip.add(tr("mine.out"));
+            }
+            if (!tip.isEmpty()) drawHoveringText(tip,x,y);
+            return;
+        }
         if (laboratory()) {
             Technology t=hovered(x,y);
             if (t!=null) studyTooltip(t,tip);

@@ -60,7 +60,8 @@ public enum Plant {
     INDUSTRIAL_EXTRUDER(MachineLayout.EXTRUSION),
     DIESEL_GENSET(MachineLayout.DIESEL),
     ORGANIC_SYNTHESIZER(MachineLayout.SYNTHESIS),
-    RESEARCH_LAB(MachineLayout.LAB);
+    RESEARCH_LAB(MachineLayout.LAB),
+    QUARRY(MachineLayout.GANTRY);
 
     public final String id = name().toLowerCase(Locale.ROOT);
     public final int stages;

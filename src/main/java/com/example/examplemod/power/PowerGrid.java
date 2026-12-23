@@ -24,6 +24,7 @@ import java.util.Set;
 @Mod.EventBusSubscriber(modid = ExampleMod.MODID)
 public final class PowerGrid {
     public static final int LIMIT = 256;
+    static final int BUS_LIMIT = 12288;
 
     private PowerGrid() {}
 
@@ -39,6 +40,7 @@ public final class PowerGrid {
             while (!queue.isEmpty()) {
                 BlockPos wire = queue.removeFirst();
                 circuit.wires.add((TileEntityCable)world.getTileEntity(wire));
+                if (world.getBlockState(wire).getBlock()!=Geology.busbar) circuit.heavy=false;
                 if (Geology.aluminiumCable != null && world.getBlockState(wire).getBlock()==Geology.aluminiumCable)
                     circuit.aluminium++;
                 for (EnumFacing side : EnumFacing.VALUES) {
@@ -59,6 +61,8 @@ public final class PowerGrid {
 
     static final class Circuit {
         private final List<TileEntityCable> wires = new ArrayList<>();
+        // A single ordinary cable limits the whole connected component.
+        private boolean heavy=true;
         private int aluminium;
         private int lost;
         private int voltage=48;
@@ -78,7 +82,7 @@ public final class PowerGrid {
         // and covers deficits, but two capacitors can never charge each other.
         void distribute(long tick) {
             if (loads.size() > 1) Collections.rotate(loads, (int) (tick % loads.size()));
-            int left = route(generators, loads, LIMIT);
+            int left = route(generators, loads, heavy?BUS_LIMIT:LIMIT);
             if (left > 0) left = route(stores, loads, left);
             if (left > 0) route(generators, stores, left);
             for (TileEntityCable cable:wires) if (cable!=null) cable.updateLoss(voltage,lost,wires.size());
@@ -109,7 +113,7 @@ public final class PowerGrid {
                     if (extracted > 0) {
                         int volts=output==null?48:output.voltage();
                         voltage=Math.max(voltage,volts);
-                        int loss=lineLoss(extracted,volts,wires.size()-aluminium,aluminium);
+                        int loss=lineLoss(extracted,volts,heavy?(wires.size()+3)/4:wires.size()-aluminium,aluminium);
                         int delivered=extracted-loss;
                         int accepted=sink.receiveEnergy(delivered,false);
                         lost+=loss;

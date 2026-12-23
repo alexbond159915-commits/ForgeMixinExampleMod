@@ -17,7 +17,7 @@ import net.minecraftforge.fml.common.IWorldGenerator;
 import java.util.Random;
 
 public final class Geology implements IWorldGenerator {
-    public static Block stage, aluminiumCable, borax, frame;
+    public static Block stage, aluminiumCable, busbar, borax, frame;
     public static Block bed, piston, receiver, fins, joint, regulator;
     public static Block window, shell, jacket, agitator, reflux, skid, trestle, tray;
 
@@ -39,6 +39,7 @@ public final class Geology implements IWorldGenerator {
                 .setSoundType(SoundType.METAL).setHardness(4F).setResistance(6F);
         frame.setHarvestLevel("pickaxe", 1);
         aluminiumCable = new BlockPowerCable("aluminium_cable");
+        busbar = new BlockPowerCable("busbar");
         window=new BlockReactorPart("sight_vessel", 'G');
         shell=new BlockReactorPart("pressure_shell", 'O');
         jacket=new BlockReactorPart("thermal_jacket", 'J');
@@ -53,6 +54,7 @@ public final class Geology implements IWorldGenerator {
         receiver=new BlockReactorPart("air_receiver", 'V');
         joint=new BlockWeldJoint();
         regulator=new BlockRegulator();
+        com.example.examplemod.logistics.BlockBelt.register();
     }
 
     @Override public void generate(Random random, int x, int z, World world,

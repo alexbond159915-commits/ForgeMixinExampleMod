@@ -92,7 +92,10 @@ public final class Parts {
                 "solvent_wipe",
                 "wet_starch", "starch", "filter_paper", "silicate_gel", "zeolite",
                 "dextrin", "fibreboard", "sorbent_cartridge", "plasticized_sheet",
-                "pva_powder", "barrier_film", "hybrid_laminate", "circuit_substrate"
+                "pva_powder", "barrier_film", "hybrid_laminate", "circuit_substrate",
+                "belt_web", "tool_billet", "gear_blank", "encoder_disc", "gearbox", "reinforced_cord",
+                "traction_belt", "echo_shard", "pulse_cell", "pulse_charge", "survey_prism",
+                "ore_scanner", "drill_head", "gantry"
         }) new ItemBase(name, ExampleMod.CREATIVE_TAB);
         for (String pack:Technology.PACKS) new ItemBase(pack,ExampleMod.CREATIVE_TAB);
         new PipeInsulation();

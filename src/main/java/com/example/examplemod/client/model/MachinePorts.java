@@ -28,7 +28,7 @@ public final class MachinePorts {
     }
 
     private MachinePorts(Plant p) {
-        boolean a=p==LAB_BENCH,b=false,primary=false,secondary=false,in=p==LAB_BENCH || p==RESEARCH_LAB,out=false;
+        boolean a=p==LAB_BENCH,b=false,primary=false,secondary=false,in=p==LAB_BENCH || p==RESEARCH_LAB || p==QUARRY,out=p==QUARRY;
         for (Programs.Run r:Programs.list(p)) {
             a|=r.feed!=null;
             b|=r.cofeed!=null;

@@ -1,0 +1,29 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " P ",
+    "GCG",
+    " MR"
+  ],
+  "key": {
+    "P": {
+      "item": "minecraft:piston"
+    },
+    "G": {
+      "item": "examplemod:iron_gear"
+    },
+    "C": {
+      "item": "examplemod:conveyor"
+    },
+    "M": {
+      "item": "examplemod:electric_motor"
+    },
+    "R": {
+      "item": "minecraft:redstone"
+    }
+  },
+  "result": {
+    "item": "examplemod:inserter",
+    "count": 1
+  }
+}

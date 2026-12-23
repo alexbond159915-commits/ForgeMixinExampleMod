@@ -1,0 +1,20 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "examplemod:inserter",
+      "y": 0
+    },
+    "facing=east": {
+      "model": "examplemod:inserter",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "examplemod:inserter",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "examplemod:inserter",
+      "y": 270
+    }
+  }
+}
