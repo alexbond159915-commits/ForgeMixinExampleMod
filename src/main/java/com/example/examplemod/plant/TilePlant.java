@@ -205,6 +205,7 @@ public final class TilePlant extends TileEntity implements ITickable {
                 for (Run option:Programs.list(kind)) if (matches(s,option.requiredModule)) return true;
             }
             if (kind==MAGNETIC_SEPARATOR && Programs.is(s,"neodymium_magnet")) return true;
+            if (supportsSorter() && Programs.is(s,"optical_sorter")) return true;
             if (Programs.is(s,"controller") || Programs.is(s,"catalyst") || Programs.is(s,"lubricant")) return true;
             for (Lining lining:Lining.values()) if (Programs.is(s,lining.item)) return true;
             return false;
@@ -640,8 +641,15 @@ public final class TilePlant extends TileEntity implements ITickable {
         return RUN;
     }
 
+    private boolean supportsSorter() {
+        return kind==WASHER || kind==VIBRATING_SCREEN || kind==FLOTATION_CELL;
+    }
+
+    private boolean sorting() { return supportsSorter() && module("optical_sorter"); }
+
     public int workCost() {
         int base=recipe().cost;
+        if (sorting()) return (base*3+1)/2;
         return kind.acceptsProcessor() && module("sealed_drive") ? (3*base+3)/4 : base;
     }
 
@@ -651,7 +659,7 @@ public final class TilePlant extends TileEntity implements ITickable {
 
     public int duration() {
         Run r=recipe();
-        if (kind==MAGNETIC_SEPARATOR && module("neodymium_magnet")) return Math.max(1,r.ticks/2);
+        if (sorting() || (kind==MAGNETIC_SEPARATOR && module("neodymium_magnet"))) return Math.max(1,r.ticks/2);
         boolean catalyst=module("catalyst") && (kind==CHEMICAL_REACTOR || kind==AUTOCLAVE);
         return catalyst ? Math.max(1,r.ticks*2/3) : r.ticks;
     }

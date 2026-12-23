@@ -15,7 +15,7 @@ public final class PlantPhysics {
         STAINLESS("stainless_steel", 8, 16, 55, 6), COPPER("copper_plate", 5, 390, 95, 2),
         ALUMINIUM("aluminium_ingot", 4, 200, 80, 2), TITANIUM("titanium_ingot", 7, 22, 65, 9),
         GLASS("lab_glass", 4, 2, 45, 5), CERAMIC("ceramic", 9, 3, 20, 7),
-        POLYMER("polymer", 5, 1, 25, 4);
+        POLYMER("polymer", 5, 1, 25, 4), REFRACTORY("firebrick", 10, 2, 12, 9);
 
         public final String item;
         public final int heatCapacity, conductivity, leakage, durability;

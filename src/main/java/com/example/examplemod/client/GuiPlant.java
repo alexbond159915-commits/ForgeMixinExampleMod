@@ -119,7 +119,14 @@ public final class GuiPlant extends GuiContainer {
     }
     @Override protected void actionPerformed(GuiButton b) {
         if (b==pageButton) { page=(page+1)%3; return; }
-        if (b.enabled) mc.playerController.sendEnchantPacket(inventorySlots.windowId,b.id);
+        if (b.enabled) {
+            int steps=(b==prev || b==next) && quickScroll() && isShiftKeyDown() ? 5 : 1;
+            for (int i=0;i<steps;i++) mc.playerController.sendEnchantPacket(inventorySlots.windowId,b.id);
+        }
+    }
+
+    private boolean quickScroll() {
+        return !line() && kind!=Plant.LAB_BENCH && Programs.manualCount(kind)>10;
     }
     private void text(String s,int x,int y,int w,int color) {
         if (fontRenderer.getStringWidth(s)>w) s=fontRenderer.trimStringToWidth(s,w-10)+"...";
@@ -304,13 +311,16 @@ public final class GuiPlant extends GuiContainer {
 
     private static final int[] PACK_COLOR={0xED6E5B,0x70DFA3,0x69B6F4,0xF5C174};
     private void drawStudies() {
-        if (page==2) text(tr("metals"),10,25,220,GOLD);
         int finished=completedMask();
         Technology selected=Technology.TREE[v(INDEX)];
         for (Technology t:Technology.TREE) for (Technology parent:t.parents) {
             if (!shown(t) || !shown(parent)) continue;
             int y=studyY(t)+10,py=studyY(parent)+10,left=studyX(parent)+40;
             int color=t.available(finished)?0xFF68C6B9:0xFF596669;
+            if (t.column==parent.column) {
+                drawRect(left-21,py+10,left-19,y-10,color);
+                continue;
+            }
             drawRect(left,py,left+4,py+1,color);
             drawRect(left+3,Math.min(y,py),left+4,Math.max(y,py)+1,color);
             drawRect(left+3,y,studyX(t),y+1,color);
@@ -552,6 +562,7 @@ public final class GuiPlant extends GuiContainer {
             if (kind.stages>0) tip.add(tr("stages")+" "+kind.stages);
             tip.add(tr("service"));
         }
+        if (prev!=null && prev.enabled && quickScroll() && (prev.isMouseOver() || next.isMouseOver())) tip.add(tr("skipModes"));
         if (prev!=null && !study() && !prev.enabled && (prev.isMouseOver() || next.isMouseOver())) tip.add(tr(kind.dualFeed()?"clearFeeds":"clear"));
         if (drain!=null && drain.isMouseOver()) tip.add(tr("unload"));
         if (drainAux!=null && drainAux.isMouseOver()) tip.add(tr("unloadAux"));

@@ -283,6 +283,7 @@ public final class Programs {
         registerResearch();
         registerMining();
         registerMetallurgy();
+        registerMineralProcessing();
 
         for (String test : new String[]{"balance","ph_meter","conductometer","spectrometer","chromatograph",
                 "mass_spec","xrf","electron_scope","test_tube","flask","beaker"})
@@ -382,6 +383,89 @@ public final class Programs {
                 .input(distilled,150).needs(Technology.REFINING);
         add(PRECISION_FAB,"contacts",280,72,"silver_ingot","silicon_wafer*2","transistor*48","")
                 .input(DEIONIZED_WATER.fluid(),200).needs(Technology.SEMICONDUCTORS);
+    }
+
+    // Append modes so existing controller keys and the assembly plan catalogue stay valid.
+    private static void registerMineralProcessing() {
+        Fluid water=FluidRegistry.WATER;
+        Fluid clean=DISTILLED_WATER.fluid();
+
+        // The four original drops are not members of Mineral. Do not register duplicate ores.
+        add(JAW_CRUSHER,"native_iron",90,18,"raw_iron*2","","iron_fines*3","tailings");
+        add(JAW_CRUSHER,"native_copper",80,18,"raw_copper*2","","copper_grit*3","tailings");
+        add(WASHER,"native_copper",140,26,"copper_grit*3","","copper_oxide*2","tailings")
+                .input(water,250).needs(Technology.DRESSING);
+        add(JAW_CRUSHER,"witherite",80,18,"witherite","","crushed_witherite*2","");
+        add(VIBRATING_SCREEN,"witherite",100,22,"crushed_witherite*2","","barium_concentrate","tailings");
+        add(DRYING_CABINET,"dry_borax",180,20,"borax*2","","dry_borax*2","").at(690,101);
+        add(CHEMICAL_MIXER,"borate_flux",140,28,"dry_borax*2","grade_rock_quartz","borate_flux*3","")
+                .needs(Technology.SINTERING);
+        add(ARC_FURNACE,"borate_glass",200,40,"grade_rock_quartz*3","borate_flux","lab_glass*6","")
+                .at(1360,101).needs(Technology.SINTERING);
+
+        // Agglomeration accepts the same iron fines from magnetic, oxide and pyrite streams.
+        add(MAGNETIC_SEPARATOR,"fine_iron",180,28,"grade_magnetite*2","","iron_fines*3","tailings")
+                .needs(Technology.SINTERING);
+        add(BALL_MILL,"hematite_fines",180,30,"grade_hematite*2","","iron_fines*3","")
+                .needs(Technology.SINTERING);
+        add(CHEMICAL_MIXER,"balling",160,28,"iron_fines*3","lime","green_pellets*3","")
+                .input(water,250).needs(Technology.SINTERING);
+        add(ARC_FURNACE,"induration",240,44,"green_pellets*3","","iron_pellets*3","")
+                .at(1520,101).needs(Technology.SINTERING);
+        add(ARC_FURNACE,"pellet_iron",320,56,"iron_pellets*3","coke","cast_iron*4","furnace_slag")
+                .at(1600,101).needs(Technology.SINTERING);
+        add(ARC_FURNACE,"barium_ferrite",260,48,"grade_hematite*3","barium_concentrate","ferrite_magnet_blank*4","")
+                .at(1410,101).extra(CARBON_DIOXIDE.fluid(),100).needs(Technology.SINTERING);
+
+        // Fluxes, basic steelmaking and nonferrous casting.
+        add(BALL_MILL,"basic_flux",120,28,"lime*3","grade_fluorite","basic_flux*4","")
+                .needs(Technology.ALLOYS);
+        add(ARC_FURNACE,"oxygen_steel",320,72,"cast_iron*4","basic_flux","steel_ingot*4","furnace_slag")
+                .input(OXYGEN.fluid(),250).at(1840,101).needs(Technology.ALLOYS);
+        add(ARC_FURNACE,"chrome_steel",400,80,"cast_iron*5","ferrochrome","stainless_steel*6","furnace_slag")
+                .input(OXYGEN.fluid(),350).at(1870,101).needs(Technology.ALLOYS);
+        add(ARC_FURNACE,"bronze",180,36,"copper_ingot*3","tin_ingot","bronze_ingot*4","")
+                .at(1330,101).needs(Technology.ALLOYS);
+        add(ARC_FURNACE,"brass",180,36,"copper_ingot*2","zinc_ingot","brass_ingot*3","")
+                .at(1210,101).needs(Technology.ALLOYS);
+        add(ARC_FURNACE,"magnalium",220,44,"aluminium_ingot*3","magnesium_ingot","magnalium_ingot*4","")
+                .at(990,101).needs(Technology.ALLOYS);
+        add(ARC_FURNACE,"titanium_alloy",480,120,"titanium_ingot*3","aluminium_ingot","titanium_alloy*4","")
+                .at(1970,30).needs(Technology.RECOVERY);
+
+        // Alternate shale retort. Ash and recovered slag feed the refractory line.
+        add(FLOTATION_CELL,"kerogen",190,28,"grade_oil_shale*2","","kerogen_concentrate*2","tailings")
+                .input(water,250).needs(Technology.RECOVERY);
+        add(ARC_FURNACE,"retort",260,48,"kerogen_concentrate*2","","shale_char*2","shale_ash*2")
+                .product(SHALE_OIL.fluid(),1500).at(765,101).needs(Technology.RECOVERY);
+        add(ARC_FURNACE,"blend_coke",220,40,"minecraft:coal*2","shale_char*2","coke*3","")
+                .at(1220,101).needs(Technology.RECOVERY);
+        add(MAGNETIC_SEPARATOR,"slag_recovery",180,30,"furnace_slag*4","","grade_magnetite","slag_sand*3")
+                .needs(Technology.RECOVERY);
+        add(CHEMICAL_MIXER,"slag_binder",180,32,"slag_sand*3","shale_ash*2","slag_cement*4","")
+                .input(water,500).needs(Technology.RECOVERY);
+        add(ARC_FURNACE,"refractory",300,56,"alumina*2","minecraft:clay_ball*2","firebrick*4","")
+                .at(1740,101).needs(Technology.ALLOYS);
+
+        // Gold ore and the ordinary drops returned by the quarry, including dye metadata.
+        add(JAW_CRUSHER,"gold",120,24,"minecraft:gold_ore","","gold_sand*2","");
+        add(WASHER,"gold_pan",160,32,"gold_sand*2","","gold_concentrate*2","tailings")
+                .input(water,350).needs(Technology.DRESSING);
+        add(ARC_FURNACE,"dore",280,56,"gold_concentrate*2","borate_flux","dore","furnace_slag")
+                .at(1470,101).needs(Technology.ALLOYS);
+        add(ELECTROLYZER,"gold_refine",380,72,"dore","","minecraft:gold_ingot*2","anode_slime")
+                .input(clean,250).needs(Technology.RECOVERY);
+        add(BALL_MILL,"nether_quartz",80,22,"minecraft:quartz*2","","powder_rock_quartz*2","");
+        add(BALL_MILL,"diamond_grit",320,56,"minecraft:diamond","","diamond_grit*8","")
+                .needs(Technology.OPTICS);
+        add(ARC_FURNACE,"blue_filter",240,52,"lab_glass*2","minecraft:dye","blue_filter*2","")
+                .at(1200,101).needs(Technology.OPTICS).second.setItemDamage(4);
+        add(PRECISION_FAB,"prism_cut",400,80,"minecraft:emerald","diamond_grit","emerald_prism*2","")
+                .input(clean,250).needs(Technology.OPTICS);
+        add(CHIP_FAB,"photocell",320,80,"silicon_wafer","minecraft:redstone*4","photocell*4","")
+                .input(clean,200).needs(Technology.OPTICS);
+        add(PRECISION_FAB,"gold_contacts",360,96,"minecraft:gold_ingot","silicon_wafer*2","transistor*40","")
+                .input(DEIONIZED_WATER.fluid(),200).needs(Technology.OPTICS);
     }
 
     // Append modes to preserve existing saves and the assembly plan catalogue.

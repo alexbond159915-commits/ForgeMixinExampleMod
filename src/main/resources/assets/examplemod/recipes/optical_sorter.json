@@ -1,0 +1,29 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "MPM",
+    "FBF",
+    "MCM"
+  ],
+  "key": {
+    "M": {
+      "item": "examplemod:magnalium_ingot"
+    },
+    "P": {
+      "item": "examplemod:emerald_prism"
+    },
+    "F": {
+      "item": "examplemod:photocell"
+    },
+    "B": {
+      "item": "examplemod:blue_filter"
+    },
+    "C": {
+      "item": "examplemod:control_board"
+    }
+  },
+  "result": {
+    "item": "examplemod:optical_sorter",
+    "count": 1
+  }
+}
