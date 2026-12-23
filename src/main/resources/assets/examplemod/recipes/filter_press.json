@@ -10,7 +10,8 @@
       "item": "examplemod:iron_plate"
     },
     "B": {
-      "item": "minecraft:wool"
+      "item": "minecraft:wool",
+      "data": 32767
     },
     "M": {
       "item": "examplemod:electric_motor"
