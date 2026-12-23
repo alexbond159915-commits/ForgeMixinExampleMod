@@ -83,6 +83,8 @@ public final class Programs {
         Run module(String id) { requiredModule=part(id); return this; }
         public String operation = "";
         public int tier;
+        public Technology requires;
+        Run needs(Technology tech) { requires=tech; return this; }
         Run tier(int level) { tier=level; return this; }
 
         Run(String key, int ticks, int cost, String a, String b, String out, String side) {
@@ -275,6 +277,7 @@ public final class Programs {
         registerOrganics();
         registerRefinery();
         registerFeedstocks();
+        registerResearch();
 
         for (String test : new String[]{"balance","ph_meter","conductometer","spectrometer","chromatograph",
                 "mass_spec","xrf","electron_scope","test_tube","flask","beaker"})
@@ -302,6 +305,82 @@ public final class Programs {
             if (get(LAB_BENCH,manualCount(LAB_BENCH)+level-1).tier!=level)
                 throw new IllegalStateException("Lab sequence missing level "+level);
         }
+    }
+
+    // Append modes to preserve existing saves and the assembly plan catalogue.
+    // These are abstract game batches. Time is counted in server ticks.
+    private static void registerResearch() {
+        for (Technology tech:Technology.TREE)
+            add(RESEARCH_LAB,tech.key(),tech.ticks,tech.fe,"","","","");
+
+        // Same inputs as the bench crafts. The last page of a plan automates the pack supply.
+        add(ASSEMBLY_LINE,"basic_pack",80,32,"test_tube","copper_wire","basic_pack*4","").third("minecraft:paper");
+        add(ASSEMBLY_LINE,"process_pack",100,48,"filter_paper","zeolite","process_pack*4","").third("test_tube").tier(3);
+        add(ASSEMBLY_LINE,"organic_pack",120,64,"fibreboard","sorbent_cartridge","organic_pack*4","").third("flask").tier(3);
+        add(ASSEMBLY_LINE,"precision_pack",160,80,"plasticized_sheet","barrier_film","precision_pack*4","").third("logic_chip").tier(6);
+
+        Fluid clean=DISTILLED_WATER.fluid();
+        Fluid pure=DEIONIZED_WATER.fluid();
+        add(CHEMICAL_MIXER,"milling",240,16,"minecraft:wheat*4","","","")
+                .input(FluidRegistry.WATER,1000).product(STARCH_MILK.fluid(),1000).needs(Technology.STARCH);
+        add(CENTRIFUGE,"settle",320,24,"","","wet_starch*4","")
+                .input(STARCH_MILK.fluid(),1000).product(FluidRegistry.WATER,750).needs(Technology.STARCH);
+        add(DRYING_CABINET,"dry_starch",240,18,"wet_starch*2","","starch*2","")
+                .at(335,101).needs(Technology.STARCH);
+
+        add(CHEMICAL_MIXER,"repulp",280,18,"minecraft:paper*4","","","")
+                .input(FluidRegistry.WATER,1000).product(CELLULOSE_PULP.fluid(),1000).needs(Technology.FIBRES);
+        add(FILTER_PRESS,"papermaking",360,24,"starch","","filter_paper*6","")
+                .input(CELLULOSE_PULP.fluid(),1000).product(FluidRegistry.WATER,800).needs(Technology.FIBRES);
+        add(FILTER_PRESS,"seed_filter",240,26,"minecraft:pumpkin_seeds*6","filter_paper","seed_cake","")
+                .product(CRUDE_SEED_OIL.fluid(),900).needs(Technology.FIBRES);
+
+        add(CHEMICAL_MIXER,"aluminosilicate",320,22,"alumina","","silicate_gel*2","")
+                .input(WATER_GLASS.fluid(),500).needs(Technology.SORBENTS);
+        add(AUTOCLAVE,"zeolite",HOUR,44,"silicate_gel*2","","zeolite*4","")
+                .input(clean,250).at(420,360).needs(Technology.SORBENTS);
+
+        add(DRYING_CABINET,"dextrin",480,30,"starch*2","","dextrin*2","")
+                .at(425,101).needs(Technology.BINDERS);
+        add(CHEMICAL_MIXER,"paste",300,24,"dextrin*2","","","")
+                .input(clean,500).product(DEXTRIN_GLUE.fluid(),500).at(330,101).needs(Technology.BINDERS);
+        add(DRYING_CABINET,"fibreboard",420,32,"minecraft:paper*4","filter_paper","fibreboard*4","")
+                .input(DEXTRIN_GLUE.fluid(),250).at(365,101).needs(Technology.BINDERS);
+
+        add(FILTER_PRESS,"sorbent",360,28,"zeolite*2","filter_paper*2","sorbent_cartridge*4","")
+                .needs(Technology.PURIFICATION);
+        add(MEMBRANE_UNIT,"ultrapure",100,36,"sorbent_cartridge","","","")
+                .input(clean,2000).product(pure,1950).extra(FluidRegistry.WATER,50)
+                .at(0,320).needs(Technology.PURIFICATION);
+        add(CENTRIFUGE,"polish_oil",300,30,"sorbent_cartridge","","","tailings")
+                .input(CRUDE_SEED_OIL.fluid(),1000).product(VEGETABLE_OIL.fluid(),975).needs(Technology.PURIFICATION);
+
+        fluid(STIRRED_REACTOR,"triacetin",2*HOUR,64,GLYCEROL.fluid(),150,TRIACETIN.fluid(),300)
+                .cofeed(ACETIC_ACID.fluid(),200).extra(clean,50).module("acid_beads")
+                .at(365,160).needs(Technology.ESTERS);
+        add(LAMINATOR,"flexible",540,64,"vinyl_binder*2","fibreboard*2","plasticized_sheet*4","")
+                .input(TRIACETIN.fluid(),150).at(350,255).needs(Technology.ESTERS);
+        add(LAMINATOR,"flex_cable",160,44,"plasticized_sheet","copper_wire*8","power_cable*24","")
+                .at(360,250).needs(Technology.ESTERS);
+
+        add(HYDROLYSIS_REACTOR,"pva",2*HOUR,64,"vinyl_binder*2","","","")
+                .input(pure,500).cofeed(HOT_WATER.fluid(),250).product(PVA_SOLUTION.fluid(),600)
+                .extra(ACETIC_ACID.fluid(),150).module("acid_beads").at(368,195).needs(Technology.FILMS);
+        add(DRYING_CABINET,"pva_dry",600,36,"","","pva_powder*4","")
+                .input(PVA_SOLUTION.fluid(),600).product(clean,450).at(355,101).needs(Technology.FILMS);
+        add(LAMINATOR,"barrier",500,60,"pva_powder*2","filter_paper*2","barrier_film*4","")
+                .input(pure,100).at(350,210).needs(Technology.FILMS);
+
+        add(CHEMICAL_MIXER,"sol",400,32,"silica_powder*2","","","")
+                .input(pure,500).product(SILICA_SOL.fluid(),500).needs(Technology.COMPOSITES);
+        fluid(STIRRED_REACTOR,"hybrid",HOUR,80,SILICA_SOL.fluid(),250,HYBRID_COATING.fluid(),500)
+                .cofeed(PVA_SOLUTION.fluid(),300).extra(clean,50).at(340,140).needs(Technology.COMPOSITES);
+        add(LAMINATOR,"hybrid_board",HOUR,80,"plasticized_sheet*2","barrier_film*2","hybrid_laminate*4","")
+                .input(HYBRID_COATING.fluid(),250).at(380,450).needs(Technology.COMPOSITES);
+        add(LAMINATOR,"cladding",480,64,"hybrid_laminate*2","copper_plate","circuit_substrate*4","")
+                .at(370,320).needs(Technology.COMPOSITES);
+        add(PRECISION_FAB,"encapsulate",240,96,"silicon_wafer*2","circuit_substrate","logic_chip*8","")
+                .input(pure,250).needs(Technology.COMPOSITES);
     }
 
     private static void registerFeedstocks() {

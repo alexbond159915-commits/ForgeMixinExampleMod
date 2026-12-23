@@ -14,6 +14,7 @@ public enum MachineLayout {
     SINGLE(1, "C"),
     RACK(2, "C", "B"),
     BENCH(2, "BCB"),
+    LAB(2, "BCB", "BBB"),
     COLUMN(2, "C", "T"),
     COOLED(2, "C", "H"),
     TWIN(2, "C", "T", "T"),

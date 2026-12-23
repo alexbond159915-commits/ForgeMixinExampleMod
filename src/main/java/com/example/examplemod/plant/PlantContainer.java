@@ -14,7 +14,9 @@ import java.util.Arrays;
 public final class PlantContainer extends Container {
     public static final int INDEX=0, READY=1, PROGRESS=2, DURATION=3, STATE=4, ENABLED=5,
             ENERGY=6, TEMP=7, PRESSURE=8, WEAR=9, FEED=10, PRODUCT=12, SIDE=14, AUX=16,
-            LOAD=17, MIX=18, INLET_K=24, PRODUCTION=25, COFEED=26, RATE=28, COST=29, RESERVE=30, AIR=31, FIELDS=32;
+            LOAD=17, MIX=18, INLET_K=24, PRODUCTION=25, COFEED=26, RATE=28, COST=29, RESERVE=30, AIR=31,
+            BLOCKED=32, STUDIES=33, FIELDS=STUDIES+Technology.TREE.length;
+    public static final int SELECT_STUDY=10;
     public final TilePlant unit;
     public final int machineSlots;
     private final int[] values = new int[FIELDS];
@@ -28,7 +30,12 @@ public final class PlantContainer extends Container {
         int[] x=line?new int[machineSlots]:new int[]{13,36,140,163,59,213};
         int[] y=new int[machineSlots];
         Arrays.fill(y,48);
-        if (line) {
+        if (unit.kind()==Plant.RESEARCH_LAB) {
+            for (int n=0;n<machineSlots;n++) {
+                x[n]=12+23*n;
+                y[n]=94;
+            }
+        } else if (line) {
             for (int n=0;n<Programs.LINE_INPUTS;n++) {
                 int slot=Programs.inputSlot(n);
                 x[slot]=11+20*(n%6);
@@ -41,7 +48,8 @@ public final class PlantContainer extends Container {
             final int slot=i;
             addSlotToContainer(new SlotItemHandler(unit.inventory,i,x[i],y[i]) {
                 @Override public boolean isItemValid(ItemStack stack) {
-                    if (slot==2 || slot==3) return false;
+                    if (unit.kind()==Plant.RESEARCH_LAB) return Technology.accepts(slot,stack);
+                    if (slot==2 || slot==3 || (values[BLOCKED]!=0 && slot!=5)) return false;
                     if (!unit.getWorld().isRemote) return unit.accepts(slot,stack);
                     // Never rely on the client for the final ingredient decision.
                     if (slot==5 || (slot==4 && unit.kind()!=Plant.ASSEMBLY_LINE)) return unit.accepts(slot,stack);
@@ -64,9 +72,10 @@ public final class PlantContainer extends Container {
 
     @Override public boolean enchantItem(EntityPlayer player,int id) {
         if (!canInteractWith(player) || player.world.isRemote || player.isSpectator()) return false;
+        if (id==0) { unit.toggle(); return true; }
+        if (unit.kind()==Plant.RESEARCH_LAB) return unit.selectStudy(id-SELECT_STUDY);
         if (id==3) return unit.unloadFeed();
         if (id==4) return unit.unloadAux();
-        if (id==0) { unit.toggle(); return true; }
         return (id==1 || id==2) && unit.change(id==1?-1:1);
     }
 
@@ -84,6 +93,12 @@ public final class PlantContainer extends Container {
         values[PROGRESS]=unit.progress();
         values[DURATION]=unit.duration();
         values[STATE]=unit.state();
+        Technology gate=unit.recipe().requires;
+        if (unit.kind()==Plant.RESEARCH_LAB) {
+            ResearchData ledger=ResearchData.get(unit.getWorld());
+            for (Technology tech:Technology.TREE) values[STUDIES+tech.ordinal()]=ledger.count(tech);
+        }
+        values[BLOCKED]=gate!=null && !ResearchData.get(unit.getWorld()).done(gate)?1:0;
         values[ENABLED]=unit.enabled()?1:0;
         values[ENERGY]=unit.energy();
         values[TEMP]=unit.temperature();
@@ -125,7 +140,10 @@ public final class PlantContainer extends Container {
         boolean moved=false;
         int hotbar=machineSlots+27, end=hotbar+9;
         if (index<machineSlots) moved=mergeItemStack(stack,machineSlots,end,true);
-        else {
+        else if (unit.kind()==Plant.RESEARCH_LAB) {
+            moved=mergeItemStack(stack,0,machineSlots,false);
+            if (!moved) moved=index<hotbar?mergeItemStack(stack,hotbar,end,false):mergeItemStack(stack,machineSlots,hotbar,false);
+        } else {
             // Keep the instrument-before-sample order on the lab bench.
             int[] first={5,1,0,4};
             for (int n=0;n<machineSlots-2;n++) {

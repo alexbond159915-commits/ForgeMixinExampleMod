@@ -34,6 +34,8 @@ public final class PlantTips {
         if ("muffle_furnace".equals(name) || "fluid_tank".equals(name))
             info.add(I18n.format("plant.build","I",1,1,1));
         if ("steam_engine".equals(name)) info.add(I18n.format("plant.build","II",2,3,2));
+        for (int i=0;i<Technology.PACKS.length;i++) if (Technology.PACKS[i].equals(name))
+            info.add(I18n.format("plant.study.pack"+i));
         String tipKey="chem.tip."+name;
         String tip=I18n.format(tipKey);
         if (!tipKey.equals(tip)) info.add(tip);

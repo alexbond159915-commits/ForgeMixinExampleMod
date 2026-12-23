@@ -81,6 +81,10 @@ public final class PlantHousing {
     }
 
     private void foundation(double x,int y,double z) {
+        if (unit==RESEARCH_LAB) {
+            lab(x,y);
+            return;
+        }
         if (y>0) {
             if (unit==JAW_CRUSHER) hopper();
             else if (unit==VIBRATING_SCREEN) sieve();
@@ -116,6 +120,41 @@ public final class PlantHousing {
                 m.box(STEEL,x,.405+.093*j,z+i*.458,.55,.038,.033);
             m.box(GOLD,x,.773,z+i*.439,.62,.042,.024);
         }
+    }
+
+    // Three cabinets with a rotating sample carousel and four colour-coded pack readers.
+    private void lab(double x,int y) {
+        if (y==0) {
+            m.box(BLACK,x,.081,0,.842,.162,.784);
+            m.box(FRAME,x,.52,0,.978,.819,.952);
+            for (int n=0;n<3;n++) {
+                m.box(STEEL,x,.26+n*.236,-.464,.853,.205,.048);
+                m.box(BLACK,x,.30+n*.236,-.487,.258,.047,.021);
+            }
+            m.box(TEAL,x,.95,0,.994,.099,.993);
+            return;
+        }
+        m.box(FRAME,x,1.485,.36,.991,.976,.25);
+        m.box(STEEL,x,1.938,0,.996,.112,.963);
+        m.box(BLACK,x,1.095,0,.994,.188,.943);
+        if (x==0) {
+            m.drum(TEAL,0,1.532,-.259,.278,.369);
+            m.drum(STEEL,0,1.532,-.311,-.256,.309);
+            m.drum(BLACK,0,1.532,-.349,-.306,.274);
+            wheel(0,1.532,-.384,.222);
+            return;
+        }
+        for (int s:new int[]{-1,1}) {
+            double at=x+s*.203;
+            int color=x>0?(s>0?RED:0x50DA94):(s>0?0x59ADFF:GOLD);
+            m.post(FRAME,at,0,1.177,1.299,.181);
+            m.post(color,at,0,1.295,1.705,.127);
+            m.post(STEEL,at,0,1.701,1.775,.148);
+            m.post(BLACK,at,0,1.773,1.898,.061);
+            m.box(color,at,1.098,-.479,.269,.069,.032);
+            m.box(CREAM,at+.049,1.535,-.117,.027,.207,.03);
+        }
+        m.box(FRAME,x*1.442,1.529,0,.092,.776,.889);
     }
 
     private void workbench(double x) {

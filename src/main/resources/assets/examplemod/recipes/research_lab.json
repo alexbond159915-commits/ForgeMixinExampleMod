@@ -1,0 +1,32 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "GTG",
+    "CBC",
+    "MFM"
+  ],
+  "key": {
+    "G": {
+      "item": "minecraft:glass"
+    },
+    "T": {
+      "item": "examplemod:test_tube"
+    },
+    "C": {
+      "item": "examplemod:coil"
+    },
+    "B": {
+      "item": "examplemod:lab_bench"
+    },
+    "M": {
+      "item": "examplemod:electric_motor"
+    },
+    "F": {
+      "item": "examplemod:machine_frame"
+    }
+  },
+  "result": {
+    "item": "examplemod:research_lab",
+    "count": 1
+  }
+}

@@ -1,5 +1,6 @@
 package com.example.examplemod.client;
 
+import com.example.examplemod.ExampleMod;
 import com.example.examplemod.plant.*;
 import com.example.examplemod.client.model.MachinePorts;
 import com.example.examplemod.plant.Programs.Run;
@@ -11,6 +12,7 @@ import net.minecraft.client.resources.I18n;
 import net.minecraft.inventory.Slot;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
+import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraftforge.fluids.Fluid;
 import net.minecraftforge.fluids.FluidRegistry;
@@ -79,6 +81,7 @@ public final class GuiPlant extends GuiContainer {
             if (inventorySlots.getSlot(Programs.inputSlot(i)).getHasStack()) return false;
         return true;
     }
+    private boolean laboratory() { return kind==Plant.RESEARCH_LAB; }
     private boolean line() { return kind==Plant.ASSEMBLY_LINE; }
     private GuiButton button(int id,int x,int y,int w,String text) {
         GuiButton b=new GuiButton(id,guiLeft+x,guiTop+y,w,16,text);
@@ -90,6 +93,7 @@ public final class GuiPlant extends GuiContainer {
         super.initGui();
         buttonList.clear();
         power=button(0,181,5,57,"");
+        if (laboratory()) return;
         if (!line() && kind!=Plant.PUMPJACK && !kind.relay() && kind!=Plant.BATTERY_RACK && kind!=Plant.VACUUM_PUMP && kind!=Plant.HEAT_STORE)
             drain=button(3,180,132,58,tr(kind.dualFeed()?"drainA":"drain"));
         if (kind.dualFeed()) drainAux=button(4,119,132,58,tr("drainAux"));
@@ -111,6 +115,7 @@ public final class GuiPlant extends GuiContainer {
         if (fill>0) drawRect(x+1,y+1,x+1+fill,y+h-1,0xFF000000|c);
     }
     private ItemStack hint(int i) {
+        if (laboratory()) return new ItemStack(Item.getByNameOrId(ExampleMod.MODID+":"+Technology.PACKS[i]));
         if (v(READY)==0 || (study() && v(STATE)==TilePlant.RESEARCHED)) return ItemStack.EMPTY;
         Run r=run();
         switch (i) {
@@ -176,7 +181,14 @@ public final class GuiPlant extends GuiContainer {
             drawRect(161,5,179,21,0xFF226466);
             text("?",167,9,10,WHITE);
         }
-        text(title(),30,29,186,WHITE);
+        drawRect(8,134,37,147,0xFF123C43);
+        text("I/O",13,136,23,BLUE);
+        text(I18n.format("container.inventory"),43,136,kind.dualFeed()?74:132,GREY);
+        if (laboratory()) {
+            drawStudies();
+            return;
+        }
+        text(title(),30,29,186,v(BLOCKED)!=0?GOLD:WHITE);
         if (line()) {
             bar(133,55,34,9,v(PROGRESS),v(DURATION),BLUE);
             text(tr("card"),217,43,23,GREY);
@@ -220,10 +232,89 @@ public final class GuiPlant extends GuiContainer {
         text(firstDone?tr("studyReady"):tr("state."+v(STATE)),10,115,timed?181:227,
                 v(STATE)==TilePlant.RUN || firstDone ? 0x8DE4A8 : GOLD);
         if (timed) text(clock(remaining(false)),199,115,39,v(STATE)==TilePlant.RUN?BLUE:GREY);
-        drawRect(8,134,37,147,0xFF123C43);
-        text("I/O",13,136,23,BLUE);
-        text(I18n.format("container.inventory"),43,136,kind.dualFeed()?74:132,GREY);
+        if (v(BLOCKED)!=0 && run().requires!=null) {
+            drawRect(8,111,238,129,0xFF332B20);
+            text(tr("study.lock")+" "+studyName(run().requires),11,115,225,GOLD);
+        }
     }
+
+    private String studyName(Technology t) { return tr("tech."+t.id); }
+    private int studyX(Technology t) { return 9+47*t.column; }
+    private int studyY(Technology t) { return 26+13*t.row; }
+    private int count(Technology t) { return v(STUDIES+t.ordinal()); }
+
+    private int completedMask() {
+        int mask=0;
+        for (Technology tech:Technology.TREE) if (count(tech)>=tech.sets) mask|=1<<tech.ordinal();
+        return mask;
+    }
+
+    private Technology hovered(int x,int y) {
+        for (Technology t:Technology.TREE)
+            if (isPointInRegion(studyX(t),studyY(t),40,20,x,y)) return t;
+        return null;
+    }
+
+    @Override protected void mouseClicked(int x,int y,int button) throws java.io.IOException {
+        if (laboratory() && button==0) {
+            Technology t=hovered(x,y);
+            if (t!=null) {
+                if (count(t)<t.sets && t.available(completedMask()))
+                    mc.playerController.sendEnchantPacket(inventorySlots.windowId,SELECT_STUDY+t.ordinal());
+                return;
+            }
+        }
+        super.mouseClicked(x,y,button);
+    }
+
+    private static final int[] PACK_COLOR={0xED6E5B,0x70DFA3,0x69B6F4,0xF5C174};
+    private void drawStudies() {
+        int finished=completedMask();
+        Technology selected=Technology.TREE[v(INDEX)];
+        for (Technology t:Technology.TREE) for (Technology parent:t.parents) {
+            int y=studyY(t)+10,py=studyY(parent)+10,left=studyX(parent)+40;
+            int color=t.available(finished)?0xFF68C6B9:0xFF596669;
+            drawRect(left,py,left+4,py+1,color);
+            drawRect(left+3,Math.min(y,py),left+4,Math.max(y,py)+1,color);
+            drawRect(left+3,y,studyX(t),y+1,color);
+        }
+        for (Technology t:Technology.TREE) {
+            int x=studyX(t),y=studyY(t);
+            boolean done=count(t)>=t.sets,open=t.available(finished);
+            int edge=selected==t?GOLD:done?0x63D599:open?BLUE:0x54636A;
+            drawRect(x,y,x+40,y+20,0xFF000000|edge);
+            drawRect(x+1,y+1,x+39,y+19,done?0xFF1E4839:open?0xFF173944:0xFF182226);
+            String name=tr("node."+t.id);
+            text(name,x+Math.max(2,(40-fontRenderer.getStringWidth(name))/2),y+4,36,done?0x8DE4A8:open?WHITE:GREY);
+            for (int i=0;i<t.packs;i++) drawRect(x+3+9*i,y+14,x+10+9*i,y+17,0xFF000000|PACK_COLOR[i]);
+        }
+        text(studyName(selected),10,78,180,WHITE);
+        text(count(selected)+" / "+selected.sets,194,78,44,GOLD);
+        for (int i=0;i<4;i++) drawRect(11+23*i,90,29+23*i,92,
+                i<selected.packs?0xFF000000|PACK_COLOR[i]:0xFF485356);
+        text(v(ENERGY)+" FE",109,93,64,GOLD);
+        text(selected.fe+" FE/t",179,93,58,GREY);
+        int work=Math.min(selected.sets*selected.ticks,count(selected)*selected.ticks+v(PROGRESS));
+        bar(109,104,128,7,work,selected.sets*selected.ticks,BLUE);
+        text(tr("state."+v(STATE)),10,118,184,v(STATE)==TilePlant.RUN?BLUE:GOLD);
+        text(clock(selected.sets*selected.ticks-work),199,118,39,WHITE);
+    }
+
+    private void studyTooltip(Technology t,List<String> tip) {
+        tip.add(studyName(t)+"  "+count(t)+"/"+t.sets);
+        if (count(t)>=t.sets) tip.add("\u00a7a"+tr("state."+TilePlant.DISCOVERED));
+        else if (t.available(completedMask())) tip.add(tr("study.select"));
+        for (Technology parent:t.parents) if (count(parent)<parent.sets)
+            tip.add("\u00a76"+tr("study.first")+" "+studyName(parent));
+        tip.add(I18n.format("plant.study.cost",t.fe,clock(t.ticks)));
+        for (int i=0;i<t.packs;i++) tip.add((t.sets-count(t))+" x "+hint(i).getDisplayName());
+        tip.add("\u00a7b"+tr("study.opens"));
+        for (Plant machine:Plant.values()) for (Run r:Programs.list(machine)) if (r.requires==t) {
+            String result=!r.result.isEmpty()?r.result.getDisplayName():fluidName(r.output);
+            tip.add(I18n.format("tile.examplemod."+machine.id+".name")+" / "+result);
+        }
+    }
+
     private void ports(List<String> tip) {
         MachinePorts ports=MachinePorts.of(kind);
         tip.add(tr("io.title"));
@@ -318,6 +409,28 @@ public final class GuiPlant extends GuiContainer {
             return;
         }
         renderHoveredToolTip(x,y);
+        if (laboratory()) {
+            Technology t=hovered(x,y);
+            if (t!=null) studyTooltip(t,tip);
+            else if (isPointInRegion(8,76,230,13,x,y) || isPointInRegion(107,90,131,39,x,y))
+                studyTooltip(Technology.TREE[v(INDEX)],tip);
+            else for (int i=0;i<4;i++) {
+                Slot slot=inventorySlots.getSlot(i);
+                if (!slot.getHasStack() && isPointInRegion(slot.xPos,slot.yPos,16,16,x,y)) {
+                    tip.add(hint(i).getDisplayName());
+                    tip.add(tr("study.pack"+i));
+                }
+            }
+            if (!tip.isEmpty()) drawHoveringText(tip,x,y);
+            return;
+        }
+        if (v(BLOCKED)!=0 && run().requires!=null &&
+                (isPointInRegion(28,24,190,17,x,y) || isPointInRegion(9,112,230,17,x,y))) {
+            tip.add(tr("study.lock")+" "+studyName(run().requires));
+            tip.add(tr("study.hint"));
+            drawHoveringText(tip,x,y);
+            return;
+        }
         for (int i=0;i<data.machineSlots;i++) {
             Slot s=inventorySlots.getSlot(i);
             if (s.getHasStack() || !isPointInRegion(s.xPos,s.yPos,16,16,x,y)) continue;

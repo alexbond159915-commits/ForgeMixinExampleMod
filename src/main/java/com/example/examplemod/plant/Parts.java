@@ -89,8 +89,12 @@ public final class Parts {
                 "pet_granules",
                 "vinyl_binder",
                 "filter_cloth",
-                "solvent_wipe"
+                "solvent_wipe",
+                "wet_starch", "starch", "filter_paper", "silicate_gel", "zeolite",
+                "dextrin", "fibreboard", "sorbent_cartridge", "plasticized_sheet",
+                "pva_powder", "barrier_film", "hybrid_laminate", "circuit_substrate"
         }) new ItemBase(name, ExampleMod.CREATIVE_TAB);
+        for (String pack:Technology.PACKS) new ItemBase(pack,ExampleMod.CREATIVE_TAB);
         new PipeInsulation();
         new LabNotebook();
         new AssemblyPlan();

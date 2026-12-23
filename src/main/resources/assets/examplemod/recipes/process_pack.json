@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "item": "examplemod:filter_paper"
+    },
+    {
+      "item": "examplemod:zeolite"
+    },
+    {
+      "item": "examplemod:test_tube"
+    }
+  ],
+  "result": {
+    "item": "examplemod:process_pack",
+    "count": 4
+  }
+}

@@ -1,0 +1,42 @@
+package com.example.examplemod.plant;
+
+import java.util.Locale;
+import net.minecraft.item.ItemStack;
+
+/** Stable names are used on disk. A study consumes one of each indicated pack per completed set. */
+public enum Technology {
+    STARCH(4,160,16,1,0,1),
+    FIBRES(6,200,24,1,1,0,STARCH),
+    SORBENTS(6,200,24,1,1,2,STARCH),
+    BINDERS(8,240,32,2,2,0,FIBRES,SORBENTS),
+    PURIFICATION(8,240,32,2,2,2,FIBRES,SORBENTS),
+    ESTERS(10,300,48,3,3,0,BINDERS,PURIFICATION),
+    FILMS(10,300,48,3,3,2,BINDERS,PURIFICATION),
+    COMPOSITES(12,400,64,4,4,1,ESTERS,FILMS);
+
+    public static final String[] PACKS={"basic_pack","process_pack","organic_pack","precision_pack"};
+    public static final Technology[] TREE=values();
+    public final String id=name().toLowerCase(Locale.ROOT);
+    public final int sets,ticks,fe,packs,column,row;
+    public final Technology[] parents;
+
+    Technology(int sets,int ticks,int fe,int packs,int column,int row,Technology... parents) {
+        this.sets=sets;
+        this.ticks=ticks;
+        this.fe=fe;
+        this.packs=packs;
+        this.column=column;
+        this.row=row;
+        this.parents=parents;
+    }
+
+    public String key() { return "research_"+id; }
+    public boolean available(int finished) {
+        for (Technology parent:parents) if ((finished & (1<<parent.ordinal()))==0) return false;
+        return true;
+    }
+
+    public static boolean accepts(int lane,ItemStack stack) {
+        return lane>=0 && lane<PACKS.length && Programs.is(stack,PACKS[lane]);
+    }
+}

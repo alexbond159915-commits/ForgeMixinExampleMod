@@ -64,6 +64,8 @@ public final class ReactionVesselModel {
                 if ("acetone".equals(run.key)) { start=0xA8BDE3; end=0xBCA8D3; }
                 if ("acetic".equals(run.key)) { start=0xDCE7BE; end=0xE4DEB0; }
                 if ("vinyl".equals(run.key)) { start=0xE4DEB0; end=0x91C4AC; }
+                if ("triacetin".equals(run.key)) { start=0xE4DEB0; end=0xE4DBAF; }
+                if ("hybrid".equals(run.key)) { start=0xACBDEB; end=0x819EA8; }
                 liquid(b,tick,moving,blend(start,end,fraction));
             }
             glass(b);

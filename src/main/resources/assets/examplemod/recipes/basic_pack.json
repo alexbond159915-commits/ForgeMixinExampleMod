@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "item": "examplemod:test_tube"
+    },
+    {
+      "item": "examplemod:copper_wire"
+    },
+    {
+      "item": "minecraft:paper"
+    }
+  ],
+  "result": {
+    "item": "examplemod:basic_pack",
+    "count": 4
+  }
+}

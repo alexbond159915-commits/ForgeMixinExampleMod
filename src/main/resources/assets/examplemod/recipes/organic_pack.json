@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "item": "examplemod:fibreboard"
+    },
+    {
+      "item": "examplemod:sorbent_cartridge"
+    },
+    {
+      "item": "examplemod:flask"
+    }
+  ],
+  "result": {
+    "item": "examplemod:organic_pack",
+    "count": 4
+  }
+}

@@ -37,7 +37,7 @@ public final class TilePlant extends TileEntity implements ITickable {
             COFEED=22, MESH=23, SAMPLE_FLUID=24, FILTRATE=25,
             WINDOW=26, SHELL=27, AGITATOR=28, JACKET=29, REFLUX=30, PUMP=31, SHARED=32, CATALYST=33,
             SKID=34, TRESTLE=35, SWING=36, TRAYS=37, CAP=38, DRY=39, HEAD=40, REAR_CAP=41, COVERED=42,
-            MISSING=43, WELD=44, NO_AIR=45;
+            MISSING=43, WELD=44, NO_AIR=45, LOCKED=46, PACKS=47, DISCOVERED=48, PREREQUISITE=49;
     public static final int CAPACITY=8000;
     private Plant kind;
     private int index, progress, state, temperature=293, pressure=101, wear, remainingOil;
@@ -45,6 +45,8 @@ public final class TilePlant extends TileEntity implements ITickable {
     private boolean enabled=true, active, tripped, measured, vacuum;
     private int time;
     private int driveTick;
+    // Unfinished work belongs to this lab. The shared ledger tracks paid sets only.
+    private int[] labWork;
     private boolean reacting, charged;
     private int lastVisualMode=-1;
     private AssemblyStructure visibleStructure;
@@ -81,7 +83,7 @@ public final class TilePlant extends TileEntity implements ITickable {
     }
     public final ModFluidTank feed = new ModFluidTank(this,CAPACITY,null) {
         @Override public boolean canFillFluidType(FluidStack s) {
-            if (s==null || !super.canFillFluidType(s)) return false;
+            if (s==null || !unlocked() || !super.canFillFluidType(s)) return false;
             if (kind==LAB_BENCH) return true;
             Run r=recipe();
             return r.feed!=null && s.getFluid()==r.feed.getFluid();
@@ -91,7 +93,7 @@ public final class TilePlant extends TileEntity implements ITickable {
     public final ModFluidTank side = new ModFluidTank(this,CAPACITY,null);
     public final ModFluidTank aux = new ModFluidTank(this,CAPACITY,null) {
         @Override public boolean canFillFluidType(FluidStack s) {
-            if (!super.canFillFluidType(s)) return false;
+            if (!unlocked() || !super.canFillFluidType(s)) return false;
             if (!kind.dualFeed()) return s.getFluid()==FluidRegistry.WATER;
             Run r=recipe();
             return r.cofeed!=null && s.getFluid()==r.cofeed.getFluid();
@@ -121,12 +123,14 @@ public final class TilePlant extends TileEntity implements ITickable {
         public ItemStack getStackInSlot(int slot) { return inventory.getStackInSlot(slot); }
         public int getSlotLimit(int slot) { return inventory.getSlotLimit(slot); }
         public boolean isItemValid(int slot, ItemStack s) {
+            if (kind==RESEARCH_LAB) return Technology.accepts(slot,s);
             return (slot<2 || (kind==ASSEMBLY_LINE && slot!=5)) && accepts(slot,s);
         }
         public ItemStack insertItem(int slot, ItemStack s, boolean simulate) {
             return isItemValid(slot,s) ? inventory.insertItem(slot,s,simulate) : s;
         }
         public ItemStack extractItem(int slot, int n, boolean simulate) {
+            if (kind==RESEARCH_LAB) return ItemStack.EMPTY;
             return slot==2 || slot==3 ? inventory.extractItem(slot,n,simulate) : ItemStack.EMPTY;
         }
     };
@@ -134,8 +138,9 @@ public final class TilePlant extends TileEntity implements ITickable {
     public TilePlant() { this(JAW_CRUSHER); }
     public TilePlant(Plant kind) { this.kind=kind; resizeInventory(); }
 
-    private int slotCount() { return kind==ASSEMBLY_LINE ? Programs.LINE_INPUTS+3 : 6; }
+    private int slotCount() { return kind==RESEARCH_LAB?Technology.PACKS.length:kind==ASSEMBLY_LINE ? Programs.LINE_INPUTS+3 : 6; }
     private void resizeInventory() {
+        if (kind==RESEARCH_LAB && labWork==null) labWork=new int[Technology.TREE.length];
         if (inventory.getSlots()!=slotCount()) inventory.setSize(slotCount());
     }
     private boolean lineClear() {
@@ -166,10 +171,18 @@ public final class TilePlant extends TileEntity implements ITickable {
     public boolean charged() { return charged; }
     public boolean programmed() { return kind!=ASSEMBLY_LINE || AssemblyPlan.permits(slot(5),index); }
     private ItemStack slot(int i) { return inventory.getStackInSlot(i); }
-    private boolean module(String name) { return kind!=ASSEMBLY_LINE && Programs.is(slot(4),name); }
+    private boolean module(String name) { return kind!=RESEARCH_LAB && kind!=ASSEMBLY_LINE && Programs.is(slot(4),name); }
     public Run recipe() { return Programs.get(kind,program()); }
 
+    private boolean unlocked() {
+        if (world==null || world.isRemote) return true;
+        Technology gate=recipe().requires;
+        return gate==null || ResearchData.get(world).done(gate);
+    }
+
     public boolean accepts(int i, ItemStack s) {
+        if (kind==RESEARCH_LAB) return Technology.accepts(i,s);
+        if (i!=5 && !unlocked()) return false;
         if (s.isEmpty() || i<0 || i>=inventory.getSlots() || i==2 || i==3) return false;
         if (i==5) {
             if (s.getItem() instanceof AssemblyPlan) return kind==ASSEMBLY_LINE || kind==LAB_BENCH;
@@ -218,7 +231,18 @@ public final class TilePlant extends TileEntity implements ITickable {
         return true;
     }
 
+    boolean selectStudy(int id) {
+        if (kind!=RESEARCH_LAB || world==null || world.isRemote || id<0 || id>=Technology.TREE.length
+                || id==index || !ResearchData.get(world).canStudy(Technology.TREE[id])) return false;
+        labWork[index]=progress;
+        index=id;
+        progress=labWork[index];
+        markDirty();
+        return true;
+    }
+
     public boolean change(int direction) {
+        if (kind==RESEARCH_LAB) return false;
         if (direction!=1 && direction!=-1) return false;
         if (kind.dualFeed() && (feed.getFluidAmount()>0 || aux.getFluidAmount()>0)) return false;
         if (kind==ASSEMBLY_LINE && !lineClear()) return false;
@@ -310,7 +334,7 @@ public final class TilePlant extends TileEntity implements ITickable {
     }
 
     public IFluidHandler port(EnumFacing face) {
-        if (face==null || kind.relay() || kind==ASSEMBLY_LINE || kind==BATTERY_RACK || kind==HEAT_STORE || kind==VACUUM_PUMP) return null;
+        if (face==null || kind==RESEARCH_LAB || kind.relay() || kind==ASSEMBLY_LINE || kind==BATTERY_RACK || kind==HEAT_STORE || kind==VACUUM_PUMP) return null;
         if (face==EnumFacing.DOWN) return product;
         if (kind==PUMPJACK) return face==facing().getOpposite()?product:null;
         if (face==EnumFacing.UP) return kind==CHEMICAL_MIXER || kind==HEAT_EXCHANGER ? auxInput : null;
@@ -378,7 +402,7 @@ public final class TilePlant extends TileEntity implements ITickable {
     }
 
     private void exchangeHeat() {
-        Lining lining=Lining.find(slot(4));
+        Lining lining=Lining.find(kind==RESEARCH_LAB?ItemStack.EMPTY:slot(4));
         int rate=(kind==RADIATOR || kind==COOLING_TOWER) ? 5 : 1;
         int loss=(temperature-ambient)*lining.leakage*rate/(lining.heatCapacity*1200);
         // During the hold the jacket offsets ambient losses as part of the rated FE/t.
@@ -419,6 +443,8 @@ public final class TilePlant extends TileEntity implements ITickable {
         }
         int issue=structureProblem();
         if (issue!=0) return issue;
+        if (kind==RESEARCH_LAB) return research();
+        if (!unlocked()) return LOCKED;
         if (kind==PUMPJACK && OilField.remaining(world,pos)<recipe().output.amount) return DRY;
         if (!programmed()) return CARD;
         Run r=recipe();
@@ -526,6 +552,27 @@ public final class TilePlant extends TileEntity implements ITickable {
             temperature=Math.max(60,Math.min(2000,temperature+r.enthalpy));
             LabNotebook.record(slot(5),kind.id+" / "+r.key+" / "+temperature+" K, "+pressure+" kPa");
             progress=0;
+        }
+        return RUN;
+    }
+
+    private int research() {
+        Technology tech=Technology.TREE[index];
+        ResearchData ledger=ResearchData.get(world);
+        if (ledger.done(tech)) {
+            progress=0;
+            return DISCOVERED;
+        }
+        if (!ledger.canStudy(tech)) return PREREQUISITE;
+        for (int i=0;i<tech.packs;i++) if (!Technology.accepts(i,slot(i))) return PACKS;
+        if (!spend(tech.fe)) return POWER;
+        if (++progress>=tech.ticks) {
+            // All labs tick on the same server thread. Recheck before taking the final set.
+            if (ledger.completeSet(tech)) {
+                for (int i=0;i<tech.packs;i++) inventory.extractItem(i,1,false);
+            }
+            progress=0;
+            if (ledger.done(tech)) return DISCOVERED;
         }
         return RUN;
     }
@@ -669,6 +716,10 @@ public final class TilePlant extends TileEntity implements ITickable {
         if (kind.mechanicalDrive()) tag.setInteger("DriveTick",driveTick);
         tag.setString("Mode",recipe().key);
         tag.setInteger("Progress",progress);
+        if (kind==RESEARCH_LAB) {
+            labWork[index]=progress;
+            for (Technology tech:Technology.TREE) tag.setInteger(tech.key(),labWork[tech.ordinal()]);
+        }
         tag.setInteger("Energy",energy);
         tag.setInteger("Temp",temperature);
         tag.setInteger("Pressure",pressure);
@@ -712,6 +763,11 @@ public final class TilePlant extends TileEntity implements ITickable {
             known=recipe().key.equals(tag.getString("Mode"));
         }
         progress=known && programmed()?Math.max(0,Math.min(duration()-1,tag.getInteger("Progress"))):0;
+        if (kind==RESEARCH_LAB) {
+            for (Technology tech:Technology.TREE)
+                labWork[tech.ordinal()]=Math.max(0,Math.min(tech.ticks-1,tag.getInteger(tech.key())));
+            progress=labWork[index];
+        }
         energy=Math.max(0,Math.min(capacity(),tag.getInteger("Energy")));
         temperature=Math.min(2000,Math.max(60,tag.getInteger("Temp")));
         pressure=Math.min(1600,Math.max(10,tag.getInteger("Pressure")));
