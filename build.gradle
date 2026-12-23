@@ -39,6 +39,11 @@ minecraft {
     // makeObfSourceJar = false // an Srg named sources jar is made by default. uncomment this to disable.
 }
 
+// ForgeGradle 2.3 declares run/ as an output. Always launch the client on request.
+runClient {
+    outputs.upToDateWhen { false }
+}
+
 jar.manifest.attributes(
         'FMLCorePluginContainsFMLMod': true,
         'FMLCorePlugin': 'com.example.examplemod.ExampleModLoadingPlugin',
