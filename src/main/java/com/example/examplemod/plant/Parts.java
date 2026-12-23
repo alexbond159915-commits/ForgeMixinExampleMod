@@ -10,6 +10,8 @@ public final class Parts {
 
     public static void register() {
         new SolderingIron();
+        new com.example.examplemod.health.FieldKit();
+        new com.example.examplemod.health.PlantMask();
         for (Circuit circuit : Circuit.values()) {
             new ItemBase(circuit.mask, ExampleMod.MACHINES_TAB).setMaxStackSize(1);
             new ItemBase(circuit.etched, ExampleMod.MACHINES_TAB).setMaxStackSize(1);
@@ -19,6 +21,10 @@ public final class Parts {
                 new ItemBase(prefix + mineral.id, ExampleMod.CREATIVE_TAB);
         }
         for (String name : new String[] {
+                "bandage", "splint", "clean_wrap", "repair_patch", "support_mesh", "reserve_cell",
+                "ammonium_bicarbonate", "bicarbonate", "ammonium_salt", "urea", "amino_resin",
+                "medical_gauze", "foam_prepolymer", "pu_foam", "amide_mix", "polyamide", "nylon_fibre",
+                "hydrogel", "echo_lattice", "orbit_sample",
                 "clean_cassiterite",
                 "crude_tin",
                 "coke",

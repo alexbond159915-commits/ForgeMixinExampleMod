@@ -1,6 +1,7 @@
 package com.example.examplemod.client;
 
 import com.example.examplemod.ExampleMod;
+import com.example.examplemod.health.CareContainer;
 import com.example.examplemod.pcb.SolderContainer;
 import com.example.examplemod.pcb.TileSolderBench;
 import com.example.examplemod.plant.PlantContainer;
@@ -25,6 +26,10 @@ public class GuiHandler implements IGuiHandler {
     }
 
     @Override public Object getServerGuiElement(int id, EntityPlayer player, World world, int x, int y, int z) {
+        if (id==ExampleMod.GUI_CARE) {
+            CareContainer care=new CareContainer(player);
+            return care.canInteractWith(player)?care:null;
+        }
         if (id==ExampleMod.GUI_PLAN) {
             PlanContainer plan=new PlanContainer(player,x==0?EnumHand.MAIN_HAND:EnumHand.OFF_HAND);
             return plan.canInteractWith(player)?plan:null;
@@ -41,6 +46,7 @@ public class GuiHandler implements IGuiHandler {
 
     @Override
     public Object getClientGuiElement(int id, EntityPlayer player, World world, int x, int y, int z) {
+        if (id==ExampleMod.GUI_CARE) return new GuiCare(new CareContainer(player));
         if (id==ExampleMod.GUI_PLAN)
             return new GuiAssemblyPlan(new PlanContainer(player,x==0?EnumHand.MAIN_HAND:EnumHand.OFF_HAND));
         TileEntity tile = world.getTileEntity(new BlockPos(x, y, z));

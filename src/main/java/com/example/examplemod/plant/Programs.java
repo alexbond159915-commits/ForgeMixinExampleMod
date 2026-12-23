@@ -106,6 +106,8 @@ public final class Programs {
         Run product(Fluid f, int n) { output = new FluidStack(f,n); return this; }
         Run extra(Fluid f, int n) { secondary = new FluidStack(f,n); return this; }
         Run generate(int fe) { generation = fe; return this; }
+        public boolean controlled;
+        Run controlled() { controlled=true; return this; }
         Run heat(int delta) { enthalpy = delta; return this; }
         Run action(String action) { operation = action; return this; }
     }
@@ -284,6 +286,7 @@ public final class Programs {
         registerMining();
         registerMetallurgy();
         registerMineralProcessing();
+        registerSynthesis();
 
         for (String test : new String[]{"balance","ph_meter","conductometer","spectrometer","chromatograph",
                 "mass_spec","xrf","electron_scope","test_tube","flask","beaker"})
@@ -470,6 +473,82 @@ public final class Programs {
 
     // Append modes to preserve existing saves and the assembly plan catalogue.
     // These are abstract game batches. Time is counted in server ticks.
+    // All quantities, control bands and package sizes are gameplay units. Existing modes stay in place.
+    private static void registerSynthesis() {
+        Fluid pure=DEIONIZED_WATER.fluid();
+        Fluid water=DISTILLED_WATER.fluid();
+        // Closed nitrogen line with a reusable module. The pressure port stays separate from both gases.
+        fluid(FLOW_REACTOR,"fixation",2*HOUR,72,NITROGEN.fluid(),200,AMMONIA.fluid(),400)
+                .cofeed(HYDROGEN.fluid(),600).module("catalyst").at(390,360).heat(10).needs(Technology.FIXATION);
+        add(STIRRED_REACTOR,"carbonate_capture",HOUR,48,"","","ammonium_bicarbonate*2","")
+                .input(AMMONIA.fluid(),200).cofeed(CARBON_DIOXIDE.fluid(),200)
+                .at(310,101).needs(Technology.FIXATION);
+        add(CHEMICAL_REACTOR,"soda_loop",520,40,"ammonium_bicarbonate*2","salt*2","bicarbonate*2","ammonium_salt*2")
+                .input(water,250).needs(Technology.FIXATION);
+        add(DRYING_CABINET,"soda_recovery",360,24,"bicarbonate*2","","soda","")
+                .product(CARBON_DIOXIDE.fluid(),100).at(385,101).needs(Technology.FIXATION);
+        add(CHEMICAL_REACTOR,"ammonia_recovery",600,40,"ammonium_salt*2","lime","calcium_salt","")
+                .input(water,100).product(AMMONIA.fluid(),150).needs(Technology.FIXATION);
+
+        fluid(STIRRED_REACTOR,"urea_liquor",2*HOUR,88,AMMONIA.fluid(),400,UREA_SOLUTION.fluid(),500)
+                .cofeed(CARBON_DIOXIDE.fluid(),200).at(375,340).heat(8).needs(Technology.CARBAMIDE);
+        add(CRYSTALLIZER,"urea",640,48,"","","urea*4","").input(UREA_SOLUTION.fluid(),500)
+                .product(water,300).needs(Technology.CARBAMIDE);
+        add(CHEMICAL_MIXER,"nutrient_blend",280,28,"urea","potash_salt","minecraft:dye*6","")
+                .input(FluidRegistry.WATER,250).needs(Technology.CARBAMIDE).result.setItemDamage(15);
+        add(STIRRED_REACTOR,"resin_base",HOUR,56,"","","","")
+                .input(PLANT_EXTRACT.fluid(),400).cofeed(GLYCEROL.fluid(),100)
+                .product(RESIN_BASE.fluid(),400).extra(water,100).at(335,101).needs(Technology.CARBAMIDE);
+        add(POLYCONDENSER,"amino_resin",2*HOUR,80,"urea*2","","amino_resin*4","")
+                .input(RESIN_BASE.fluid(),400).extra(water,100).at(380,60).needs(Technology.CARBAMIDE);
+        add(LAMINATOR,"resin_board",360,48,"amino_resin","minecraft:paper*4","fibreboard*4","")
+                .at(370,101).needs(Technology.CARBAMIDE);
+
+        add(FILTER_PRESS,"medical_gauze",320,24,"filter_paper*2","minecraft:string*2","medical_gauze*4","")
+                .input(water,200).needs(Technology.FILTRATION);
+        add(FILTER_PRESS,"mask",420,32,"medical_gauze*2","sorbent_cartridge","plant_mask","")
+                .input(water,100).needs(Technology.FILTRATION);
+        add(DRYING_CABINET,"clean_wrap",300,24,"medical_gauze*2","bandage*2","clean_wrap*4","")
+                .at(370,101).needs(Technology.FILTRATION);
+        fluid(STIRRED_REACTOR,"polyol",HOUR,64,VEGETABLE_OIL.fluid(),300,POLYOL_BLEND.fluid(),400)
+                .cofeed(GLYCEROL.fluid(),100).module("oxide_bed").at(345,180).needs(Technology.FOAMS);
+        add(POLYMER_REACTOR,"foam_base",HOUR,76,"zeolite","polymer","foam_prepolymer*4","")
+                .input(OLEFIN_FEED.fluid(),200).cofeed(pure,100).at(350,240).needs(Technology.FOAMS);
+        add(STIRRED_REACTOR,"foam",2*HOUR,84,"foam_prepolymer*2","","pu_foam*6","")
+                .input(POLYOL_BLEND.fluid(),200).cofeed(pure,50).at(335,120).controlled().needs(Technology.FOAMS);
+        add(LAMINATOR,"foam_seal",460,64,"pu_foam*2","barrier_film","polymer_seal*4","")
+                .at(350,101).needs(Technology.FOAMS);
+
+        add(ORGANIC_SYNTHESIZER,"amide_raw",2*HOUR,88,"","","amide_mix*4","")
+                .input(OLEFIN_FEED.fluid(),300).cofeed(AMMONIA.fluid(),200)
+                .module("coupling_core").at(360,220).needs(Technology.POLYAMIDES);
+        add(POLYCONDENSER,"nylon",3*HOUR,96,"amide_mix*2","","polyamide*6","")
+                .input(pure,100).extra(water,100).at(420,50).needs(Technology.POLYAMIDES);
+        add(INDUSTRIAL_EXTRUDER,"nylon_fibre",480,96,"polyamide*2","","nylon_fibre*8","")
+                .at(415,360).needs(Technology.POLYAMIDES);
+        add(INDUSTRIAL_EXTRUDER,"nylon_cable",360,88,"polyamide","copper_wire*8","power_cable*24","")
+                .at(405,320).needs(Technology.POLYAMIDES);
+        add(STIRRED_REACTOR,"hydrogel",HOUR,64,"starch*2","","hydrogel*6","")
+                .input(PVA_SOLUTION.fluid(),300).cofeed(pure,200).at(322,101).needs(Technology.BIOMATERIALS);
+        add(FILTER_PRESS,"repair_patch",420,48,"hydrogel*2","pu_foam","repair_patch*4","")
+                .input(pure,200).needs(Technology.BIOMATERIALS);
+        add(LAMINATOR,"support",540,64,"nylon_fibre*2","repair_patch*2","support_mesh*3","")
+                .needs(Technology.BIOMATERIALS);
+        add(LAMINATOR,"reserve",520,64,"hydrogel*2","minecraft:redstone","reserve_cell*2","")
+                .needs(Technology.BIOMATERIALS);
+
+        // Echo materials only. No placed charge entity, explosion or portable gas source.
+        add(STIRRED_REACTOR,"echo_lattice",3*HOUR,112,"echo_shard*2","nylon_fibre","echo_lattice*4","")
+                .input(PHASE_GEL.fluid(),250).cofeed(ECHO_FLUX.fluid(),250)
+                .at(348,200).controlled().needs(Technology.CONTAINMENT);
+        add(LAMINATOR,"echo_cells",560,96,"echo_lattice*2","barrier_film*2","pulse_cell*12","")
+                .needs(Technology.CONTAINMENT);
+        add(ASSEMBLY_LINE,"deep_pulse",540,112,"pulse_cell*4","echo_lattice","pulse_charge*12","")
+                .third("logic_chip").more("polyamide*2","minecraft:quartz*4").tier(7).needs(Technology.CONTAINMENT);
+        add(LAMINATOR,"orbit_sample",720,112,"echo_lattice","polyamide*2","orbit_sample","")
+                .input(PHASE_GEL.fluid(),250).needs(Technology.CONTAINMENT);
+    }
+
     private static void registerResearch() {
         for (Technology tech:Technology.TREE)
             add(RESEARCH_LAB,tech.key(),tech.ticks,tech.fe,"","","","");

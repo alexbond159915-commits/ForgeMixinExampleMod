@@ -60,7 +60,11 @@ public enum Substance {
     HYBRID_COATING(0xFF819EA8, 315, 1190, 4200),
     ECHO_FLUX(0xFF46CDCC, 293, 1100, 1550),
     PHASE_GEL(0xFFAA69DB, 293, 1190, 4500),
-    LAPPING_SLURRY(0xFFCCDBD9, 300, 1370, 2700);
+    LAPPING_SLURRY(0xFFCCDBD9, 300, 1370, 2700),
+    AMMONIA(0xff9ed5bc, 293, -1, 15),
+    UREA_SOLUTION(0xffdde3be, 300, 1080, 1650),
+    RESIN_BASE(0xffc48b63, 310, 1140, 3800),
+    POLYOL_BLEND(0xffead795, 315, 1050, 3200);
 
     public final String id = name().toLowerCase(Locale.ROOT);
     public final int color, kelvin, density, viscosity;

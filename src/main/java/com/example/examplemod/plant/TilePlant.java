@@ -37,7 +37,9 @@ public final class TilePlant extends TileEntity implements ITickable {
             COFEED=22, MESH=23, SAMPLE_FLUID=24, FILTRATE=25,
             WINDOW=26, SHELL=27, AGITATOR=28, JACKET=29, REFLUX=30, PUMP=31, SHARED=32, CATALYST=33,
             SKID=34, TRESTLE=35, SWING=36, TRAYS=37, CAP=38, DRY=39, HEAD=40, REAR_CAP=41, COVERED=42,
-            MISSING=43, WELD=44, NO_AIR=45, LOCKED=46, PACKS=47, DISCOVERED=48, PREREQUISITE=49;
+            MISSING=43, WELD=44, NO_AIR=45, LOCKED=46, PACKS=47, DISCOVERED=48, PREREQUISITE=49,
+            OVERHEAT=54, COOLING=55;
+    public static final int TRIP_DELTA=18;
     public static final int CAPACITY=8000;
     private Plant kind;
     private int index, progress, state, temperature=293, pressure=101, wear, remainingOil;
@@ -272,6 +274,7 @@ public final class TilePlant extends TileEntity implements ITickable {
     }
 
     public void toggle() {
+        if (tripped && recipe().controlled && temperature>recipe().temperature+2) return;
         if (tripped) tripped=false;
         else enabled=!enabled;
         measured=false;
@@ -443,6 +446,13 @@ public final class TilePlant extends TileEntity implements ITickable {
     }
 
     private int tickProcess() {
+        // Residual heat can dissipate even after a power cut. Tripping never consumes the charge.
+        if (kind==STIRRED_REACTOR && recipe().controlled) {
+            int target=recipe().temperature;
+            if ((!enabled || tripped || state==POWER || (module("controller") && world.isBlockPowered(pos)))
+                    && temperature>target && time%10==0) temperature=Math.max(target,temperature-2);
+            if (tripped) return temperature>target+2 ? COOLING : OVERHEAT;
+        }
         if (!enabled) return STOP;
         if (tripped) return TRIPPED;
         if (module("controller") && world.isBlockPowered(pos)) return REDSTONE;
@@ -525,7 +535,10 @@ public final class TilePlant extends TileEntity implements ITickable {
             int diff=target-temperature;
             // A reactor jacket holds a two-sided temperature band, even after a hotter recipe.
             boolean chilling=kind.organicReactor()?diff<0:target<290;
-            if (chilling ? diff<-2 : diff>2) {
+            // Before starting, normalize any residual heat from another recipe. During the
+            // reaction the automatic jacket needs a controller. Otherwise the operator pauses.
+            boolean manual=r.controlled && progress>0 && !module("controller");
+            if (chilling ? diff<-2 && !manual : diff>2) {
                 if (!spend(Math.max(8,r.cost))) return POWER;
                 int inertia = Lining.find(slot(4)).heatCapacity + PlantPhysics.coolant(fluid)/1000;
                 int step=Math.max(2,(chilling?42:90)/inertia);
@@ -543,6 +556,16 @@ public final class TilePlant extends TileEntity implements ITickable {
         if (bleed>0 && air.amount()<bleed) return NO_AIR;
         if (!spend(workCost()*steps)) return POWER;
         if (bleed>0) air.use(bleed);
+        if (r.controlled && progress+steps<duration()) {
+            temperature+=2*((progress+steps)/20-progress/20);
+            if (temperature>=r.temperature+TRIP_DELTA) {
+                tripped=true;
+                progress=0;
+                markDirty();
+                com.example.examplemod.health.Injuries.vent(world,pos,"echo_lattice".equals(r.key));
+                return COOLING;
+            }
+        }
         progress+=steps;
         if (progress>=duration()) {
             if (kind==PUMPJACK && !OilField.draw(world,pos,r.output.amount)) return DRY;

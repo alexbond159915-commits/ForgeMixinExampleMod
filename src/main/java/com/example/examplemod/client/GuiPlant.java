@@ -65,11 +65,15 @@ public final class GuiPlant extends GuiContainer {
         tip.add(I18n.format("plant.remaining",clock(remaining(false))));
         if (kind.organicReactor()) {
             tip.add(I18n.format("plant.hours",r.ticks/Programs.HOUR));
-            tip.add(tr("hold"));
+            if (!r.controlled) tip.add(tr("hold"));
         }
         if (r.pressure>101 && kind.layout.pneumatic()) {
             tip.add(I18n.format("plant.airStock",v(AIR),TileRegulator.CAPACITY));
             tip.add(tr("airHint"));
+        }
+        if (r.controlled) {
+            tip.add(I18n.format("plant.thermal",r.temperature+TilePlant.TRIP_DELTA));
+            tip.add(tr("governor"));
         }
         if (r.temperature>0 || r.pressure!=101) tip.add(tr("target")+" "+(r.temperature>0?r.temperature+" K / ":"")+r.pressure+" kPa");
         if (!r.requiredModule.isEmpty()) tip.add(tr("fixed")+" "+r.requiredModule.getDisplayName());
@@ -97,7 +101,7 @@ public final class GuiPlant extends GuiContainer {
         buttonList.clear();
         power=button(0,181,5,57,"");
         if (laboratory()) {
-            pageButton=button(90,110,5,31,"1/3");
+            pageButton=button(90,110,5,31,"1/"+Technology.PAGES);
             return;
         }
         if (quarry()) {
@@ -118,7 +122,7 @@ public final class GuiPlant extends GuiContainer {
         }
     }
     @Override protected void actionPerformed(GuiButton b) {
-        if (b==pageButton) { page=(page+1)%3; return; }
+        if (b==pageButton) { page=(page+1)%Technology.PAGES; return; }
         if (b.enabled) {
             int steps=(b==prev || b==next) && quickScroll() && isShiftKeyDown() ? 5 : 1;
             for (int i=0;i<steps;i++) mc.playerController.sendEnchantPacket(inventorySlots.windowId,b.id);
@@ -267,8 +271,9 @@ public final class GuiPlant extends GuiContainer {
         }
         boolean firstDone=study() && run().tier==2 && v(STATE)==TilePlant.STUDY;
         boolean timed=v(READY)==1 && v(DURATION)>1 && v(STATE)!=TilePlant.RESEARCHED;
-        text(firstDone?tr("studyReady"):tr("state."+v(STATE)),10,115,timed?181:227,
-                v(STATE)==TilePlant.RUN || firstDone ? 0x8DE4A8 : GOLD);
+        boolean hot=run().controlled && v(STATE)==TilePlant.RUN && v(TEMP)>=run().temperature+8;
+        text(hot?tr("hot"):firstDone?tr("studyReady"):tr("state."+v(STATE)),10,115,timed?181:227,
+                hot?0xff9065:v(STATE)==TilePlant.RUN || firstDone ? 0x8DE4A8 : GOLD);
         if (timed) text(clock(remaining(false)),199,115,39,v(STATE)==TilePlant.RUN?BLUE:GREY);
         if (v(BLOCKED)!=0 && run().requires!=null) {
             drawRect(8,111,238,129,0xFF332B20);
@@ -278,7 +283,7 @@ public final class GuiPlant extends GuiContainer {
 
     private String studyName(Technology t) { return tr("tech."+t.id); }
     private boolean shown(Technology t) {
-        if (page==2) return t.column>=8;
+        if (page>=2) return t.column>=4*page && t.column<4*page+4;
         return page==0 ? t.column<=4 : t.column>=4 && t.column<8;
     }
     private int studyX(Technology t) { return 9+(page==0?47*t.column:62*(t.column-4*page)); }
@@ -437,7 +442,7 @@ public final class GuiPlant extends GuiContainer {
     }
 
     @Override public void drawScreen(int x,int y,float p) {
-        if (laboratory()) pageButton.displayString=(page+1)+"/3";
+        if (laboratory()) pageButton.displayString=(page+1)+"/"+Technology.PAGES;
         if (quarry()) for (GuiButton b:buttonList) {
             b.enabled=b.id==0 || b.id==5 || v(ENABLED)==0;
             if (b.id==5) b.displayString="x"+(1<<v(SPEED));

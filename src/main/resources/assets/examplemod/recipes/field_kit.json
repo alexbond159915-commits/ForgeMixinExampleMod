@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "item": "minecraft:leather"
+    },
+    {
+      "item": "minecraft:paper"
+    },
+    {
+      "item": "examplemod:bandage"
+    },
+    {
+      "item": "examplemod:splint"
+    }
+  ],
+  "result": {
+    "item": "examplemod:field_kit",
+    "count": 1
+  }
+}

@@ -51,6 +51,7 @@ public class ExampleMod
     public static final int GUI_PLANT = 4;
     public static final int GUI_PLAN = 5;
     public static final int GUI_SOLDER = 6;
+    public static final int GUI_CARE = 7;
 
     public static final SimpleNetworkWrapper NETWORK =
             NetworkRegistry.INSTANCE.newSimpleChannel(MODID);
