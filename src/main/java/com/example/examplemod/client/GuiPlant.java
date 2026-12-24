@@ -113,7 +113,7 @@ public final class GuiPlant extends GuiContainer {
             button(6,172,44,66,tr("mine.reset"));
             return;
         }
-        if (!line() && kind!=Plant.PUMPJACK && !kind.relay() && kind!=Plant.BATTERY_RACK && kind!=Plant.VACUUM_PUMP && kind!=Plant.HEAT_STORE)
+        if (!line() && kind!=Plant.SERIES_WORKS && kind!=Plant.PUMPJACK && !kind.relay() && kind!=Plant.BATTERY_RACK && kind!=Plant.VACUUM_PUMP && kind!=Plant.HEAT_STORE)
             drain=button(3,180,132,58,tr(kind.dualFeed()?"drainA":"drain"));
         if (kind.dualFeed()) drainAux=button(4,119,132,58,tr("drainAux"));
         if (Programs.list(kind).size()>1) {
@@ -245,10 +245,25 @@ public final class GuiPlant extends GuiContainer {
             text(tr(study()?"card":"book"),184,52,29,GREY);
             text(v(ENERGY)+" FE",11,73,71,GOLD);
             bar(10,83,70,5,v(ENERGY),data.unit.capacity(),GOLD);
-            text(v(TEMP)+" K",84,73,46,WHITE);
-            text(v(PRESSURE)+" kPa",133,73,58,WHITE);
+            FactoryOrder order=run().order;
+            if (order!=null) {
+                text(I18n.format("plant.works.lots",lots(order),order.target),84,73,104,BLUE);
+                bar(84,83,98,5,lots(order),order.target,BLUE);
+            } else {
+                text(v(TEMP)+" K",84,73,46,WHITE);
+                text(v(PRESSURE)+" kPa",133,73,58,WHITE);
+            }
             text(tr("wear")+" "+v(WEAR)/80+"%",190,73,49,GREY);
-            if (study()) {
+            if (order!=null) {
+                for (int i=0;i<2;i++) {
+                    int length=v(ROUTES+i);
+                    String from=sourceLabel(order,i);
+                    String distance=order.source(i)==null?"":length==0?"  ≥ "+FactoryOrder.DISTANCE+" m":"  "+length+" m";
+                    text(from+distance,11,91+11*i,225,length>0?0x8DE4A8:order.source(i)==null?GREY:GOLD);
+                }
+            } else if (kind==Plant.SERIES_WORKS) {
+                text(tr("works.localRun"),11,96,226,GREY);
+            } else if (study()) {
                 boolean needsFluid=run().feed!=null;
                 text(v(STATE)==TilePlant.RESEARCHED ? tr("studyHint") : needsFluid ? tr("sample"+run().tier)
                         : I18n.format("plan.study"+(run().tier-1)),11,needsFluid?91:97,225,BLUE);
@@ -290,6 +305,31 @@ public final class GuiPlant extends GuiContainer {
     private int studyY(Technology t) { return 26+13*t.row; }
     private int count(Technology t) { return v(STUDIES+t.ordinal()); }
 
+    private int lots(FactoryOrder order) { return order==null?0:v(ORDERS+order.ordinal()); }
+
+    private boolean eligible(Technology t,int mask) {
+        return t.eligible(mask,count(t),lots(t.order()));
+    }
+
+    private String sourceLabel(FactoryOrder order,int lane) {
+        Plant from=order.source(lane);
+        return (lane==0?"A  ":"B  ")+(from==null?tr("works.local"):tr("works.from")+" "+
+                I18n.format("tile.examplemod."+from.id+".name"));
+    }
+
+    private void orderTip(FactoryOrder order,List<String> tip) {
+        Run r=order.recipe();
+        tip.add(I18n.format("plant.works.lots",lots(order),order.target)+" / "+r.result.getDisplayName());
+        for (int i=0;i<2;i++) {
+            ItemStack input=r.ingredient(i);
+            tip.add(sourceLabel(order,i));
+            tip.add("  "+input.getCount()+" x "+input.getDisplayName());
+        }
+        tip.add(I18n.format("plant.works.route",FactoryOrder.DISTANCE));
+        if (order.source(1)!=null) tip.add(tr("works.apart"));
+        tip.add(tr("works.link"));
+    }
+
     private int completedMask() {
         int mask=0;
         for (Technology tech:Technology.TREE) if (count(tech)>=tech.sets) mask|=1<<tech.ordinal();
@@ -298,7 +338,7 @@ public final class GuiPlant extends GuiContainer {
 
     private Technology hovered(int x,int y) {
         for (Technology t:Technology.TREE)
-            if (shown(t) && isPointInRegion(studyX(t),studyY(t),40,20,x,y)) return t;
+            if (shown(t) && isPointInRegion(studyX(t),studyY(t),40,t.order()==null?20:38,x,y)) return t;
         return null;
     }
 
@@ -306,7 +346,7 @@ public final class GuiPlant extends GuiContainer {
         if (laboratory() && button==0) {
             Technology t=hovered(x,y);
             if (t!=null) {
-                if (count(t)<t.sets && t.available(completedMask()))
+                if (count(t)<t.sets && eligible(t,completedMask()))
                     mc.playerController.sendEnchantPacket(inventorySlots.windowId,SELECT_STUDY+t.ordinal());
                 return;
             }
@@ -321,7 +361,7 @@ public final class GuiPlant extends GuiContainer {
         for (Technology t:Technology.TREE) for (Technology parent:t.parents) {
             if (!shown(t) || !shown(parent)) continue;
             int y=studyY(t)+10,py=studyY(parent)+10,left=studyX(parent)+40;
-            int color=t.available(finished)?0xFF68C6B9:0xFF596669;
+            int color=eligible(t,finished)?0xFF68C6B9:0xFF596669;
             if (t.column==parent.column) {
                 drawRect(left-21,py+10,left-19,y-10,color);
                 continue;
@@ -333,13 +373,22 @@ public final class GuiPlant extends GuiContainer {
         for (Technology t:Technology.TREE) {
             if (!shown(t)) continue;
             int x=studyX(t),y=studyY(t);
-            boolean done=count(t)>=t.sets,open=t.available(finished);
+            boolean done=count(t)>=t.sets,open=eligible(t,finished);
             int edge=selected==t?GOLD:done?0x63D599:open?BLUE:0x54636A;
             drawRect(x,y,x+40,y+20,0xFF000000|edge);
             drawRect(x+1,y+1,x+39,y+19,done?0xFF1E4839:open?0xFF173944:0xFF182226);
             String name=tr("node."+t.id);
             text(name,x+Math.max(2,(40-fontRenderer.getStringWidth(name))/2),y+4,36,done?0x8DE4A8:open?WHITE:GREY);
             for (int i=0;i<t.packs;i++) drawRect(x+3+9*i,y+14,x+10+9*i,y+17,0xFF000000|PACK_COLOR[i]);
+        }
+        if (page==4) {
+            for (Technology t:Technology.TREE) if (t.order()!=null) {
+                FactoryOrder order=t.order();
+                int x=studyX(t), n=lots(order);
+                bar(x,48,40,4,n,order.target,BLUE);
+                text(n+"/"+order.target,x+11,54,34,n==order.target?0x8DE4A8:GOLD);
+            }
+            text(tr("works.caption"),10,66,225,GREY);
         }
         text(studyName(selected),10,78,180,WHITE);
         text(count(selected)+" / "+selected.sets,194,78,44,GOLD);
@@ -356,9 +405,13 @@ public final class GuiPlant extends GuiContainer {
     private void studyTooltip(Technology t,List<String> tip) {
         tip.add(studyName(t)+"  "+count(t)+"/"+t.sets);
         if (count(t)>=t.sets) tip.add("\u00a7a"+tr("state."+TilePlant.DISCOVERED));
-        else if (t.available(completedMask())) tip.add(tr("study.select"));
+        else if (eligible(t,completedMask())) tip.add(tr("study.select"));
         for (Technology parent:t.parents) if (count(parent)<parent.sets)
             tip.add("\u00a76"+tr("study.first")+" "+studyName(parent));
+        Technology extra=t.industryParent();
+        if (extra!=null && count(t)==0 && count(extra)<extra.sets)
+            tip.add("\u00a76"+tr("study.first")+" "+studyName(extra)+" (5/5)");
+        if (t.order()!=null) orderTip(t.order(),tip);
         tip.add(I18n.format("plant.study.cost",t.fe,clock(t.ticks)));
         for (int i=0;i<t.packs;i++) tip.add((t.sets-count(t))+" x "+hint(i).getDisplayName());
         tip.add("\u00a7b"+tr("study.opens"));
@@ -380,6 +433,10 @@ public final class GuiPlant extends GuiContainer {
         if (!kind.passive()) {
             String id=kind.generator()?"send":kind.relay()?"relay":kind==Plant.BATTERY_RACK?"storage":"power";
             tip.add("\u00a7e"+tr("io."+id));
+        }
+        if (kind==Plant.SERIES_WORKS && run().order!=null) {
+            tip.add(tr("works.link"));
+            tip.add(I18n.format("plant.works.route",FactoryOrder.DISTANCE));
         }
         if (ports.itemsIn || ports.itemsOut) {
             String id=!ports.itemsIn?"take":!ports.itemsOut?"give":"items";
@@ -501,6 +558,11 @@ public final class GuiPlant extends GuiContainer {
             if (!tip.isEmpty()) drawHoveringText(tip,x,y);
             return;
         }
+        if (run().order!=null && isPointInRegion(9,88,228,24,x,y)) {
+            orderTip(run().order,tip);
+            drawHoveringText(tip,x,y);
+            return;
+        }
         if (v(BLOCKED)!=0 && run().requires!=null &&
                 (isPointInRegion(28,24,190,17,x,y) || isPointInRegion(9,112,230,17,x,y))) {
             tip.add(tr("study.lock")+" "+studyName(run().requires));
@@ -514,6 +576,7 @@ public final class GuiPlant extends GuiContainer {
             ItemStack ghost=hint(i);
             if (!ghost.isEmpty()) {
                 tip.add(ghost.getCount()+" x "+ghost.getDisplayName());
+                if (run().order!=null && i<2) tip.add(sourceLabel(run().order,i));
                 if (i==4 && !run().requiredModule.isEmpty()) {
                     if (Programs.is(ghost,"acid_beads")) tip.add(I18n.format("chem.tip.acid_beads"));
                     if (Programs.is(ghost,"oxide_bed")) tip.add(I18n.format("chem.tip.oxide_bed"));
@@ -562,7 +625,7 @@ public final class GuiPlant extends GuiContainer {
             conditions(tip);
         }
         if (!line() && isPointInRegion(80,71,156,15,x,y)) {
-            if (kind.organicReactor() || kind.layout.pneumatic()) conditions(tip);
+            if (kind.organicReactor() || kind.layout.pneumatic() || kind==Plant.SERIES_WORKS) conditions(tip);
             else tip.add(tr("target")+" "+run().temperature+" K / "+run().pressure+" kPa");
             if (kind.stages>0) tip.add(tr("stages")+" "+kind.stages);
             tip.add(tr("service"));

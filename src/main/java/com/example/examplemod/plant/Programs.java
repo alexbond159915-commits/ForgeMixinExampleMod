@@ -85,6 +85,8 @@ public final class Programs {
         public String operation = "";
         public int tier;
         public Technology requires;
+        public FactoryOrder order;
+        Run shipment(FactoryOrder value) { order=value; return this; }
         Run needs(Technology tech) { requires=tech; return this; }
         Run tier(int level) { tier=level; return this; }
 
@@ -287,6 +289,7 @@ public final class Programs {
         registerMetallurgy();
         registerMineralProcessing();
         registerSynthesis();
+        registerWorks();
 
         for (String test : new String[]{"balance","ph_meter","conductometer","spectrometer","chromatograph",
                 "mass_spec","xrf","electron_scope","test_tube","flask","beaker"})
@@ -474,6 +477,37 @@ public final class Programs {
     // Append modes to preserve existing saves and the assembly plan catalogue.
     // These are abstract game batches. Time is counted in server ticks.
     // All quantities, control bands and package sizes are gameplay units. Existing modes stay in place.
+    private static void registerWorks() {
+        // A shipment counts once the finished goods fit. No research pack is spent by a factory.
+        add(SERIES_WORKS,"rolled_section",200,40,"steel_ingot*3","iron_plate*2","rolled_section*4","")
+                .shipment(FactoryOrder.SECTION);
+        add(SERIES_WORKS,"insulation_panel",260,48,"fibreboard*4","polymer*2","insulation_panel*4","")
+                .shipment(FactoryOrder.PANEL).needs(Technology.BINDERS);
+        add(SERIES_WORKS,"machine_cabinet",380,80,"rolled_section*2","insulation_panel*2","machine_cabinet*2","")
+                .shipment(FactoryOrder.CABINET).needs(Technology.INSULATION);
+        add(SERIES_WORKS,"drive_unit",480,120,"machine_cabinet","controller","drive_unit","")
+                .shipment(FactoryOrder.DRIVE).needs(Technology.FABRICATION);
+
+        // These modes also give loose lots a use after a conveyor is dismantled.
+        add(SERIES_WORKS,"bulk_beds",160,36,"rolled_section*2","iron_plate*2","plant_bed*8","")
+                .needs(Technology.ROLLING);
+        add(SERIES_WORKS,"bulk_frames",220,44,"rolled_section*3","machine_frame*2","assembly_frame*8","")
+                .needs(Technology.ROLLING);
+        add(SERIES_WORKS,"bulk_cable",200,52,"insulation_panel","copper_wire*8","power_cable*24","")
+                .needs(Technology.INSULATION);
+        add(SERIES_WORKS,"bulk_belts",300,64,"insulation_panel*2","belt_web*8","conveyor*32","")
+                .needs(Technology.INSULATION);
+        add(ASSEMBLY_LINE,"works_expansion",440,96,"machine_cabinet*2","electric_motor*2","series_works*2","")
+                .third("control_board").more("iron_gear*4","bearing*4").tier(3).needs(Technology.FABRICATION);
+        add(ASSEMBLY_LINE,"works_power",480,120,"machine_cabinet*2","zinc_ingot*4","battery_rack*2","")
+                .third("copper_plate*4").more("power_board*2","electric_motor").tier(4).needs(Technology.FABRICATION);
+        add(ASSEMBLY_LINE,"works_transfer",460,112,"drive_unit*2","conveyor*8","extractor*4","inserter*4")
+                .third("iron_gear*8").more("minecraft:hopper*2","minecraft:piston*2","electric_motor*2")
+                .tier(5).needs(Technology.AUTOMATION);
+        add(ASSEMBLY_LINE,"works_control",560,144,"drive_unit*2","logic_chip*4","process_controller*4","")
+                .third("dielectric_panel*2").more("precision_board*2").tier(6).needs(Technology.AUTOMATION);
+    }
+
     private static void registerSynthesis() {
         Fluid pure=DEIONIZED_WATER.fluid();
         Fluid water=DISTILLED_WATER.fluid();

@@ -10,6 +10,8 @@ public final class Parts {
 
     public static void register() {
         new SolderingIron();
+        for (FactoryOrder order:FactoryOrder.ALL)
+            new ItemBase(order.key,ExampleMod.CREATIVE_TAB);
         new com.example.examplemod.health.FieldKit();
         new com.example.examplemod.health.PlantMask();
         for (Circuit circuit : Circuit.values()) {

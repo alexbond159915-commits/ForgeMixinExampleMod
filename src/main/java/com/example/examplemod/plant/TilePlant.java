@@ -38,7 +38,8 @@ public final class TilePlant extends TileEntity implements ITickable {
             WINDOW=26, SHELL=27, AGITATOR=28, JACKET=29, REFLUX=30, PUMP=31, SHARED=32, CATALYST=33,
             SKID=34, TRESTLE=35, SWING=36, TRAYS=37, CAP=38, DRY=39, HEAD=40, REAR_CAP=41, COVERED=42,
             MISSING=43, WELD=44, NO_AIR=45, LOCKED=46, PACKS=47, DISCOVERED=48, PREREQUISITE=49,
-            OVERHEAT=54, COOLING=55;
+            OVERHEAT=54, COOLING=55, AWAIT_FREIGHT=56, WRONG_PRODUCER=57, SHORT_ROUTE=58,
+            SEPARATE_SITES=59, MIXED_LOT=60;
     public static final int TRIP_DELTA=18;
     public static final int CAPACITY=8000;
     private Plant kind;
@@ -50,6 +51,43 @@ public final class TilePlant extends TileEntity implements ITickable {
     // Unfinished work belongs to this lab. The shared ledger tracks paid sets only.
     private int[] labWork;
     Quarry quarry;
+    private BlockPos[] origins;
+    private int routeError,routeUntil;
+
+    int routeLength(int lane) {
+        if (origins==null || origins[lane]==null || slot(lane).isEmpty()) return 0;
+        BlockPos at=origins[lane];
+        return (int)Math.hypot(pos.getX()-at.getX(),pos.getZ()-at.getZ());
+    }
+
+    private ItemStack reject(ItemStack cargo,int error) {
+        routeError=error;
+        routeUntil=time+12;
+        return cargo;
+    }
+
+    // Only the inserter calls this method. Returns the exact unaccepted remainder.
+    public ItemStack deliver(ItemStack cargo,Plant producer,BlockPos from) {
+        if (kind!=SERIES_WORKS || world==null || world.isRemote || !unlocked() || cargo.isEmpty()) return cargo;
+        Run r=recipe();
+        for (int i=0;i<2;i++) {
+            if (!matches(cargo,r.ingredient(i))) continue;
+            if (r.order==null || r.order.source(i)==null) return inventory.insertItem(i,cargo,false);
+            if (producer!=r.order.source(i) || from==null) return reject(cargo,WRONG_PRODUCER);
+            if (!FactoryOrder.separated(pos,from)) return reject(cargo,SHORT_ROUTE);
+            if (!slot(i).isEmpty() && !from.equals(origins[i])) return reject(cargo,MIXED_LOT);
+            if (!slot(1-i).isEmpty() && origins[1-i]!=null && !FactoryOrder.separated(from,origins[1-i]))
+                return reject(cargo,SEPARATE_SITES);
+            ItemStack rest=inventory.insertItem(i,cargo,false);
+            if (rest.getCount()<cargo.getCount()) {
+                origins[i]=from.toImmutable();
+                routeUntil=0;
+                markDirty();
+            }
+            return rest;
+        }
+        return cargo;
+    }
 
     boolean configureQuarry(int id) {
         if (kind!=QUARRY || (enabled && id!=5) || !quarry.configure(id)) return false;
@@ -117,6 +155,7 @@ public final class TilePlant extends TileEntity implements ITickable {
     // Input A / B, two protected outputs, upgrade or third ingredient, journal or plan.
     public final ItemStackHandler inventory = new ItemStackHandler(6) {
         @Override protected void onContentsChanged(int slot) {
+            if (origins!=null && slot<2 && getStackInSlot(slot).isEmpty()) origins[slot]=null;
             measured = false;
             if (kind==LAB_BENCH && (slot==0 || slot==1 || slot==5)) progress=0;
             if (slot == 5 && kind == ASSEMBLY_LINE) {
@@ -151,6 +190,7 @@ public final class TilePlant extends TileEntity implements ITickable {
 
     private int slotCount() { return kind==QUARRY?Quarry.SLOTS:kind==RESEARCH_LAB?Technology.PACKS.length:kind==ASSEMBLY_LINE ? Programs.LINE_INPUTS+3 : 6; }
     private void resizeInventory() {
+        if (kind==SERIES_WORKS && origins==null) origins=new BlockPos[2];
         if (kind==QUARRY && quarry==null) quarry=new Quarry();
         if (kind==RESEARCH_LAB && labWork==null) labWork=new int[Technology.TREE.length];
         if (inventory.getSlots()!=slotCount()) inventory.setSize(slotCount());
@@ -215,6 +255,7 @@ public final class TilePlant extends TileEntity implements ITickable {
         if (!programmed()) return false;
         if (kind==LAB_BENCH && i==0 && !studying()) return true;
         Run r=recipe();
+        if (r.order!=null && r.order.source(i)!=null) return false;
         return matches(s,r.ingredient(i));
     }
 
@@ -266,6 +307,7 @@ public final class TilePlant extends TileEntity implements ITickable {
                 : Math.floorMod(index+direction,Programs.manualCount(kind));
         if (target<0 || target==index) return false;
         index=target;
+        routeUntil=0;
         if (kind.layout.pneumatic()) pressure=101;
         measured=false;
         progress=0;
@@ -477,6 +519,11 @@ public final class TilePlant extends TileEntity implements ITickable {
         if (kind==LAB_BENCH) return studying()?study(r):analyse(r);
         for (int i=0;i<3+r.extraCount();i++) {
             int input=Programs.inputSlot(i);
+            if (r.order!=null && r.order.source(input)!=null &&
+                    (origins[input]==null || !ready(input,r.ingredient(input)))) {
+                progress=0;
+                return time<routeUntil?routeError:AWAIT_FREIGHT;
+            }
             if (!ready(input,r.ingredient(input))) {
                 progress=0;
                 return INPUT;
@@ -581,6 +628,7 @@ public final class TilePlant extends TileEntity implements ITickable {
             if (!batch.second.isEmpty()) inventory.insertItem(3,batch.second,false);
             if (batch.main!=null) out.fill(batch.main,true);
             if (batch.side!=null) side.fill(batch.side,true);
+            if (r.order!=null) ResearchData.get(world).record(r.order);
             energy+=generated;
             if (pneumatic || kind==COMPRESSOR) pressure=101;
             if (kind!=ASSEMBLY_LINE) {
@@ -762,6 +810,8 @@ public final class TilePlant extends TileEntity implements ITickable {
         tag.setString("Plant",kind.id);
         if (kind.mechanicalDrive()) tag.setInteger("DriveTick",driveTick);
         if (kind==QUARRY) quarry.save(tag);
+        if (kind==SERIES_WORKS) for (int i=0;i<2;i++)
+            if (!slot(i).isEmpty() && origins[i]!=null) tag.setLong("Origin"+i,origins[i].toLong());
         tag.setString("Mode",recipe().key);
         tag.setInteger("Progress",progress);
         if (kind==RESEARCH_LAB) {
@@ -796,6 +846,8 @@ public final class TilePlant extends TileEntity implements ITickable {
             saved.setInteger("Size",slotCount());
             inventory.deserializeNBT(saved);
         }
+        if (kind==SERIES_WORKS) for (int i=0;i<2;i++)
+            origins[i]=!slot(i).isEmpty() && tag.hasKey("Origin"+i,4)?BlockPos.fromLong(tag.getLong("Origin"+i)):null;
         feed.readFromNBT(tag.getCompoundTag("Feed"));
         out.readFromNBT(tag.getCompoundTag("Output"));
         side.readFromNBT(tag.getCompoundTag("Side"));

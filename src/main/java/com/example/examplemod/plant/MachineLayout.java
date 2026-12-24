@@ -12,6 +12,7 @@ import java.util.List;
 /** Layers bottom up, rows from the operator towards the back, columns left to right. */
 public enum MachineLayout {
     SINGLE(1, "C"),
+    WORKS(3, ".C. B.B BBB", ".B. BHB BHB"),
     RACK(2, "C", "B"),
     BENCH(2, "BCB"),
     GANTRY(5,"B.C.B W!!!W B!!!B BBBBB","B...B .!!!. .!!!. B...B",

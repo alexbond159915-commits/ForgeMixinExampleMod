@@ -61,10 +61,10 @@ public final class SynthesisCheck {
         ResearchData ledger=ResearchData.get(w);
         if (!ledger.done(Technology.FIXATION))
             check(flow.feed.fill(flow.recipe().feed.copy(),false)==0,"locked gas");
-        for (Technology tech:Technology.TREE) {
+        // Unlock only the chemistry prerequisites. Factory studies need actual shipments.
+        for (Technology tech:Technology.TREE) if (ledger.canStudy(tech))
             for (int i=0;i<tech.sets;i++) ledger.completeSet(tech);
-            check(ledger.done(tech),"unreachable "+tech);
-        }
+        check(ledger.done(Technology.FOAMS) && ledger.done(Technology.FIXATION),"chemistry path");
         fill(flow);
         tick(flow,1);
         check(flow.state()==TilePlant.MESH,"no bypass without catalyst");

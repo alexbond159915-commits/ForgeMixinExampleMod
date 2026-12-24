@@ -61,7 +61,8 @@ public enum Plant {
     DIESEL_GENSET(MachineLayout.DIESEL),
     ORGANIC_SYNTHESIZER(MachineLayout.SYNTHESIS),
     RESEARCH_LAB(MachineLayout.LAB),
-    QUARRY(MachineLayout.GANTRY);
+    QUARRY(MachineLayout.GANTRY),
+    SERIES_WORKS(MachineLayout.WORKS);
 
     public final String id = name().toLowerCase(Locale.ROOT);
     public final int stages;

@@ -32,9 +32,13 @@ public enum Technology {
     FOAMS(10,360,64,3,13,2,FILTRATION,ESTERS),
     POLYAMIDES(12,440,72,3,14,0,CARBAMIDE,FOAMS),
     BIOMATERIALS(10,400,64,3,14,2,FOAMS,FILMS),
-    CONTAINMENT(16,500,96,4,15,1,POLYAMIDES,BIOMATERIALS,RESONANCE);
+    CONTAINMENT(16,500,96,4,15,1,POLYAMIDES,BIOMATERIALS,RESONANCE),
+    ROLLING(6,200,24,1,16,0,SMELTING),
+    INSULATION(8,260,40,2,17,0,ROLLING,BINDERS),
+    FABRICATION(10,380,72,3,18,0,INSULATION,COMPOSITES),
+    AUTOMATION(12,500,112,4,19,0,FABRICATION,DRIVES);
 
-    public static final int PAGES=4;
+    public static final int PAGES=5;
 
     public static final String[] PACKS={"basic_pack","process_pack","organic_pack","precision_pack"};
     public static final Technology[] TREE=values();
@@ -56,6 +60,33 @@ public enum Technology {
     public boolean available(int finished) {
         for (Technology parent:parents) if ((finished & (1<<parent.ordinal()))==0) return false;
         return true;
+    }
+
+    public FactoryOrder order() {
+        switch (this) {
+            case ROLLING: return FactoryOrder.SECTION;
+            case INSULATION: return FactoryOrder.PANEL;
+            case FABRICATION: return FactoryOrder.CABINET;
+            case AUTOMATION: return FactoryOrder.DRIVE;
+            default: return null;
+        }
+    }
+
+    // Existing entries retain their original save IDs. Never revoke sets bought in an older world.
+    public Technology industryParent() {
+        switch (this) {
+            case COMPOSITES: return INSULATION;
+            case DRIVES: return FABRICATION;
+            case MINING: return AUTOMATION;
+            default: return null;
+        }
+    }
+
+    public boolean eligible(int finished,int paid,int batches) {
+        if (!available(finished)) return false;
+        Technology extra=industryParent();
+        if (paid==0 && extra!=null && (finished & (1<<extra.ordinal()))==0) return false;
+        return order()==null || batches>=order().target;
     }
 
     public static boolean accepts(int lane,ItemStack stack) {

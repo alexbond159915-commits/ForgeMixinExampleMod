@@ -1,5 +1,8 @@
 package com.example.examplemod.logistics;
 
+import com.example.examplemod.plant.Plant;
+import com.example.examplemod.plant.TilePlant;
+import net.minecraft.util.math.BlockPos;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemStack;
@@ -24,6 +27,9 @@ public final class TileBelt extends TileEntity implements ITickable {
     private static final int TRAVEL=8;
     private ItemStack stack=ItemStack.EMPTY, sample=ItemStack.EMPTY;
     private EnumFacing arrival=EnumFacing.UP;
+    // Provenance is carried by the belt, never by tradeable ItemStack NBT.
+    private Plant producer;
+    private BlockPos origin;
     private boolean right;
     private int age, nextSlot;
     private long received=Long.MIN_VALUE;
@@ -54,6 +60,8 @@ public final class TileBelt extends TileEntity implements ITickable {
     ItemStack take() {
         ItemStack old=stack;
         stack=ItemStack.EMPTY;
+        producer=null;
+        origin=null;
         return old;
     }
 
@@ -79,17 +87,23 @@ public final class TileBelt extends TileEntity implements ITickable {
     }
 
     boolean receive(ItemStack offered,EnumFacing from) {
+        return receive(offered,from,null,null);
+    }
+
+    private boolean receive(ItemStack offered,EnumFacing from,Plant source,BlockPos at) {
         if (offered.isEmpty() || !stack.isEmpty() || isInvalid() || world.isBlockPowered(pos)) return false;
         IBlockState s=world.getBlockState(pos);
         if (!(s.getBlock() instanceof BlockBelt)) return false;
         BlockBelt.Kind kind=((BlockBelt)s.getBlock()).kind;
         EnumFacing front=s.getValue(FACING);
         if (kind==EXTRACTOR || front==from || (kind==SPLITTER && from!=front.getOpposite())) return false;
-        accept(offered.copy(),from);
+        accept(offered.copy(),from,source,at);
         return true;
     }
 
-    private void accept(ItemStack item,EnumFacing from) {
+    private void accept(ItemStack item,EnumFacing from,Plant source,BlockPos at) {
+        producer=source;
+        origin=at;
         stack=item;
         age=0;
         arrival=from;
@@ -120,7 +134,11 @@ public final class TileBelt extends TileEntity implements ITickable {
             ItemStack test=inv.extractItem(slot,8,true);
             if (test.isEmpty() || !matches(test)) continue;
             ItemStack result=inv.extractItem(slot,8,false);
-            if (!result.isEmpty()) accept(result,back);
+            if (!result.isEmpty()) {
+                TileEntity source=neighbour(back);
+                TilePlant plant=source instanceof TilePlant?(TilePlant)source:null;
+                accept(result,back,plant==null?null:plant.kind(),plant==null?null:plant.getPos());
+            }
             return;
         }
     }
@@ -147,7 +165,10 @@ public final class TileBelt extends TileEntity implements ITickable {
         if (kind==INSERTER) {
             IItemHandler inv=port(front);
             if (inv==null) return;
-            ItemStack rest=ItemHandlerHelper.insertItemStacked(inv,stack.copy(),false);
+            TileEntity target=neighbour(front);
+            ItemStack rest=target instanceof TilePlant && ((TilePlant)target).kind()==Plant.SERIES_WORKS
+                    ? ((TilePlant)target).deliver(stack.copy(),producer,origin)
+                    : ItemHandlerHelper.insertItemStacked(inv,stack.copy(),false);
             if (rest.getCount()==stack.getCount()) return;
             stack=rest;
         } else {
@@ -159,7 +180,7 @@ public final class TileBelt extends TileEntity implements ITickable {
             ItemStack send=stack.copy();
             if (alternate) send.setCount(1);
             // Do not skip a blocked branch. An odd item is balanced on the next batch.
-            if (!((TileBelt)next).receive(send,dir.getOpposite())) return;
+            if (!((TileBelt)next).receive(send,dir.getOpposite(),producer,origin)) return;
             stack.shrink(send.getCount());
             if (stack.isEmpty()) stack=ItemStack.EMPTY;
             if (alternate) right=!right;
@@ -170,6 +191,10 @@ public final class TileBelt extends TileEntity implements ITickable {
     @Override public NBTTagCompound writeToNBT(NBTTagCompound tag) {
         super.writeToNBT(tag);
         if (!stack.isEmpty()) tag.setTag("Cargo",stack.writeToNBT(new NBTTagCompound()));
+        if (!stack.isEmpty() && producer!=null && origin!=null) {
+            tag.setString("Producer",producer.id);
+            tag.setLong("Origin",origin.toLong());
+        }
         if (!sample.isEmpty()) tag.setTag("Sample",sample.writeToNBT(new NBTTagCompound()));
         tag.setBoolean("Right",right);
         tag.setInteger("AgeTicks",age);
@@ -181,6 +206,16 @@ public final class TileBelt extends TileEntity implements ITickable {
     @Override public void readFromNBT(NBTTagCompound tag) {
         super.readFromNBT(tag);
         stack=new ItemStack(tag.getCompoundTag("Cargo"));
+        producer=null;
+        origin=null;
+        if (!stack.isEmpty() && tag.hasKey("Origin",4)) {
+            String id=tag.getString("Producer");
+            for (Plant p:Plant.values()) if (p.id.equals(id)) {
+                producer=p;
+                origin=BlockPos.fromLong(tag.getLong("Origin"));
+                break;
+            }
+        }
         sample=new ItemStack(tag.getCompoundTag("Sample"));
         right=tag.getBoolean("Right");
         age=Math.max(0,Math.min(TRAVEL,tag.getInteger("AgeTicks")));

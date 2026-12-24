@@ -59,6 +59,7 @@ public final class PlantRenderer extends TileEntitySpecialRenderer<TilePlant> {
             case FLOW_REACTOR:
             case CHEMICAL_REACTOR: return 13;
             case WASHER: return 14;
+            case SERIES_WORKS:
             case INDUSTRIAL_EXTRUDER:
             case LAMINATOR:
             case SUPERHEATER: return 15;

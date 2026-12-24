@@ -16,7 +16,8 @@ public final class PlantContainer extends Container {
             ENERGY=6, TEMP=7, PRESSURE=8, WEAR=9, FEED=10, PRODUCT=12, SIDE=14, AUX=16,
             LOAD=17, MIX=18, INLET_K=24, PRODUCTION=25, COFEED=26, RATE=28, COST=29, RESERVE=30, AIR=31,
             BLOCKED=32, STUDIES=33, AREA=STUDIES+Technology.TREE.length, SPEED=AREA+1, ORE=AREA+2,
-            CURSOR=AREA+3, MINED=AREA+4, SKIPPED=AREA+5, PULSE=AREA+6, FIELDS=AREA+7;
+            CURSOR=AREA+3, MINED=AREA+4, SKIPPED=AREA+5, PULSE=AREA+6,
+            ORDERS=AREA+7, ROUTES=ORDERS+FactoryOrder.ALL.length, FIELDS=ROUTES+2;
     public static final int SELECT_STUDY=10;
     public final TilePlant unit;
     public final int machineSlots;
@@ -61,6 +62,7 @@ public final class PlantContainer extends Container {
                     if (slot==5 || (slot==4 && unit.kind()!=Plant.ASSEMBLY_LINE)) return unit.accepts(slot,stack);
                     if (slot==0 && unit.kind()==Plant.LAB_BENCH && values[INDEX]<Programs.manualCount(Plant.LAB_BENCH)) return true;
                     Programs.Run r=Programs.get(unit.kind(),values[INDEX]);
+                    if (r.order!=null && r.order.source(slot)!=null) return false;
                     ItemStack expected=r.ingredient(slot);
                     return values[READY]==1 && !expected.isEmpty() && ItemStack.areItemsEqual(stack,expected);
                 }
@@ -114,6 +116,11 @@ public final class PlantContainer extends Container {
         if (unit.kind()==Plant.RESEARCH_LAB) {
             ResearchData ledger=ResearchData.get(unit.getWorld());
             for (Technology tech:Technology.TREE) values[STUDIES+tech.ordinal()]=ledger.count(tech);
+        }
+        if (unit.kind()==Plant.RESEARCH_LAB || unit.kind()==Plant.SERIES_WORKS) {
+            ResearchData ledger=ResearchData.get(unit.getWorld());
+            for (FactoryOrder order:FactoryOrder.ALL) values[ORDERS+order.ordinal()]=ledger.batches(order);
+            for (int i=0;i<2;i++) values[ROUTES+i]=unit.routeLength(i);
         }
         values[BLOCKED]=gate!=null && !ResearchData.get(unit.getWorld()).done(gate)?1:0;
         values[ENABLED]=unit.enabled()?1:0;

@@ -1,0 +1,31 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "GPG",
+    "MCM",
+    "SFS"
+  ],
+  "key": {
+    "G": {
+      "item": "examplemod:iron_gear"
+    },
+    "P": {
+      "item": "minecraft:piston"
+    },
+    "M": {
+      "item": "examplemod:electric_motor"
+    },
+    "C": {
+      "item": "examplemod:control_board"
+    },
+    "S": {
+      "item": "examplemod:steel_ingot"
+    },
+    "F": {
+      "item": "examplemod:machine_frame"
+    }
+  },
+  "result": {
+    "item": "examplemod:series_works"
+  }
+}

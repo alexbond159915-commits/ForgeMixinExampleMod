@@ -25,6 +25,7 @@ public final class PlantHousing {
     private double hubX,hubY,hubZ;
 
     public static void render(Plant unit,float drive) {
+        if (unit==SERIES_WORKS) { WorksModel.render(drive); return; }
         if (unit==QUARRY) { GantryModel.render(drive); return; }
         PlantHousing model=DESIGNS.computeIfAbsent(unit,PlantHousing::new);
         model.m.draw();
