@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "assembled=false": {
+      "model": "examplemod:reflux_head"
+    },
+    "assembled=true": {
+      "model": "examplemod:assembly_empty"
+    }
+  }
+}

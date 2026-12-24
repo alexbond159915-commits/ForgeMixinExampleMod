@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "assembled=false": {
+      "model": "examplemod:thermal_jacket"
+    },
+    "assembled=true": {
+      "model": "examplemod:assembly_empty"
+    }
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "examplemod:laminator",
+      "y": 0
+    },
+    "facing=east": {
+      "model": "examplemod:laminator",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "examplemod:laminator",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "examplemod:laminator",
+      "y": 270
+    }
+  }
+}

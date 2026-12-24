@@ -1,6 +1,7 @@
 package com.example.examplemod.recipe;
 
 import com.example.examplemod.init.ModItems;
+import static com.example.examplemod.plant.Programs.part;
 import net.minecraft.init.Items;
 import net.minecraft.item.ItemStack;
 
@@ -15,6 +16,16 @@ public class MuffleFurnaceRecipes
     public static void registerRecipes()
     {
         RECIPES.clear();
+
+        // No machine components are required to make the very first solder.
+        addRecipe(part("grade_cassiterite"),new ItemStack(Items.COAL),part("crude_tin"),360);
+        addRecipe(part("crude_tin"),new ItemStack(Items.BRICK),part("tin_ingot"),160);
+        addRecipe(part("grade_malachite"),new ItemStack(Items.COAL),new ItemStack(ModItems.COPPER_INGOT),320);
+        for (String id:new String[]{"magnetite","hematite"})
+            addRecipe(part("grade_"+id),new ItemStack(Items.COAL),new ItemStack(Items.IRON_INGOT),360);
+
+        addRecipe(new ItemStack(ModItems.RAW_IRON), new ItemStack(ModItems.WITHERITE),
+                new ItemStack(ModItems.FERRITE_MAGNET_BLANK), 300);
 
         addRecipe(
                 new ItemStack(ModItems.RAW_IRON),

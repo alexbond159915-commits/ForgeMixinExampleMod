@@ -1,0 +1,20 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "examplemod:polycondenser",
+      "y": 0
+    },
+    "facing=east": {
+      "model": "examplemod:polycondenser",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "examplemod:polycondenser",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "examplemod:polycondenser",
+      "y": 270
+    }
+  }
+}

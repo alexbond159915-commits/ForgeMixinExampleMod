@@ -1,0 +1,26 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " G ",
+    "PVP",
+    " C "
+  ],
+  "key": {
+    "G": {
+      "item": "examplemod:lab_glass"
+    },
+    "P": {
+      "item": "examplemod:fluid_pipe"
+    },
+    "V": {
+      "item": "examplemod:air_receiver"
+    },
+    "C": {
+      "item": "examplemod:coil"
+    }
+  },
+  "result": {
+    "item": "examplemod:air_regulator",
+    "count": 1
+  }
+}

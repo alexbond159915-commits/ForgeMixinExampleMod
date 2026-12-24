@@ -1,0 +1,9 @@
+{
+  "parent": "block/orientable",
+  "textures": {
+    "front": "examplemod:blocks/wire_drawer",
+    "side": "examplemod:blocks/machine_case",
+    "top": "examplemod:blocks/machine_case",
+    "particle": "examplemod:blocks/machine_case"
+  }
+}

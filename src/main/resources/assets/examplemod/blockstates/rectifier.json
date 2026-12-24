@@ -1,0 +1,20 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "examplemod:rectifier",
+      "y": 0
+    },
+    "facing=east": {
+      "model": "examplemod:rectifier",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "examplemod:rectifier",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "examplemod:rectifier",
+      "y": 270
+    }
+  }
+}

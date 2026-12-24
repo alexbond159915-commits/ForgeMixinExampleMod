@@ -1,0 +1,29 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "SMS",
+    "AXA",
+    "SFS"
+  ],
+  "key": {
+    "S": {
+      "item": "examplemod:steel_ingot"
+    },
+    "M": {
+      "item": "examplemod:electric_motor"
+    },
+    "A": {
+      "item": "examplemod:assembler"
+    },
+    "F": {
+      "item": "examplemod:assembly_frame"
+    },
+    "X": {
+      "item": "examplemod:control_board"
+    }
+  },
+  "result": {
+    "item": "examplemod:assembly_line",
+    "count": 1
+  }
+}

@@ -1,0 +1,39 @@
+{
+  "parent": "block/block",
+  "textures": {"jacket": "examplemod:blocks/alu_wire", "copper": "examplemod:blocks/alu_contacts", "particle": "examplemod:blocks/alu_wire"},
+  "elements": [
+    {
+      "from": [1, 5, 5], "to": [15, 11, 11],
+      "faces": {
+        "down": {"texture": "#jacket", "uv": [2, 3, 14, 5]},
+        "up": {"texture": "#jacket", "uv": [2, 3, 14, 5]},
+        "north": {"texture": "#jacket", "uv": [2, 3, 14, 5]},
+        "south": {"texture": "#jacket", "uv": [2, 3, 14, 5]},
+        "west": {"texture": "#jacket", "uv": [2, 3, 14, 5]},
+        "east": {"texture": "#jacket", "uv": [2, 3, 14, 5]}
+      }
+    },
+    {
+      "from": [0, 5, 5], "to": [1, 11, 11],
+      "faces": {
+        "down": {"texture": "#copper", "uv": [0, 13, 6, 14]},
+        "up": {"texture": "#copper", "uv": [0, 13, 6, 14]},
+        "north": {"texture": "#copper", "uv": [0, 13, 6, 14]},
+        "south": {"texture": "#copper", "uv": [0, 13, 6, 14]},
+        "west": {"texture": "#copper", "uv": [0, 0, 6, 6]},
+        "east": {"texture": "#copper", "uv": [0, 0, 6, 6]}
+      }
+    },
+    {
+      "from": [15, 5, 5], "to": [16, 11, 11],
+      "faces": {
+        "down": {"texture": "#copper", "uv": [0, 13, 6, 14]},
+        "up": {"texture": "#copper", "uv": [0, 13, 6, 14]},
+        "north": {"texture": "#copper", "uv": [0, 13, 6, 14]},
+        "south": {"texture": "#copper", "uv": [0, 13, 6, 14]},
+        "west": {"texture": "#copper", "uv": [0, 0, 6, 6]},
+        "east": {"texture": "#copper", "uv": [0, 0, 6, 6]}
+      }
+    }
+  ]
+}

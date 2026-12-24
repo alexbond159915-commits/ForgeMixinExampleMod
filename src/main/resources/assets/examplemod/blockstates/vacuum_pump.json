@@ -1,0 +1,20 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "examplemod:vacuum_pump",
+      "y": 0
+    },
+    "facing=east": {
+      "model": "examplemod:vacuum_pump",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "examplemod:vacuum_pump",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "examplemod:vacuum_pump",
+      "y": 270
+    }
+  }
+}

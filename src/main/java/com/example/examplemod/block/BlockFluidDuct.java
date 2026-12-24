@@ -143,18 +143,10 @@ public class BlockFluidDuct
         BlockPos adjacent =
                 pos.offset(side);
 
-        IBlockState adjacentState =
-                world.getBlockState(adjacent);
-
-        Block block =
-                adjacentState.getBlock();
-
-        // Match the visual connection rules of BlockFluidPipe.
-        // The transport network still checks fluid compatibility.
-        if (block instanceof BlockFluidDuct
-                || block == ModBlocks.FLUID_PIPE)
+        TileEntity neighbour = world.getTileEntity(adjacent);
+        if (neighbour instanceof TileEntityFluidPipe)
         {
-            return world.getTileEntity(adjacent) instanceof TileEntityFluidPipe;
+            return ((TileEntityFluidPipe) selfTile).connectsTo(neighbour);
         }
 
         Fluid fluid =
@@ -166,8 +158,7 @@ public class BlockFluidDuct
             return false;
         }
 
-        TileEntity tile =
-                world.getTileEntity(adjacent);
+        TileEntity tile = neighbour;
 
         if (tile == null)
         {

@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " B ",
+    "ZIZ",
+    " B "
+  ],
+  "key": {
+    "B": {
+      "item": "examplemod:bronze_ingot"
+    },
+    "Z": {
+      "item": "examplemod:brass_ingot"
+    },
+    "I": {
+      "item": "minecraft:iron_ingot"
+    }
+  },
+  "result": {
+    "item": "examplemod:bearing",
+    "count": 6
+  }
+}

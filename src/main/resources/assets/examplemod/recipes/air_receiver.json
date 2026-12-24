@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "IPI",
+    "ITI",
+    "IPI"
+  ],
+  "key": {
+    "I": {
+      "item": "examplemod:steel_ingot"
+    },
+    "P": {
+      "item": "examplemod:fluid_pipe"
+    },
+    "T": {
+      "item": "examplemod:fluid_tank"
+    }
+  },
+  "result": {
+    "item": "examplemod:air_receiver",
+    "count": 1
+  }
+}

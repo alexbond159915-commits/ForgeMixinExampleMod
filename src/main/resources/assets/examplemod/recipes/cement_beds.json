@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "ICI",
+    "CFC",
+    "ICI"
+  ],
+  "key": {
+    "C": {
+      "item": "examplemod:slag_cement"
+    },
+    "F": {
+      "item": "examplemod:machine_frame"
+    },
+    "I": {
+      "item": "examplemod:iron_plate"
+    }
+  },
+  "result": {
+    "item": "examplemod:plant_bed",
+    "count": 8
+  }
+}

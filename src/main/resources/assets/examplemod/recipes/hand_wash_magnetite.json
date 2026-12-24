@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "item": "examplemod:powder_magnetite"
+    },
+    {
+      "item": "examplemod:powder_magnetite"
+    },
+    {
+      "item": "minecraft:water_bucket"
+    }
+  ],
+  "result": {
+    "item": "examplemod:grade_magnetite",
+    "count": 1
+  }
+}

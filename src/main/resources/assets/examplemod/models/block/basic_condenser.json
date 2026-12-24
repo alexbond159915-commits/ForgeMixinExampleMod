@@ -1,0 +1,12 @@
+{
+  "parent": "block/cube",
+  "textures": {
+    "north": "examplemod:blocks/basic_condenser_front",
+    "south": "examplemod:blocks/basic_condenser_side",
+    "east": "examplemod:blocks/basic_condenser_side",
+    "west": "examplemod:blocks/basic_condenser_side",
+    "up": "examplemod:blocks/basic_condenser_top",
+    "down": "examplemod:blocks/basic_condenser_bottom",
+    "particle": "examplemod:blocks/basic_condenser_side"
+  }
+}

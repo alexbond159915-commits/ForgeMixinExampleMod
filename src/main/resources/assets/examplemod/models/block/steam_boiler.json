@@ -1,0 +1,9 @@
+{
+  "parent": "block/orientable",
+  "textures": {
+    "front": "examplemod:blocks/steam_boiler",
+    "side": "examplemod:blocks/machine_case",
+    "top": "examplemod:blocks/fluid_tank_top",
+    "particle": "examplemod:blocks/machine_case"
+  }
+}

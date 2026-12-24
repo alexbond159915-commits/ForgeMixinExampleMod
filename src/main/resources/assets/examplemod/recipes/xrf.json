@@ -1,0 +1,26 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " G ",
+    "CRC",
+    " P "
+  ],
+  "key": {
+    "G": {
+      "item": "examplemod:ceramic"
+    },
+    "C": {
+      "item": "examplemod:copper_wire"
+    },
+    "R": {
+      "item": "minecraft:redstone"
+    },
+    "P": {
+      "item": "examplemod:microchip"
+    }
+  },
+  "result": {
+    "item": "examplemod:xrf",
+    "count": 1
+  }
+}

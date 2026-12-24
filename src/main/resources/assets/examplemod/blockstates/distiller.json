@@ -1,0 +1,20 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "examplemod:distiller",
+      "y": 0
+    },
+    "facing=east": {
+      "model": "examplemod:distiller",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "examplemod:distiller",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "examplemod:distiller",
+      "y": 270
+    }
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "item": "examplemod:copper_wire"
+    },
+    {
+      "item": "examplemod:solder"
+    },
+    {
+      "item": "examplemod:solder"
+    },
+    {
+      "item": "examplemod:resistor"
+    },
+    {
+      "item": "examplemod:transistor"
+    }
+  ],
+  "result": {
+    "item": "examplemod:lead_frame",
+    "count": 1
+  }
+}

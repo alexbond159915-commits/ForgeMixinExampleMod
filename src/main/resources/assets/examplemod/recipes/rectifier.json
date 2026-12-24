@@ -1,0 +1,32 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "ABX",
+    "MFM",
+    "APA"
+  ],
+  "key": {
+    "A": {
+      "item": "examplemod:steel_ingot"
+    },
+    "B": {
+      "item": "minecraft:redstone"
+    },
+    "M": {
+      "item": "examplemod:electric_motor"
+    },
+    "F": {
+      "item": "examplemod:machine_frame"
+    },
+    "P": {
+      "item": "examplemod:copper_plate"
+    },
+    "X": {
+      "item": "examplemod:power_board"
+    }
+  },
+  "result": {
+    "item": "examplemod:rectifier",
+    "count": 1
+  }
+}

@@ -12,6 +12,7 @@ import net.minecraft.util.EnumHand;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.world.World;
+import net.minecraftforge.fluids.FluidUtil;
 
 public class BlockFluidTank
         extends BlockContainerBase
@@ -73,7 +74,9 @@ public class BlockFluidTank
 
         if (!world.isRemote)
         {
-            tank.handleContainer(player, hand);
+            if (player.isSneaking() || !FluidUtil.interactWithFluidHandler(player, hand, tank.getTank())) {
+                player.openGui(ExampleMod.INSTANCE, ExampleMod.GUI_TANK, world, pos.getX(), pos.getY(), pos.getZ());
+            }
         }
 
         return true;

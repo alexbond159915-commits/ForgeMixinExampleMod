@@ -1,6 +1,9 @@
 package com.example.examplemod;
 
 import com.example.examplemod.client.GuiHandler;
+import com.example.examplemod.power.TileEntityCable;
+import com.example.examplemod.tileentity.TileEntityWorkshop;
+import com.example.examplemod.workshop.WorkshopRecipes;
 import com.example.examplemod.network.PacketFluidIdentifierSelection;
 import net.minecraftforge.fml.common.network.simpleimpl.SimpleNetworkWrapper;
 import net.minecraftforge.fml.relauncher.Side;
@@ -43,6 +46,12 @@ public class ExampleMod
     public static final String VERSION = "1.0";
 
     public static final int GUI_MUFFLE_FURNACE = 1;
+    public static final int GUI_TANK = 2;
+    public static final int GUI_WORKSHOP = 3;
+    public static final int GUI_PLANT = 4;
+    public static final int GUI_PLAN = 5;
+    public static final int GUI_SOLDER = 6;
+    public static final int GUI_CARE = 7;
 
     public static final SimpleNetworkWrapper NETWORK =
             NetworkRegistry.INSTANCE.newSimpleChannel(MODID);
@@ -102,6 +111,12 @@ public class ExampleMod
         PROXY.preInit(event);
 
         ModFluids.registerFluids();
+        com.example.examplemod.plant.Substance.register();
+        GameRegistry.registerTileEntity(com.example.examplemod.plant.TilePlant.class, new ResourceLocation(MODID, "process_unit"));
+        GameRegistry.registerTileEntity(com.example.examplemod.plant.TileRegulator.class, new ResourceLocation(MODID, "air_regulator"));
+        GameRegistry.registerTileEntity(com.example.examplemod.pcb.TileSolderBench.class, new ResourceLocation(MODID, "solder_bench"));
+        GameRegistry.registerTileEntity(com.example.examplemod.logistics.TileBelt.class, new ResourceLocation(MODID, "belt"));
+        GameRegistry.registerWorldGenerator(new com.example.examplemod.plant.Geology(), 1);
 
         GameRegistry.registerTileEntity(
                 TileEntityMuffleFurnace.class,
@@ -133,6 +148,9 @@ public class ExampleMod
                 new ResourceLocation(MODID, "steam_engine_fluid_port")
         );
 
+        GameRegistry.registerTileEntity(TileEntityWorkshop.class, new ResourceLocation(MODID, "workshop"));
+        GameRegistry.registerTileEntity(TileEntityCable.class, new ResourceLocation(MODID, "power_cable"));
+
         GameRegistry.registerWorldGenerator(
                 new CopperOreWorldGenerator(),
                 0
@@ -153,6 +171,10 @@ public class ExampleMod
         );
 
         MuffleFurnaceRecipes.registerRecipes();
+        WorkshopRecipes.register();
+        com.example.examplemod.plant.Programs.register();
+        // Raw iron drops before the first iron-bearing muffle furnace is craftable.
+        GameRegistry.addSmelting(ModItems.RAW_IRON, new ItemStack(Items.IRON_INGOT), 0.7F);
 
         GameRegistry.addShapedRecipe(
                 new ResourceLocation(MODID, "muffle_furnace"),
@@ -192,9 +214,9 @@ public class ExampleMod
                 new ResourceLocation(MODID, "fluid_duct"),
                 null,
                 new ItemStack(ModBlocks.FLUID_DUCT, 8),
-                "I I",
-                " I ",
-                "I I",
+                "III",
+                "   ",
+                "III",
                 'I', Items.IRON_INGOT
         );
 

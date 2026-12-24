@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " S ",
+    "GIG",
+    " S "
+  ],
+  "key": {
+    "S": {
+      "item": "minecraft:string"
+    },
+    "G": {
+      "item": "minecraft:stained_glass",
+      "data": 15
+    },
+    "I": {
+      "item": "examplemod:iron_plate"
+    }
+  },
+  "result": {
+    "item": "examplemod:welding_goggles",
+    "count": 1
+  }
+}

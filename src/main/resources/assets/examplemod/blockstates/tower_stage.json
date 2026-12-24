@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "assembled=false": {
+      "model": "examplemod:tower_stage"
+    },
+    "assembled=true": {
+      "model": "examplemod:assembly_empty"
+    }
+  }
+}

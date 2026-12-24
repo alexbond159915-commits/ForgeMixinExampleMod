@@ -1,6 +1,9 @@
 package com.example.examplemod.client;
 
+import com.example.examplemod.ExampleMod;
+import com.example.examplemod.client.model.MachinePorts;
 import com.example.examplemod.client.model.SteamEngineModel;
+import net.minecraft.util.ResourceLocation;
 import com.example.examplemod.tileentity.TileEntitySteamEngine;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.OpenGlHelper;
@@ -9,19 +12,12 @@ import net.minecraft.client.renderer.tileentity.TileEntitySpecialRenderer;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 
-/**
- * Steam engine TESR.
- *
- * HBM's RenderSteamEngine renders named moving parts separately:
- * Base, Flywheel, Shaft, Transmission and Piston. We use the same
- * separation and crank/connecting-rod principle, with original
- * geometry compatible with Minecraft 1.12.2 and our 2x2x3 machine.
- */
+/** Renders the complete horizontal engine once, from its controller. */
 @SideOnly(Side.CLIENT)
 public final class SteamEngineTileRenderer
         extends TileEntitySpecialRenderer<TileEntitySteamEngine>
 {
-    private final SteamEngineModel model = new SteamEngineModel();
+    private static final ResourceLocation METAL=new ResourceLocation(ExampleMod.MODID,"textures/blocks/steam_engine_materials.png");
 
     @Override
     public void render(TileEntitySteamEngine engine,
@@ -48,14 +44,16 @@ public final class SteamEngineTileRenderer
         }
         float angle = engine.lastRotor + delta * partialTicks;
 
+        float oldX=OpenGlHelper.lastBrightnessX,oldY=OpenGlHelper.lastBrightnessY;
+        boolean lit=GL11.glIsEnabled(GL11.GL_LIGHTING);
+        boolean cull=GL11.glIsEnabled(GL11.GL_CULL_FACE);
         GlStateManager.pushMatrix();
         try
         {
-            // Origin = centre of the lower-left FRONT controller block.
+            // Start at the centre of the controller on the short front end.
             GlStateManager.translate(x + 0.5D, y + 0.5D, z + 0.5D);
 
-            // Model is authored facing SOUTH; right-hand blocks extend
-            // towards local -X for all four machine orientations.
+            // In the SOUTH frame, width runs toward -X and depth toward -Z.
             switch (engine.getFacing())
             {
                 case NORTH:
@@ -77,10 +75,9 @@ public final class SteamEngineTileRenderer
              * TESR previously used OpenGL's directional lighting without
              * matching normals/materials and turned almost pitch-black.
              * Use the actual block lightmap and the palette's baked
-             * pixel shading. This keeps copper/brass clearly readable.
+             * pixel shading. This keeps painted metal clearly readable.
              */
-            // Sample light OUTSIDE the multiblock. pos.up() is an
-            // occupied steam port and is dark while the engine is intact.
+            // Sample air outside the front, exposed drive side and roof.
             net.minecraft.util.EnumFacing front = engine.getFacing();
             net.minecraft.util.math.BlockPos core = engine.getPos();
             net.minecraft.util.math.BlockPos right =
@@ -90,6 +87,8 @@ public final class SteamEngineTileRenderer
                     core.up().offset(front),
                     right.offset(front),
                     right.up().offset(front),
+                    core.offset(front.rotateYCCW()),
+                    core.up().offset(front.rotateYCCW()).offset(front.getOpposite()),
                     core.up(2),
                     right.up(2),
                     core.up(2).offset(front.getOpposite())
@@ -112,12 +111,20 @@ public final class SteamEngineTileRenderer
             GlStateManager.disableLighting();
             GlStateManager.disableCull();
             GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
-            model.render(this, angle);
+            // OBJ (length, height, axle) -> (axle - 1.5, height - 0.5,
+            // 0.5 - length). The rear panel therefore lands at depth 2.
+            GlStateManager.translate(0, -0.5D, 0);
+            bindTexture(METAL);
+            MachinePorts.steamEngine();
+            GlStateManager.translate(-1.5D, 0, 0.5D);
+            GlStateManager.rotate(90F, 0F, 1F, 0F);
+            SteamEngineModel.INSTANCE.render(angle);
         }
         finally
         {
-            GlStateManager.enableCull();
-            GlStateManager.enableLighting();
+            OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit,oldX,oldY);
+            if (cull) GlStateManager.enableCull();
+            if (lit) GlStateManager.enableLighting();
             GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
             GlStateManager.popMatrix();
         }

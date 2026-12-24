@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "SGS",
+    "G G",
+    "SGS"
+  ],
+  "key": {
+    "S": {
+      "item": "examplemod:stainless_steel"
+    },
+    "G": {
+      "item": "examplemod:lab_glass"
+    }
+  },
+  "result": {
+    "item": "examplemod:sight_vessel"
+  }
+}

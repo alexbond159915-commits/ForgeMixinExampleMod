@@ -1,0 +1,29 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " H ",
+    "GCG",
+    " MR"
+  ],
+  "key": {
+    "H": {
+      "item": "minecraft:hopper"
+    },
+    "G": {
+      "item": "examplemod:iron_gear"
+    },
+    "C": {
+      "item": "examplemod:conveyor"
+    },
+    "M": {
+      "item": "examplemod:electric_motor"
+    },
+    "R": {
+      "item": "minecraft:redstone"
+    }
+  },
+  "result": {
+    "item": "examplemod:extractor",
+    "count": 1
+  }
+}

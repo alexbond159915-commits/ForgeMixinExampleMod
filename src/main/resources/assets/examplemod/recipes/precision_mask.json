@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "RDR",
+    "PPP"
+  ],
+  "key": {
+    "P": {
+      "item": "minecraft:paper"
+    },
+    "R": {
+      "item": "minecraft:redstone"
+    },
+    "D": {
+      "item": "examplemod:dielectric_panel"
+    }
+  },
+  "result": {
+    "item": "examplemod:precision_mask",
+    "count": 1
+  }
+}

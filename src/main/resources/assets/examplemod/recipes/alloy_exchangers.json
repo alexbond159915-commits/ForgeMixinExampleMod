@@ -1,0 +1,29 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "TCT",
+    "MFM",
+    "TPT"
+  ],
+  "key": {
+    "T": {
+      "item": "examplemod:titanium_alloy"
+    },
+    "C": {
+      "item": "examplemod:copper_plate"
+    },
+    "M": {
+      "item": "examplemod:electric_motor"
+    },
+    "F": {
+      "item": "examplemod:machine_frame"
+    },
+    "P": {
+      "item": "examplemod:fluid_pipe"
+    }
+  },
+  "result": {
+    "item": "examplemod:heat_exchanger",
+    "count": 2
+  }
+}

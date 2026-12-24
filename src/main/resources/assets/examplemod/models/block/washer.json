@@ -1,0 +1,9 @@
+{
+  "parent": "block/orientable",
+  "textures": {
+    "side": "examplemod:blocks/machine_case",
+    "top": "examplemod:blocks/plant_lid",
+    "front": "examplemod:blocks/washer",
+    "particle": "examplemod:blocks/machine_case"
+  }
+}

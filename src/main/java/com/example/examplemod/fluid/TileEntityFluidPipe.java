@@ -20,11 +20,28 @@ public class TileEntityFluidPipe
         implements IFluidIdentifierTarget, ITickable
 {
     private Fluid pipeFluid;
+    private boolean jacket;
+
+    public boolean isInsulated() { return jacket; }
+
+    public void insulate() {
+        jacket = true;
+        markDirty();
+        syncClient();
+    }
 
     @Override
     public void update()
     {
         // Network membership is resolved centrally by FluidNetworkManager.
+    }
+
+    // Two blank pipes may form an unfinished run. A configured run can
+    // connect only to the same registered fluid, never through a blank.
+    public boolean connectsTo(TileEntity other)
+    {
+        return other instanceof TileEntityFluidPipe
+                && pipeFluid == ((TileEntityFluidPipe) other).getPipeFluid();
     }
 
     public Fluid getPipeFluid()
@@ -80,6 +97,7 @@ public class TileEntityFluidPipe
             NBTTagCompound nbt)
     {
         super.writeToNBT(nbt);
+        nbt.setBoolean("CeramicWrap", jacket);
 
         if (pipeFluid != null)
         {
@@ -103,6 +121,7 @@ public class TileEntityFluidPipe
         super.readFromNBT(nbt);
 
         pipeFluid = null;
+        jacket = nbt.getBoolean("CeramicWrap");
 
         if (nbt.hasKey("PipeFluid"))
         {

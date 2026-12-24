@@ -1,0 +1,31 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " WC",
+    "GPG",
+    "SBS"
+  ],
+  "key": {
+    "S": {
+      "item": "examplemod:stainless_steel"
+    },
+    "G": {
+      "item": "examplemod:lab_glass"
+    },
+    "W": {
+      "item": "examplemod:copper_wire"
+    },
+    "C": {
+      "item": "examplemod:coil"
+    },
+    "P": {
+      "item": "examplemod:process_controller"
+    },
+    "B": {
+      "item": "examplemod:capacitor_bank"
+    }
+  },
+  "result": {
+    "item": "examplemod:oil_probe"
+  }
+}

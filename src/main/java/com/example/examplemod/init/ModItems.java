@@ -43,6 +43,18 @@ public final class ModItems
     public static final Item FERRITE_MAGNET_BLANK =
             new ItemBase("ferrite_magnet_blank", ExampleMod.CREATIVE_TAB);
 
+    public static final Item IRON_PLATE = new ItemBase("iron_plate", ExampleMod.MACHINES_TAB);
+    public static final Item COPPER_PLATE = new ItemBase("copper_plate", ExampleMod.MACHINES_TAB);
+    public static final Item COPPER_WIRE = new ItemBase("copper_wire", ExampleMod.MACHINES_TAB);
+    public static final Item COIL = new ItemBase("coil", ExampleMod.MACHINES_TAB);
+    public static final Item ELECTRIC_MOTOR = new ItemBase("electric_motor", ExampleMod.MACHINES_TAB);
+    public static final Item MACHINE_FRAME = new ItemBase("machine_frame", ExampleMod.MACHINES_TAB);
+    public static final Item IRON_GEAR = new ItemBase("iron_gear", ExampleMod.MACHINES_TAB);
+    public static final Item IMPELLER = new ItemBase("impeller", ExampleMod.MACHINES_TAB);
+    public static final Item BEARING = new ItemBase("bearing", ExampleMod.MACHINES_TAB);
+
+    static { com.example.examplemod.plant.Parts.register(); }
+
     // ItemBlock representations of registered blocks.
 
     private ModItems()

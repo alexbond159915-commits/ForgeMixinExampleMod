@@ -1,0 +1,20 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "examplemod:precision_fab",
+      "y": 0
+    },
+    "facing=east": {
+      "model": "examplemod:precision_fab",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "examplemod:precision_fab",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "examplemod:precision_fab",
+      "y": 270
+    }
+  }
+}

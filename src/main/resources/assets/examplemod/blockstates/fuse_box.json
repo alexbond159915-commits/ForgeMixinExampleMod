@@ -1,0 +1,20 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "examplemod:fuse_box",
+      "y": 0
+    },
+    "facing=east": {
+      "model": "examplemod:fuse_box",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "examplemod:fuse_box",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "examplemod:fuse_box",
+      "y": 270
+    }
+  }
+}

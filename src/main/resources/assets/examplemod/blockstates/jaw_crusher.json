@@ -1,0 +1,20 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "examplemod:jaw_crusher",
+      "y": 0
+    },
+    "facing=east": {
+      "model": "examplemod:jaw_crusher",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "examplemod:jaw_crusher",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "examplemod:jaw_crusher",
+      "y": 270
+    }
+  }
+}

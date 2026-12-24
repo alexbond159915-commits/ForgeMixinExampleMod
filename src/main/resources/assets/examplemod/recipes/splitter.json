@@ -1,0 +1,26 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "BCB",
+    "CRC",
+    "BMB"
+  ],
+  "key": {
+    "B": {
+      "item": "examplemod:bearing"
+    },
+    "C": {
+      "item": "examplemod:conveyor"
+    },
+    "R": {
+      "item": "minecraft:comparator"
+    },
+    "M": {
+      "item": "examplemod:electric_motor"
+    }
+  },
+  "result": {
+    "item": "examplemod:splitter",
+    "count": 1
+  }
+}

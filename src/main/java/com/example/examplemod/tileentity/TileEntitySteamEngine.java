@@ -1,6 +1,7 @@
 package com.example.examplemod.tileentity;
 
 import com.example.examplemod.block.BlockSteamEngine;
+import com.example.examplemod.init.MachineSounds;
 import com.example.examplemod.fluid.DirectionalFluidHandler;
 import com.example.examplemod.fluid.IFluidProvider;
 import com.example.examplemod.fluid.IFluidReceiver;
@@ -45,7 +46,8 @@ public class TileEntitySteamEngine
     private static final int ENERGY_CAPACITY = 1000000;
     private static final int ENERGY_MAX_EXTRACT = 10000;
 
-    private static final int ROTOR_MAX_ACCELERATION = 40;
+    // Degrees per tick. The rear port accepts two 100 mB strokes per tick.
+    private static final float MAX_SPEED = 36F;
 
     private final ModFluidTank steamTank =
             new ModFluidTank(
@@ -61,10 +63,7 @@ public class TileEntitySteamEngine
                     ModFluids.CONDENSATE.getForgeFluid()
             );
 
-    /*
-     * HBM-style separate fluid connections:
-     * front = steam input, left = condensate output.
-     */
+    // Independent rear sockets for steam and condensate.
     private final DirectionalFluidHandler steamHandler =
             new DirectionalFluidHandler(
                     steamTank,
@@ -98,8 +97,7 @@ public class TileEntitySteamEngine
     public float lastRotor;
 
     /*
-     * The TESR draws the flywheel and linkage across the 2x2 front
-     * and two copper rails over the long boiler.
+     * The TESR draws the flywheel and linkage across the full 2x2x3 structure.
      * Make sure Forge does not cull the renderer when the controller
      * alone is outside the camera frustum.
      */
@@ -114,11 +112,56 @@ public class TileEntitySteamEngine
         );
     }
 
-    private float synchronizedRotor;
-    private float acceleration;
+    private boolean energyChanged;
+    private int bearingWear;
+    private int lubricated;
+
+    public int bearingWear() { return bearingWear; }
+    public boolean lubricate() {
+        if (bearingWear==0 && lubricated>0) return false;
+        bearingWear=0;
+        lubricated=64000;
+        markDirty();
+        return true;
+    }
+    private float speed;
+    private float flow;
+    private float phaseCorrection;
+    private int correctionTicks;
 
     // Existing pre-redesign multiblocks get the new ports on first server tick.
     private boolean portLayoutChecked;
+
+    private void markAssembledCasingModels()
+    {
+        EnumFacing facing = getFacing();
+        for (int depth = 0; depth < 3; depth++)
+        {
+            for (int height = 0; height < 2; height++)
+            {
+                for (int width = 0; width < 2; width++)
+                {
+                    net.minecraft.util.math.BlockPos part =
+                            BlockSteamEngine.getStructurePos(
+                                    pos, facing, width, height, depth);
+                    if (!world.isBlockLoaded(part))
+                    {
+                        continue;
+                    }
+                    IBlockState partState = world.getBlockState(part);
+                    if (partState.getBlock() ==
+                            com.example.examplemod.init.ModBlocks.STEAM_ENGINE_CASING
+                            && !partState.getValue(
+                                    com.example.examplemod.block.BlockSteamEngineCasing.ASSEMBLED))
+                    {
+                        world.setBlockState(part, partState.withProperty(
+                                com.example.examplemod.block.BlockSteamEngineCasing.ASSEMBLED,
+                                true), 2);
+                    }
+                }
+            }
+        }
+    }
 
     @Override
     public void update()
@@ -132,30 +175,23 @@ public class TileEntitySteamEngine
         {
             lastRotor = rotor;
 
-            float delta =
-                    synchronizedRotor - rotor;
-
-            if (delta > 180F)
+            // Integrate locally even between packets. Never reverse to chase
+            // an old packet when the crank crosses zero.
+            float step = speed;
+            if (correctionTicks > 0)
             {
-                delta -= 360F;
+                step += phaseCorrection;
+                correctionTicks--;
             }
-            else if (delta < -180F)
-            {
-                delta += 360F;
-            }
-
-            rotor += delta / 3F;
-
-            if (rotor >= 360F)
-            {
-                rotor -= 360F;
-            }
-            else if (rotor < 0F)
-            {
-                rotor += 360F;
-            }
-
+            rotor = (rotor + Math.max(0F, step)) % 360F;
             return;
+        }
+
+        // Existing worlds can contain casings saved before ASSEMBLED metadata
+        // existed. Convert only known machine casings; leave loose blocks alone.
+        if ((world.getTotalWorldTime() % 40L) == 0L)
+        {
+            markAssembledCasingModels();
         }
 
         if (!portLayoutChecked)
@@ -215,113 +251,133 @@ public class TileEntitySteamEngine
             );
         }
 
-        if (running)
-        {
-            acceleration += 0.1F;
+        if (operations>0) {
+            bearingWear=Math.min(100000,bearingWear+Math.max(0,operations-lubricated));
+            lubricated=Math.max(0,lubricated-operations);
         }
-        else
+        updateFlywheel(operations);
+        // Power can still leave the buffer after the drive stops.
+        if (energyChanged && world.getTotalWorldTime() % 10L == 0L) syncDrive();
+    }
+
+    private void syncDrive()
+    {
+        energyChanged = false;
+        IBlockState state = world.getBlockState(pos);
+        world.notifyBlockUpdate(pos, state, state, 2);
+    }
+
+    private void updateFlywheel(int operations)
+    {
+        if (operations == 0 && speed == 0F && flow == 0F) return;
+        // A boiler delivers one stroke every other tick. Average real work
+        // (including the gaps) rather than counting consecutive active ticks.
+        flow += 0.125F * (operations - flow);
+        if (flow < 0.001F) flow = 0F;
+        float target = MAX_SPEED * (float) Math.sqrt(Math.min(1F, flow / 2F));
+        // Mild bearing drag after prolonged running. Legacy FE and fluid ratios are unchanged.
+        if (bearingWear>50000) target*=1F-(bearingWear-50000)/500000F;
+        boolean starting = speed == 0F;
+        speed += MathHelper.clamp(target - speed, -0.8F, 1.5F);
+        if (speed < 0.01F) speed = 0F;
+
+        lastRotor = rotor;
+        rotor = (rotor + speed) % 360F;
+        if (rotor < lastRotor && flow > 0.1F)
         {
-            acceleration -= 0.1F;
+            MachineSounds.play(this, MachineSounds.EXHAUST, 0.45F, 0.78F + 0.42F * speed / MAX_SPEED);
         }
-
-        acceleration =
-                MathHelper.clamp(
-                        acceleration,
-                        0F,
-                        (float) ROTOR_MAX_ACCELERATION
-                );
-
-        rotor += acceleration;
-
-        while (rotor >= 360F)
-        {
-            rotor -= 360F;
-        }
-
-        if (rotor < 0F)
-        {
-            rotor = 0F;
-        }
-
         markDirty();
-
-        /*
-         * Server -> client rotor sync for the future animated flywheel.
-         */
-        if ((world.getTotalWorldTime() % 3L) == 0L)
+        // Send the start and the very last stop, even between sync intervals.
+        if (starting || speed == 0F || world.getTotalWorldTime() % 4L == 0L)
         {
-            IBlockState state =
-                    world.getBlockState(pos);
-
-            world.notifyBlockUpdate(
-                    pos,
-                    state,
-                    state,
-                    3
-            );
+            syncDrive();
         }
     }
 
     /**
-     * Keep previously placed 2x2x3 engines working after upgrading the mod.
-     * Only replaces known casing blocks; never overwrites arbitrary blocks.
+     * Migrate the old front/side ports to the one-sided rear panel.
+     * Reconfiguration is guarded: replacing an old port must not trigger
+     * the normal full-machine break callbacks or duplicate item drops.
+     * Storage, rotor state and FE buffer stay on this controller.
      */
     private void upgradeLegacyPorts()
     {
-        EnumFacing front = getFacing();
+        final EnumFacing front = getFacing();
+        com.example.examplemod.block.SteamEngineStructure.reconfigure(
+                world, pos, new Runnable()
+                {
+                    @Override
+                    public void run()
+                    {
+                        for (int depth = 0; depth < 3; depth++)
+                        {
+                            for (int height = 0; height < 2; height++)
+                            {
+                                for (int width = 0; width < 2; width++)
+                                {
+                                    if (width == 0 && height == 0 && depth == 0)
+                                    {
+                                        continue;
+                                    }
 
-        net.minecraft.util.math.BlockPos steamPos =
-                BlockSteamEngine.getStructurePos(pos, front, 0, 1, 0);
-        net.minecraft.util.math.BlockPos condensatePos =
-                BlockSteamEngine.getStructurePos(pos, front, 0, 0, 1);
-        net.minecraft.util.math.BlockPos powerPos =
-                BlockSteamEngine.getStructurePos(pos, front, 1, 1, 0);
+                                    net.minecraft.util.math.BlockPos part =
+                                            BlockSteamEngine.getStructurePos(
+                                                    pos, front, width, height, depth);
+                                    if (!world.isBlockLoaded(part))
+                                    {
+                                        continue;
+                                    }
 
-        if (world.getBlockState(steamPos).getBlock()
-                == com.example.examplemod.init.ModBlocks.STEAM_ENGINE_CASING)
-        {
-            world.setBlockState(
-                    steamPos,
-                    com.example.examplemod.init.ModBlocks.STEAM_ENGINE_FLUID_PORT
-                            .getDefaultState()
-                            .withProperty(
-                                    com.example.examplemod.block.BlockSteamEngineFluidPort.FACING,
-                                    front)
-                            .withProperty(
-                                    com.example.examplemod.block.BlockSteamEngineFluidPort.OUTPUT,
-                                    false),
-                    3);
-        }
+                                    IBlockState current = world.getBlockState(part);
+                                    net.minecraft.block.Block block = current.getBlock();
 
-        if (world.getBlockState(condensatePos).getBlock()
-                == com.example.examplemod.init.ModBlocks.STEAM_ENGINE_CASING)
-        {
-            world.setBlockState(
-                    condensatePos,
-                    com.example.examplemod.init.ModBlocks.STEAM_ENGINE_FLUID_PORT
-                            .getDefaultState()
-                            .withProperty(
-                                    com.example.examplemod.block.BlockSteamEngineFluidPort.FACING,
-                                    front)
-                            .withProperty(
-                                    com.example.examplemod.block.BlockSteamEngineFluidPort.OUTPUT,
-                                    true),
-                    3);
-        }
+                                    if (block != com.example.examplemod.init.ModBlocks.STEAM_ENGINE_CASING
+                                            && block != com.example.examplemod.init.ModBlocks.STEAM_ENGINE_POWER_PORT
+                                            && block != com.example.examplemod.init.ModBlocks.STEAM_ENGINE_FLUID_PORT)
+                                    {
+                                        // Do not overwrite non-engine blocks.
+                                        continue;
+                                    }
 
-        IBlockState powerState = world.getBlockState(powerPos);
-        if (powerState.getBlock()
-                == com.example.examplemod.init.ModBlocks.STEAM_ENGINE_POWER_PORT
-                && powerState.getValue(
-                        com.example.examplemod.block.BlockSteamEnginePowerPort.FACING)
-                != front)
-        {
-            world.setBlockState(powerPos,
-                    powerState.withProperty(
-                            com.example.examplemod.block.BlockSteamEnginePowerPort.FACING,
-                            front),
-                    3);
-        }
+                                    IBlockState expected;
+                                    if (depth == 2 && width == 1 && height == 1)
+                                    {
+                                        expected = com.example.examplemod.init.ModBlocks
+                                                .STEAM_ENGINE_POWER_PORT.getDefaultState()
+                                                .withProperty(
+                                                        com.example.examplemod.block.BlockSteamEnginePowerPort.FACING,
+                                                        front);
+                                    }
+                                    else if (depth == 2 && width == 0)
+                                    {
+                                        expected = com.example.examplemod.init.ModBlocks
+                                                .STEAM_ENGINE_FLUID_PORT.getDefaultState()
+                                                .withProperty(
+                                                        com.example.examplemod.block.BlockSteamEngineFluidPort.FACING,
+                                                        front)
+                                                .withProperty(
+                                                        com.example.examplemod.block.BlockSteamEngineFluidPort.OUTPUT,
+                                                        height == 0);
+                                    }
+                                    else
+                                    {
+                                        expected = com.example.examplemod.init.ModBlocks
+                                                .STEAM_ENGINE_CASING.getDefaultState()
+                                                .withProperty(
+                                                        com.example.examplemod.block.BlockSteamEngineCasing.ASSEMBLED,
+                                                        true);
+                                    }
+
+                                    if (!current.equals(expected))
+                                    {
+                                        world.setBlockState(part, expected, 3);
+                                    }
+                                }
+                            }
+                        }
+                    }
+                });
     }
 
     @Override
@@ -406,16 +462,14 @@ public class TileEntitySteamEngine
             TileEntitySteamEngine engine,
             EnumFacing side)
     {
-        return engine.getFacing() == side;
+        return engine.getFacing().getOpposite() == side;
     }
 
     public static boolean isCondensateOutputSide(
             TileEntitySteamEngine engine,
             EnumFacing side)
     {
-        return engine.getFacing()
-                .rotateYCCW()
-                == side;
+        return engine.getFacing().getOpposite() == side;
     }
 
     @Override
@@ -426,7 +480,9 @@ public class TileEntitySteamEngine
         if (capability ==
                 CapabilityFluidHandler.FLUID_HANDLER_CAPABILITY)
         {
-            return facing == null || isFluidSide(facing);
+            // All physical pipe hookups now live on the rear ports.
+            // Keep un-sided access for internal tools and compatibility.
+            return facing == null;
         }
 
         /*
@@ -459,19 +515,6 @@ public class TileEntitySteamEngine
                         .cast(allFluidHandler);
             }
 
-            if (isSteamInputSide(this, facing))
-            {
-                return CapabilityFluidHandler
-                        .FLUID_HANDLER_CAPABILITY
-                        .cast(steamHandler);
-            }
-
-            if (isCondensateOutputSide(this, facing))
-            {
-                return CapabilityFluidHandler
-                        .FLUID_HANDLER_CAPABILITY
-                        .cast(condensateHandler);
-            }
         }
 
         if (capability == CapabilityEnergy.ENERGY
@@ -507,16 +550,12 @@ public class TileEntitySteamEngine
                 condensateTank.writeToNBTWithPressure(new NBTTagCompound()));
         energyStorage.writeToNBTCustom(compound);
 
-        compound.setFloat(
-                "Rotor",
-                rotor
-        );
-
-        compound.setFloat(
-                "Acceleration",
-                acceleration
-        );
-
+        compound.setFloat("Rotor", rotor);
+        // Keep the legacy speed key for existing saves.
+        compound.setFloat("Acceleration", speed);
+        compound.setFloat("SteamFlow", flow);
+        compound.setInteger("BearingWear",bearingWear);
+        compound.setInteger("Lubrication",lubricated);
         return compound;
     }
 
@@ -544,61 +583,46 @@ public class TileEntitySteamEngine
         }
         energyStorage.readFromNBTCustom(compound);
 
-        rotor =
-                compound.getFloat("Rotor");
-
-        synchronizedRotor =
-                rotor;
-
-        acceleration =
-                compound.getFloat("Acceleration");
+        lastRotor = rotor = compound.getFloat("Rotor");
+        speed = MathHelper.clamp(compound.getFloat("Acceleration"), 0F, MAX_SPEED);
+        flow = Math.max(0F, compound.getFloat("SteamFlow"));
+        bearingWear = Math.max(0,Math.min(100000,compound.getInteger("BearingWear")));
+        lubricated = Math.max(0,Math.min(64000,compound.getInteger("Lubrication")));
+        correctionTicks = 0;
     }
 
     @Override
     public NBTTagCompound getUpdateTag()
     {
-        NBTTagCompound tag =
-                super.getUpdateTag();
-
-        tag.setFloat(
-                "Rotor",
-                rotor
-        );
-
-        return tag;
-    }
-
-    @Override
-    public void handleUpdateTag(
-            NBTTagCompound tag)
-    {
-        super.handleUpdateTag(tag);
-
-        synchronizedRotor =
-                tag.getFloat("Rotor");
+        // Initial chunk load includes the speed, even when joining mid-turn.
+        return writeToNBT(new NBTTagCompound());
     }
 
     @Override
     public SPacketUpdateTileEntity getUpdatePacket()
     {
-        return new SPacketUpdateTileEntity(
-                pos,
-                0,
-                getUpdateTag()
-        );
+        NBTTagCompound tag = new NBTTagCompound();
+        tag.setFloat("Rotor", rotor);
+        tag.setFloat("Speed", speed);
+        energyStorage.writeToNBTCustom(tag);
+        return new SPacketUpdateTileEntity(pos, 0, tag);
     }
 
     @Override
-    public void onDataPacket(
-            NetworkManager net,
-            SPacketUpdateTileEntity packet)
+    public void onDataPacket(NetworkManager net, SPacketUpdateTileEntity packet)
     {
-        handleUpdateTag(
-                packet.getNbtCompound()
-        );
+        NBTTagCompound tag = packet.getNbtCompound();
+        if (tag.hasKey("Energy")) energyStorage.readFromNBTCustom(tag);
+        speed = MathHelper.clamp(tag.getFloat("Speed"), 0F, MAX_SPEED);
+        float error = (tag.getFloat("Rotor") - rotor + 540F) % 360F - 180F;
+        // Spread phase error over frames. At rest allow a small final
+        // forward movement only, never an extra lap on a delayed stop.
+        correctionTicks = 4;
+        phaseCorrection = speed == 0F ? MathHelper.clamp(error, 0F, 4F) / 4F
+                : MathHelper.clamp(error / 4F, -speed * 0.4F, 6F);
     }
 
-    private static final class OutputEnergyStorage
+    private final class OutputEnergyStorage
             extends EnergyStorage
     {
         private OutputEnergyStorage(
@@ -610,6 +634,19 @@ public class TileEntitySteamEngine
                     0,
                     maxExtract
             );
+        }
+
+        @Override
+        public int extractEnergy(int amount, boolean simulate)
+        {
+            if (amount <= 0) return 0;
+            int sent = super.extractEnergy(amount, simulate);
+            if (!simulate && sent > 0)
+            {
+                energyChanged = true;
+                markDirty();
+            }
+            return sent;
         }
 
         @Override
@@ -628,11 +665,8 @@ public class TileEntitySteamEngine
 
         private void addEnergy(int amount)
         {
-            energy =
-                    Math.min(
-                            capacity,
-                            energy + Math.max(0, amount)
-                    );
+            energy += Math.min(capacity - energy, Math.max(0, amount));
+            energyChanged = true;
         }
 
         private void writeToNBTCustom(

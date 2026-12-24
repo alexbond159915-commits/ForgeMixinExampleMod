@@ -117,25 +117,10 @@ public class BlockFluidPipe
         BlockPos adjacentPos =
                 pos.offset(side);
 
-        IBlockState adjacentState =
-                world.getBlockState(adjacentPos);
-
-        Block adjacentBlock =
-                adjacentState.getBlock();
-
-        /*
-         * The geometry of the pipe is based on the physical connection
-         * between pipe blocks, not on whether the fluid identifier has
-         * already been assigned. The network layer still decides whether
-         * fluids are actually allowed to pass.
-         */
-        if (adjacentBlock == this
-                || adjacentBlock == ModBlocks.FLUID_DUCT)
+        TileEntity neighbour = world.getTileEntity(adjacentPos);
+        if (neighbour instanceof TileEntityFluidPipe)
         {
-            TileEntity adjacentTile =
-                    world.getTileEntity(adjacentPos);
-
-            return adjacentTile instanceof TileEntityFluidPipe;
+            return ((TileEntityFluidPipe) selfTile).connectsTo(neighbour);
         }
 
         Fluid fluid =
@@ -147,8 +132,7 @@ public class BlockFluidPipe
             return false;
         }
 
-        TileEntity adjacentTile =
-                world.getTileEntity(adjacentPos);
+        TileEntity adjacentTile = neighbour;
 
         if (adjacentTile == null)
         {

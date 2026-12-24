@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "STS",
+    "S S",
+    "STS"
+  ],
+  "key": {
+    "S": {
+      "item": "examplemod:stainless_steel"
+    },
+    "T": {
+      "item": "examplemod:titanium_ingot"
+    }
+  },
+  "result": {
+    "item": "examplemod:pressure_shell"
+  }
+}

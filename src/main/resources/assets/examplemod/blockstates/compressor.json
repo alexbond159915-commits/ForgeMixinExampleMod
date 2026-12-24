@@ -1,0 +1,20 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "examplemod:compressor",
+      "y": 0
+    },
+    "facing=east": {
+      "model": "examplemod:compressor",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "examplemod:compressor",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "examplemod:compressor",
+      "y": 270
+    }
+  }
+}

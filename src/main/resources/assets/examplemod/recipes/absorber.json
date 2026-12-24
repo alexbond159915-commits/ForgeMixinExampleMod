@@ -1,0 +1,32 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "ABX",
+    "MFM",
+    "APA"
+  ],
+  "key": {
+    "A": {
+      "item": "examplemod:steel_ingot"
+    },
+    "B": {
+      "item": "examplemod:fluid_tank"
+    },
+    "M": {
+      "item": "examplemod:electric_motor"
+    },
+    "F": {
+      "item": "examplemod:machine_frame"
+    },
+    "P": {
+      "item": "examplemod:activated_carbon"
+    },
+    "X": {
+      "item": "examplemod:control_board"
+    }
+  },
+  "result": {
+    "item": "examplemod:absorber",
+    "count": 1
+  }
+}

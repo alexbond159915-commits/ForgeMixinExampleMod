@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "Z Z",
+    " Z ",
+    "Z Z"
+  ],
+  "key": {
+    "Z": {
+      "item": "examplemod:brass_ingot"
+    }
+  },
+  "result": {
+    "item": "examplemod:fluid_pipe",
+    "count": 16
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "IBI",
+    "CRC",
+    "IBI"
+  ],
+  "key": {
+    "B": {
+      "item": "examplemod:bearing"
+    },
+    "C": {
+      "item": "examplemod:coil"
+    },
+    "R": {
+      "item": "minecraft:redstone"
+    },
+    "I": {
+      "item": "minecraft:iron_ingot"
+    }
+  },
+  "result": {
+    "item": "examplemod:electric_motor",
+    "count": 1
+  }
+}

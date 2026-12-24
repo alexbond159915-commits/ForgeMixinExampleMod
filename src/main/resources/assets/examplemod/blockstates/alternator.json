@@ -1,0 +1,20 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "examplemod:alternator",
+      "y": 0
+    },
+    "facing=east": {
+      "model": "examplemod:alternator",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "examplemod:alternator",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "examplemod:alternator",
+      "y": 270
+    }
+  }
+}

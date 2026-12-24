@@ -1,0 +1,14 @@
+{
+  "parent": "block/block",
+  "textures": {
+    "metal": "examplemod:blocks/steam_engine_materials",
+    "particle": "examplemod:blocks/machine_case"
+  },
+  "elements": [
+    {"from":[0,5.5,5.5],"to":[16,10.5,10.5],"faces":{"north":{"texture":"#metal","uv":[12.3,0.3,15.7,3.7]},"east":{"texture":"#metal","uv":[12.3,0.3,15.7,3.7]},"south":{"texture":"#metal","uv":[12.3,0.3,15.7,3.7]},"west":{"texture":"#metal","uv":[12.3,0.3,15.7,3.7]},"up":{"texture":"#metal","uv":[12.3,0.3,15.7,3.7]},"down":{"texture":"#metal","uv":[12.3,0.3,15.7,3.7]}}},
+    {"from":[0.1,6.5,5.2],"to":[15.9,9.5,10.8],"faces":{"north":{"texture":"#metal","uv":[8.3,4.3,11.7,7.7]},"east":{"texture":"#metal","uv":[8.3,4.3,11.7,7.7]},"south":{"texture":"#metal","uv":[8.3,4.3,11.7,7.7]},"west":{"texture":"#metal","uv":[8.3,4.3,11.7,7.7]},"up":{"texture":"#metal","uv":[8.3,4.3,11.7,7.7]},"down":{"texture":"#metal","uv":[8.3,4.3,11.7,7.7]}}},
+    {"from":[1,5,5],"to":[3,11,11],"faces":{"north":{"texture":"#metal","uv":[12.3,4.3,15.7,7.7]},"east":{"texture":"#metal","uv":[12.3,4.3,15.7,7.7]},"south":{"texture":"#metal","uv":[12.3,4.3,15.7,7.7]},"west":{"texture":"#metal","uv":[12.3,4.3,15.7,7.7]},"up":{"texture":"#metal","uv":[12.3,4.3,15.7,7.7]},"down":{"texture":"#metal","uv":[12.3,4.3,15.7,7.7]}}},
+    {"from":[7,5,5],"to":[9,11,11],"faces":{"north":{"texture":"#metal","uv":[12.3,4.3,15.7,7.7]},"east":{"texture":"#metal","uv":[12.3,4.3,15.7,7.7]},"south":{"texture":"#metal","uv":[12.3,4.3,15.7,7.7]},"west":{"texture":"#metal","uv":[12.3,4.3,15.7,7.7]},"up":{"texture":"#metal","uv":[12.3,4.3,15.7,7.7]},"down":{"texture":"#metal","uv":[12.3,4.3,15.7,7.7]}}},
+    {"from":[13,5,5],"to":[15,11,11],"faces":{"north":{"texture":"#metal","uv":[12.3,4.3,15.7,7.7]},"east":{"texture":"#metal","uv":[12.3,4.3,15.7,7.7]},"south":{"texture":"#metal","uv":[12.3,4.3,15.7,7.7]},"west":{"texture":"#metal","uv":[12.3,4.3,15.7,7.7]},"up":{"texture":"#metal","uv":[12.3,4.3,15.7,7.7]},"down":{"texture":"#metal","uv":[12.3,4.3,15.7,7.7]}}}
+  ]
+}

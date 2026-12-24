@@ -1,0 +1,20 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "examplemod:pumpjack",
+      "y": 0
+    },
+    "facing=east": {
+      "model": "examplemod:pumpjack",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "examplemod:pumpjack",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "examplemod:pumpjack",
+      "y": 270
+    }
+  }
+}

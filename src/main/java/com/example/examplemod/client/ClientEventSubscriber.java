@@ -4,6 +4,7 @@ import com.example.examplemod.ExampleMod;
 import com.example.examplemod.init.ModBlocks;
 import com.example.examplemod.init.ModItems;
 import com.example.examplemod.tileentity.TileEntitySteamEngine;
+import com.example.examplemod.tileentity.TileEntityWorkshop;
 import net.minecraft.block.Block;
 import net.minecraft.client.renderer.block.model.ModelResourceLocation;
 import net.minecraft.item.Item;
@@ -53,6 +54,13 @@ public final class ClientEventSubscriber
             }
         }
 
+        Item.getItemFromBlock(ModBlocks.STEAM_ENGINE)
+                .setTileEntityItemStackRenderer(new SteamEngineItemRenderer());
+        Item.getItemFromBlock(com.example.examplemod.plant.Plant.ASSEMBLY_LINE.block)
+                .setTileEntityItemStackRenderer(new AssemblyLineItemRenderer());
+        ClientRegistry.bindTileEntitySpecialRenderer(com.example.examplemod.logistics.TileBelt.class, new BeltRenderer());
+        ClientRegistry.bindTileEntitySpecialRenderer(TileEntityWorkshop.class, new WorkshopTileRenderer());
+        ClientRegistry.bindTileEntitySpecialRenderer(com.example.examplemod.plant.TilePlant.class, new PlantRenderer());
         ClientRegistry.bindTileEntitySpecialRenderer(
                 TileEntitySteamEngine.class,
                 new SteamEngineTileRenderer()
